@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.7 Alpha
+# LOXONE DIAGNOSTIC — 0.8 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -31,3 +31,6 @@ First real-device feedback: compact responsive layout, native Android window ins
 
 ## 0.7 Alpha
 Premium responsive UI with local vector icons, gradient panels, overview of latest scan, strict CPU and heap ratio parsing, PLC rate and response time, audit counts, and navigation to audit/history. Heap ratio is not interpreted as used/free or a health score until firmware semantics are verified. Prefer documented /data/status with /status fallback on 404. No additional write commands. Physical UI and status XML compatibility need validation. HTTP Basic remains unencrypted. No paid licensing enabled.
+
+## 0.8 Alpha
+Foreground resource monitor: user-initiated, 12 samples with at least 10 seconds between them, read-only CPU/heap/latency; per-sample identity and network verification; stop on pause, auth rejection, manual stop or network change. Credentials held only for the run, HTTP Basic remains unencrypted. Missing values are gaps, not zeros. Graphs, min/max/mean and JSON export. 85% CPU for three consecutive samples is an app heuristic, not a manufacturer fault threshold. Prefer /status for Extension list as documented. No cloud, no paid billing. Physical validation pending.

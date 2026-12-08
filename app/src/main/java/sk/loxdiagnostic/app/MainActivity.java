@@ -18,6 +18,8 @@ public class MainActivity extends Activity {
  private final ExecutorService worker=Executors.newSingleThreadExecutor();
  private WebView web;
  private String pendingReport;
+ private final java.util.concurrent.atomic.AtomicBoolean monitoring=new java.util.concurrent.atomic.AtomicBoolean(false);
+ private volatile boolean foreground=false;
  private static final class Credentials {final String user,pass;boolean rejected,attempted,accepted,unsupportedChallenge;Credentials(String u,String p){user=u;pass=p;}}
  @Override public void onCreate(Bundle state){
   super.onCreate(state);web=new WebView(this);web.setBackgroundColor(0xff0d141c);
@@ -67,16 +69,19 @@ public class MainActivity extends Activity {
   @JavascriptInterface public void discover(){worker.execute(()->discoverLocal());}
   @JavascriptInterface public void inspect(String ip,int port){worker.execute(()->inspectLocal(ip,port,null));}
   @JavascriptInterface public void fetchLog(String ip,int port){worker.execute(()->readSystemLog(ip,port,null));}
-  @JavascriptInterface public void authenticateLog(String ip,int port){promptCredentials(ip,port,true);}
-  @JavascriptInterface public void authenticate(String ip,int port){promptCredentials(ip,port,false);}
-  private void promptCredentials(String ip,int port,boolean log){runOnUiThread(()->{
-   Lan l=lan();if(l==null||!LanDiscovery.sameSubnet(l.ip,ip,l.prefix)||port<1||port>65535){js(log?"window.logCancelled()":"window.authCancelled()");error("Neplatná lokálna adresa.");return;}
+  @JavascriptInterface public void authenticateLog(String ip,int port){promptCredentials(ip,port,1);}
+  @JavascriptInterface public void authenticate(String ip,int port){promptCredentials(ip,port,0);}
+  @JavascriptInterface public void monitor(String ip,int port){promptCredentials(ip,port,2);}
+  @JavascriptInterface public void stopMonitor(){monitoring.set(false);}
+  private void promptCredentials(String ip,int port,int mode){runOnUiThread(()->{
+   boolean log=mode==1;String cancel=mode==2?"window.monitorCancelled()":log?"window.logCancelled()":"window.authCancelled()";
+   Lan l=lan();if(l==null||!LanDiscovery.sameSubnet(l.ip,ip,l.prefix)||port<1||port>65535){js(cancel);error("Neplatná lokálna adresa.");return;}
    android.widget.LinearLayout panel=new android.widget.LinearLayout(MainActivity.this);panel.setOrientation(1);panel.setPadding(40,8,40,8);
    android.widget.EditText user=new android.widget.EditText(MainActivity.this);user.setHint("Používateľ");user.setSingleLine(true);user.setInputType(1|128);panel.addView(user);
    android.widget.EditText pass=new android.widget.EditText(MainActivity.this);pass.setHint("Heslo");pass.setSingleLine(true);pass.setInputType(129);panel.addView(pass);
-   android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(MainActivity.this).setTitle("Rozšírená diagnostika").setMessage("Len pre vlastnú dôveryhodnú sieť. HTTP Basic neposkytuje šifrovanie hesla pri prenose. Použite účet s minimálnymi právami. Heslo sa neukladá ani neposiela na cloud. Cieľ: "+ip+":"+port).setView(panel).setNegativeButton("Zrušiť",(a,b)->js(log?"window.logCancelled()":"window.authCancelled()")).setOnCancelListener(a->js(log?"window.logCancelled()":"window.authCancelled()")).setPositiveButton("Rozumiem, prihlásiť",(a,b)->{
-    String u=user.getText().toString(),p=pass.getText().toString();pass.setText("");user.setText("");if(u.isEmpty()||u.contains(":")||p.isEmpty()||u.length()>256||p.length()>256){js(log?"window.logCancelled()":"window.authCancelled()");return;}
-    worker.execute(()->{Credentials c=new Credentials(u,p);if(log)readSystemLog(ip,port,c);else inspectLocal(ip,port,c);});
+   android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(MainActivity.this).setTitle(mode==2?"Meranie výkonu – 12 vzoriek":"Rozšírená diagnostika").setMessage((mode==2?"Meranie opakuje čítanie CPU a heap v popredí, s odstupom najmenej 10 sekúnd, najviac 12 vzoriek. Heslo sa drží iba počas merania. ":"")+"Len pre vlastnú dôveryhodnú sieť. HTTP Basic neposkytuje šifrovanie hesla pri prenose. Použite účet s minimálnymi právami. Heslo sa neukladá ani neposiela na cloud. Cieľ: "+ip+":"+port).setView(panel).setNegativeButton("Zrušiť",(a,b)->js(cancel)).setOnCancelListener(a->js(cancel)).setPositiveButton("Rozumiem, prihlásiť",(a,b)->{
+    String u=user.getText().toString(),p=pass.getText().toString();pass.setText("");user.setText("");if(u.isEmpty()||u.contains(":")||p.isEmpty()||u.length()>256||p.length()>256){js(cancel);return;}
+    if(mode==2){if(!foreground||!monitoring.compareAndSet(false,true)){js(cancel);return;}worker.execute(()->monitorLocal(ip,port,new Credentials(u,p)));}else worker.execute(()->{Credentials c=new Credentials(u,p);if(log)readSystemLog(ip,port,c);else inspectLocal(ip,port,c);});
    }).create();
    dialog.setOnShowListener(x->{if(dialog.getWindow()!=null){dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);}});
    dialog.show();
@@ -142,6 +147,38 @@ public class MainActivity extends Activity {
    logResult("ok","Načítaný lokálny systémový log; vyhodnotenie textových indikácií, nie živý stav zbernice.",body);
   }catch(Exception e){logResult("error","Log sa nepodarilo načítať (nedostupný, neoverená identita alebo viac ako 512 KiB). Skúste manuálny export.","");}
  }
+ private JSONObject monitorValue(Lan l,String ip,int port,String path,Credentials c)throws Exception{
+  JSONObject r=http(l,ip,port,path,2000,65536,c);
+  int status=r.optInt("http");JSONObject ll=null;if(status==200){try{ll=new JSONObject(r.optString("body")).optJSONObject("LL");}catch(JSONException ignored){}}
+  String code=ll==null?"":ll.optString("Code",ll.optString("code"));String state=DiagnosticPolicy.classify(status,code);
+  if("ok".equals(state)&&!path.substring(1).replaceFirst("^jdev/","dev/").equals(ll.optString("control").replaceFirst("^/","").replaceFirst("^jdev/","dev/")))state="unverified";
+  JSONObject result=new JSONObject();result.put("status",state);if("ok".equals(state)){String v=ll.optString("value");result.put("value",v.substring(0,Math.min(v.length(),100)));}return result;
+ }
+ private void monitorLocal(String ip,int port,Credentials c){
+  String message="Meranie dokončené.";int samples=0;try{
+   Lan initial=lan();if(initial==null||!monitoring.get()||!foreground)throw new IOException();
+   JSONObject first=identity(initial,ip,port,2000);if(first==null)throw new IOException();
+   String serial=first.optString("serial");
+   for(int i=0;i<12&&monitoring.get()&&foreground;i++){
+    Lan l=lan();if(l==null||!l.network.equals(initial.network)){message="Sieť sa zmenila; meranie ukončené.";break;}
+    JSONObject id=identity(l,ip,port,2000);if(id==null||!serial.equals(id.optString("serial"))){message="Identita alebo dostupnosť Miniservera sa zmenila; meranie ukončené.";break;}
+    if(!monitoring.get()||!foreground)break;
+    JSONObject sample=new JSONObject();sample.put("timestamp",System.currentTimeMillis());sample.put("latency",id.optLong("latency"));
+    for(String path:new String[]{"/jdev/sys/cpu","/jdev/sys/heap"}){
+     if(!monitoring.get()||!foreground||c.rejected)break;
+     String name=path.endsWith("cpu")?"cpu":"heap";
+     try{sample.put(name,monitorValue(l,ip,port,path,c));}catch(Exception e){JSONObject missing=new JSONObject();missing.put("status","unverified");sample.put(name,missing);}
+    }
+    js("window.monitorSample("+sample.toString()+")");samples++;
+    if(c.rejected){message="Prístup odmietnutý; ďalšie prihlasovanie zastavené.";break;}
+    if(c.unsupportedChallenge&&!c.accepted){message="Podporované prihlásenie nebolo potvrdené; meranie ukončené.";break;}
+    if(i==11)break;
+    for(int tick=0;tick<40&&monitoring.get()&&foreground;tick++)Thread.sleep(250);
+   }
+   if(!monitoring.get()||!foreground)message="Meranie zastavené.";
+  }catch(InterruptedException e){Thread.currentThread().interrupt();message="Meranie zastavené.";}catch(Exception e){message="Meranie ukončené: Miniserver alebo sieť nedostupná.";}
+  finally{monitoring.set(false);js("window.monitorFinished("+JSONObject.quote(message+" Vzorky: "+samples+"/12.")+")");}
+ }
  private void inspectLocal(String ip,int port,Credentials credentials){
   JSONArray checks=new JSONArray();Lan l=lan();
   try{JSONObject id=identity(l,ip,port,2500);if(id==null)throw new IOException("Identity not verified");
@@ -162,7 +199,7 @@ public class MainActivity extends Activity {
     check.put("status",state);
     }catch(Exception e){check.put("status","unverified");check.put("value","Odpoveď nedostupná alebo nerozpoznaná.");}checks.put(check);
    }
-   try{JSONObject r=http(l,ip,port,"/data/status",4000,1024*1024,credentials);if(r.optInt("http")==404)r=http(l,ip,port,"/status",4000,1024*1024,credentials);int status=r.optInt("http");
+   try{JSONObject r=http(l,ip,port,"/status",4000,1024*1024,credentials);if(r.optInt("http")==404)r=http(l,ip,port,"/data/status",4000,1024*1024,credentials);int status=r.optInt("http");
     if(status==200){JSONArray devices=parseDevices(r.optString("body"));if(devices.length()==0)checks.put(makeCheck("Extensions","unverified","Žiadny rozpoznaný Extension v odpovedi; nemusí znamenať, že neexistuje."));else for(int i=0;i<devices.length();i++)checks.put(devices.getJSONObject(i));}
     else checks.put(makeCheck("Extensions",DiagnosticPolicy.classify(status,""),"HTTP "+status));
    }catch(Exception e){checks.put(makeCheck("Extensions","unverified","Nepodarilo sa overiť XML stav zariadení."));}
@@ -200,5 +237,7 @@ public class MainActivity extends Activity {
   if(request==IMPORT||request==COMPARE||request==LOG){worker.execute(()->{try{InputStream in=getContentResolver().openInputStream(uri);if(in==null)throw new IOException();String text=read(in,request==LOG?MAX_LOG:MAX_FILE);if(request==LOG)logResult("ok","Manuálne importovaný log.",text);else js("window.receiveFile("+JSONObject.quote(request==COMPARE?"compare":"base")+","+JSONObject.quote(text)+")");}catch(Exception e){if(request==LOG)logResult("error","Nepodarilo sa načítať log (max. 512 KiB).","");else error("Nepodarilo sa načítať súbor.");}});}
   else if(request==EXPORT){String text=pendingReport;pendingReport=null;if(text==null)return;worker.execute(()->{try(OutputStream out=getContentResolver().openOutputStream(uri)){if(out==null)throw new IOException();out.write(text.getBytes(StandardCharsets.UTF_8));runOnUiThread(()->android.widget.Toast.makeText(this,"Report uložený",android.widget.Toast.LENGTH_SHORT).show());}catch(Exception e){error("Export sa nepodaril.");}});}
  }
- @Override protected void onDestroy(){worker.shutdownNow();if(web!=null){web.removeJavascriptInterface("NativeDiagnostic");web.destroy();web=null;}super.onDestroy();}
+ @Override protected void onResume(){super.onResume();foreground=true;}
+ @Override protected void onPause(){foreground=false;monitoring.set(false);super.onPause();}
+ @Override protected void onDestroy(){monitoring.set(false);worker.shutdownNow();if(web!=null){web.removeJavascriptInterface("NativeDiagnostic");web.destroy();web=null;}super.onDestroy();}
 }

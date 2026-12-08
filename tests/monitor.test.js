@@ -1,0 +1,4 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),m=require('../monitor.js');
+test('valid only from successful response',()=>{let x=m.normalize({timestamp:1,cpu:{status:'ok',value:'48%'},heap:{status:'ok',value:'16103/45439kB'},latency:27});a.equal(x.cpu,48);a.equal(Math.round(x.heap),35);a.equal(x.latency,27);a.equal(m.normalize({timestamp:2,cpu:{status:'auth',value:'90%'}}).cpu,null);a.equal(m.normalize({}),null);});
+test('gaps are not zero and break chart segments',()=>{const s=[{timestamp:0,cpu:10},{timestamp:10,cpu:null},{timestamp:20,cpu:20}];a.equal(m.summarize(s).cpu.avg,15);a.equal(m.segments(s,'cpu').length,2);a.equal(m.stats([null]),null);});
+test('heuristic needs consecutive samples',()=>{a.equal(m.summarize([{cpu:90},{cpu:90},{cpu:90}]).highCpu,true);a.equal(m.summarize([{cpu:90},{cpu:null},{cpu:90},{cpu:90}]).highCpu,false);a.equal(m.summarize(Array(20).fill({cpu:90})).count,12);});
