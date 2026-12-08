@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.36 Alpha
+# LOXONE DIAGNOSTIC — 0.37 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -119,3 +119,6 @@ SD Doctor consumes historical SD evidence from the existing documented def.log r
 
 ## 0.36 Alpha
 Premium UX: actual connection/last-scan strip, light/dark theme toggle, animated directional WSS energy graphic (missing values remain blank). No hardware visual validation yet. Theme session-local in this stage.
+
+## 0.37 Alpha
+Persist supported locale and theme in Android private preferences; translate navigation and major controls in SK/CS/EN/DE; locale fallback. Diagnostic text, native dialogs, full reports and all dynamic strings still require translation. No device name translation.

@@ -1,0 +1,1 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),l=require('../locale.js');test('catalog coverage and fallback',()=>{for(const k of Object.keys(l.catalog)){a.equal(l.catalog[k].length,4);for(const lang of l.languages)a.ok(l.label(k,lang));}a.equal(l.label('heroScan','unknown'),'Spustiť diagnostiku');a.equal(l.label('missing','sk'),null);});
