@@ -20,6 +20,7 @@ public class MainActivity extends Activity {
  private String pendingReport;
  private volatile RemoteTarget remoteTarget;
  private volatile String remoteVersion="";
+ private final java.util.concurrent.atomic.AtomicLong remoteEpoch=new java.util.concurrent.atomic.AtomicLong();
  private volatile LiveSocket liveSession;
  private volatile boolean legacyExperiment=false;
  private static final class RemoteTarget {final URI origin;final Network vpn;final String serial;final java.security.PublicKey legacyKey;RemoteTarget(URI u,Network n,String s){this(u,n,s,null);}RemoteTarget(URI u,Network n,String s,java.security.PublicKey k){origin=u;vpn=n;serial=s;legacyKey=k;}}
@@ -75,12 +76,12 @@ public class MainActivity extends Activity {
    if(value==null||value.length()>600000)return false;
    try{JSONArray a=new JSONArray(value);if(a.length()>40)return false;return getSharedPreferences("diagnostic_history",MODE_PRIVATE).edit().putString("scans",value).commit();}catch(JSONException e){return false;}
   }
-  @JavascriptInterface public void resolveRemote(String mode,String address,int port){worker.execute(()->resolveRemoteTarget(mode,address,port));}
+  @JavascriptInterface public void resolveRemote(String mode,String address,int port){if(liveSession!=null){remoteResult("blocked","Najskôr ukončite WSS reláciu.",false,new JSONArray());return;}long epoch=remoteEpoch.incrementAndGet();worker.execute(()->resolveRemoteTarget(mode,address,port,epoch));}
   @JavascriptInterface public void startLive(){runOnUiThread(()->promptLive());}
   @JavascriptInterface public void stopLive(){LiveSocket s=liveSession;if(s!=null)s.stop();}
   @JavascriptInterface public void loginRemote(){runOnUiThread(()->promptRemote());}
-  @JavascriptInterface public void clearRemoteTarget(){remoteTarget=null;remoteVersion="";LiveSocket s=liveSession;if(s!=null)s.stop();}
-  @JavascriptInterface public void allowLegacyExperiment(boolean enabled){legacyExperiment=enabled;remoteTarget=null;}
+  @JavascriptInterface public void clearRemoteTarget(){remoteEpoch.incrementAndGet();remoteTarget=null;remoteVersion="";LiveSocket s=liveSession;if(s!=null)s.stop();}
+  @JavascriptInterface public void allowLegacyExperiment(boolean enabled){legacyExperiment=enabled;clearRemoteTarget();}
   @JavascriptInterface public void forgetLegacyPairings(){worker.execute(()->{legacyExperiment=false;remoteTarget=null;boolean ok=getSharedPreferences("legacy_pairing",MODE_PRIVATE).edit().clear().commit();pairFeedback(ok,ok?"Všetky lokálne párovania odstránené.":"Párovania sa nepodarilo odstrániť.");});}
   @JavascriptInterface public void pairLegacy(String ip,int port){worker.execute(()->pairLegacyLocal(ip,port));}
   @JavascriptInterface public String readProfiles(){return getSharedPreferences("diagnostic_profiles",MODE_PRIVATE).getString("profiles","[]");}
@@ -98,6 +99,7 @@ public class MainActivity extends Activity {
   private void promptCredentials(String ip,int port,int mode){promptCredentials(ip,port,mode,0);}
   private void promptCredentials(String ip,int port,int mode,int taskIndex){promptCredentials(ip,port,mode,taskIndex,null);}
   private void promptCredentials(String ip,int port,int mode,int taskIndex,String sensorUuid){runOnUiThread(()->{
+   if(liveSession!=null){js(mode==4?"window.sensorCancelled()":mode==3?"window.taskCancelled()":mode==2?"window.monitorCancelled()":mode==1?"window.logCancelled()":"window.authCancelled()");return;}
    boolean log=mode==1;String cancel=mode==4?"window.sensorCancelled()":mode==3?"window.taskCancelled()":mode==2?"window.monitorCancelled()":log?"window.logCancelled()":"window.authCancelled()";
    Lan l=lan();if(l==null||!LanDiscovery.sameSubnet(l.ip,ip,l.prefix)||port<1||port>65535){js(cancel);error("Neplatná lokálna adresa.");return;}
    android.widget.LinearLayout panel=new android.widget.LinearLayout(MainActivity.this);panel.setOrientation(1);panel.setPadding(40,8,40,8);
@@ -215,13 +217,13 @@ public class MainActivity extends Activity {
   if(!DiagnosticPolicy.identity(version,serial)||(target.serial!=null&&!target.serial.equals(serial)))throw new IOException("Identita Miniservera sa nezhoduje.");
   JSONObject id=new JSONObject();id.put("version",version);id.put("serial",serial);id.put("latency",(System.nanoTime()-start)/1000000);return id;
  }
- private void resolveRemoteTarget(String mode,String address,int port){
-  remoteTarget=null;try{RemoteTarget target;
+ private void resolveRemoteTarget(String mode,String address,int port,long epoch){
+  if(epoch!=remoteEpoch.get())return;remoteTarget=null;remoteVersion="";try{RemoteTarget target;
    if("cloud".equals(mode)){String serial=RemotePolicy.cloudSerial(address);if(serial==null)throw new IOException("Zadajte platnú Cloud DNS adresu alebo sériové číslo.");target=cloudTarget(serial);}
    else if("vpn".equals(mode))target=vpnTarget(address==null?"":address.trim(),port);
    else if("https".equals(mode)){URI u=RemotePolicy.httpsOrigin(address);if(u==null)throw new IOException("Zadajte https://hostname:port bez ďalšej cesty.");target=new RemoteTarget(u,null,null);}
    else throw new IOException("Neznámy režim.");
-   JSONObject id=remoteIdentity(target);remoteTarget=new RemoteTarget(target.origin,target.vpn,id.optString("serial"),target.legacyKey);remoteVersion=id.optString("version");
+   JSONObject id=remoteIdentity(target);if(epoch!=remoteEpoch.get())return;remoteTarget=new RemoteTarget(target.origin,target.vpn,id.optString("serial"),target.legacyKey);remoteVersion=id.optString("version");
    remoteResult("verified","API overené · firmvér "+id.optString("version")+" · "+id.optLong("latency")+" ms · "+(target.legacyKey!=null?"Gen. 1 · šifrovaný príkaz so spárovaným kľúčom":target.vpn==null?"HTTPS s overením certifikátu":"aktívna VPN (HTTP v tuneli)")+".",true,new JSONArray());
   }catch(javax.net.ssl.SSLException e){remoteResult("blocked","TLS certifikát alebo spojenie sa nepodarilo overiť. Bezpečnostnú kontrolu neobchádzame.",false,new JSONArray());}
   catch(Exception e){String msg=e instanceof IOException?e.getMessage():null;remoteResult("blocked",msg!=null&&msg.length()<240&&!msg.contains("http://")&&!msg.contains("https://")?msg:"Externé pripojenie sa nepodarilo overiť.",false,new JSONArray());}
@@ -234,11 +236,11 @@ public class MainActivity extends Activity {
   android.widget.EditText pass=new android.widget.EditText(this);pass.setHint("Heslo");pass.setInputType(129);pass.setSingleLine(true);panel.addView(pass);
   android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle("Experimentálne WSS meranie").setMessage("Cieľ: "+target.origin+"\nTLS certifikát musí byť platný. Relácia najviac 10 minút v popredí, iba čítanie. Použite účet s minimálnymi právami.").setView(panel).setNegativeButton("Zrušiť",(a,b)->liveStatus("closed","Zrušené.",false)).setOnCancelListener(a->liveStatus("closed","Zrušené.",false)).setPositiveButton("Pripojiť",(a,b)->{
    String u=user.getText().toString(),p=pass.getText().toString();user.setText("");pass.setText("");if(!foreground||remoteTarget!=target||u.isEmpty()||u.contains(":")||p.isEmpty()||u.length()>256||p.length()>256){liveStatus("closed","Pripojenie zrušené.",false);return;}
-   try{LiveSocket s=new LiveSocket(target.origin,target.serial,u,p,new LiveSocket.Sink(){public void status(String phase,String msg,boolean active){if(!active)liveSession=null;liveStatus(phase,msg,active);}public void inventory(JSONArray rows){js("window.receiveLiveInventory("+rows.toString()+")");}public void values(JSONArray rows){js("window.receiveLiveValues("+rows.toString()+")");}});liveSession=s;s.start();}catch(Exception e){liveSession=null;liveStatus("error","WSS sa nepodarilo spustiť.",false);}
+   try{ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);Network initial=cm==null?null:cm.getActiveNetwork();if(initial==null)throw new IOException();LiveSocket s=new LiveSocket(target.origin,target.serial,u,p,()->initial.equals(cm.getActiveNetwork())&&remoteTarget==target,new LiveSocket.Sink(){public void status(String phase,String msg,boolean active){if(!active)liveSession=null;liveStatus(phase,msg,active);}public void inventory(JSONArray rows){js("window.receiveLiveInventory("+rows.toString()+")");}public void values(JSONArray rows){js("window.receiveLiveValues("+rows.toString()+")");}});liveSession=s;s.start();}catch(Exception e){liveSession=null;liveStatus("error","WSS sa nepodarilo spustiť.",false);}
   }).create();dialog.setOnShowListener(x->{if(dialog.getWindow()!=null)dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);});dialog.show();
  }
  private void promptRemote(){
-  RemoteTarget target=remoteTarget;if(target==null||(target.legacyKey!=null&&!legacyExperiment)){remoteResult("blocked","Najskôr overte externé pripojenie.",false,new JSONArray());return;}
+  if(liveSession!=null){js("window.remoteCancelled()");return;}RemoteTarget target=remoteTarget;if(target==null||(target.legacyKey!=null&&!legacyExperiment)){remoteResult("blocked","Najskôr overte externé pripojenie.",false,new JSONArray());return;}
   android.widget.LinearLayout panel=new android.widget.LinearLayout(this);panel.setOrientation(1);panel.setPadding(40,8,40,8);
   android.widget.EditText user=new android.widget.EditText(this);user.setHint("Používateľ");user.setSingleLine(true);panel.addView(user);
   android.widget.EditText pass=new android.widget.EditText(this);pass.setHint("Heslo");pass.setInputType(129);pass.setSingleLine(true);panel.addView(pass);

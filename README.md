@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.38 Alpha
+# LOXONE DIAGNOSTIC — 0.39 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -125,3 +125,6 @@ Persist supported locale and theme in Android private preferences; translate nav
 
 ## 0.38 Alpha
 Service report summary metrics plus CSV export with quoting and formula-prefix neutralization. Native document picker uses fixed CSV MIME/name. Existing PDF print and JSON retained. Complete .Loxone/TechReport parsing and physical PDF layout testing remain pending.
+
+## 0.39 Alpha
+Targeted hardening: WSS route/target guard, token expiry, exact revocation acknowledgment, no network redirect/proxy retry; remote resolution generation guard. Security review and Free/PRO architecture draft only, no billing or independent audit.
