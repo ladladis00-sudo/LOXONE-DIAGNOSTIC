@@ -136,6 +136,7 @@ probe=r"""
  window.receiveLiveValues([{uuid:'pv',value:3800,receivedAt:now}]);
  document.querySelector('[data-tab=sensors]').click();document.querySelector('[data-tab=energy]').click();
  check(get('proEnergyGraph').textContent.includes('3.8'),'Professional energy graph');
+ get('proEnergySave').click();check(get('proArchiveStatus').textContent.includes('overte WSS'),'Archive rejects unverified synthetic identity');
 
  window.receiveLiveStatus('closed','Synthetic closed fixture',false);
  check(!get('connectionStrip').classList.contains('streaming'),'Closed WSS strip');

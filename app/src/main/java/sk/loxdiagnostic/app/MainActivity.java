@@ -84,6 +84,16 @@ public class MainActivity extends Activity {
   @JavascriptInterface public void allowLegacyExperiment(boolean enabled){legacyExperiment=enabled;clearRemoteTarget();}
   @JavascriptInterface public void forgetLegacyPairings(){worker.execute(()->{legacyExperiment=false;remoteTarget=null;boolean ok=getSharedPreferences("legacy_pairing",MODE_PRIVATE).edit().clear().commit();pairFeedback(ok,ok?"Všetky lokálne párovania odstránené.":"Párovania sa nepodarilo odstrániť.");});}
   @JavascriptInterface public void pairLegacy(String ip,int port){worker.execute(()->pairLegacyLocal(ip,port));}
+  @JavascriptInterface public String readEnergyArchive(){return getSharedPreferences("diagnostic_energy_archive",MODE_PRIVATE).getString("readings","[]");}
+  @JavascriptInterface public boolean writeEnergyArchive(String raw){
+   if(raw==null||raw.length()>65000)return false;
+   try{JSONArray a=new JSONArray(raw);if(a.length()>180)return false;JSONArray clean=new JSONArray();long now=System.currentTimeMillis();
+    for(int i=0;i<a.length();i++){JSONObject p=a.getJSONObject(i);String id=p.getString("device"),role=p.getString("role"),uuid=p.getString("uuid");int sign=p.getInt("sign");long t=p.getLong("t");double v=p.getDouble("v");
+     if(!id.matches("[a-f0-9]{64}")||!("dailyPv".equals(role)||"dailyLoad".equals(role))||!uuid.matches("[a-fA-F0-9-]{16,64}")||(sign!=1&&sign!=-1)||t<0||t>now+60000||!Double.isFinite(v)||v<0||v>1e12)return false;
+     JSONObject j=new JSONObject();j.put("device",id);j.put("role",role);j.put("uuid",uuid);j.put("sign",sign);j.put("t",t);j.put("v",v);clean.put(j);}
+    return getSharedPreferences("diagnostic_energy_archive",MODE_PRIVATE).edit().putString("readings",clean.toString()).commit();
+   }catch(JSONException e){return false;}
+  }
   @JavascriptInterface public String readServiceJobs(){return getSharedPreferences("diagnostic_service_jobs",MODE_PRIVATE).getString("jobs","[]");}
   @JavascriptInterface public boolean writeServiceJobs(String raw){
    if(raw==null||raw.length()>18000)return false;
@@ -246,7 +256,7 @@ public class MainActivity extends Activity {
   android.widget.EditText pass=new android.widget.EditText(this);pass.setHint("Heslo");pass.setInputType(129);pass.setSingleLine(true);panel.addView(pass);
   android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle("Experimentálne WSS meranie").setMessage("Cieľ: "+target.origin+"\nTLS certifikát musí byť platný. Relácia najviac 10 minút v popredí, iba čítanie. Použite účet s minimálnymi právami.").setView(panel).setNegativeButton("Zrušiť",(a,b)->liveStatus("closed","Zrušené.",false)).setOnCancelListener(a->liveStatus("closed","Zrušené.",false)).setPositiveButton("Pripojiť",(a,b)->{
    String u=user.getText().toString(),p=pass.getText().toString();user.setText("");pass.setText("");if(!foreground||remoteTarget!=target||u.isEmpty()||u.contains(":")||p.isEmpty()||u.length()>256||p.length()>256){liveStatus("closed","Pripojenie zrušené.",false);return;}
-   try{ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);Network initial=cm==null?null:cm.getActiveNetwork();if(initial==null)throw new IOException();LiveSocket s=new LiveSocket(target.origin,target.serial,u,p,()->initial.equals(cm.getActiveNetwork())&&remoteTarget==target,new LiveSocket.Sink(){public void status(String phase,String msg,boolean active){if(!active)liveSession=null;liveStatus(phase,msg,active);}public void inventory(JSONArray rows){js("window.receiveLiveInventory("+rows.toString()+")");}public void values(JSONArray rows){js("window.receiveLiveValues("+rows.toString()+")");}});liveSession=s;s.start();}catch(Exception e){liveSession=null;liveStatus("error","WSS sa nepodarilo spustiť.",false);}
+   try{ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);Network initial=cm==null?null:cm.getActiveNetwork();if(initial==null)throw new IOException();LiveSocket s=new LiveSocket(target.origin,target.serial,u,p,()->initial.equals(cm.getActiveNetwork())&&remoteTarget==target,new LiveSocket.Sink(){public void status(String phase,String msg,boolean active){if(!active)liveSession=null;if(active&&"streaming".equals(phase)){try{js("window.receiveLiveStatus("+JSONObject.quote(phase)+","+JSONObject.quote(msg)+",true,"+JSONObject.quote(localId(target.serial))+")");}catch(Exception e){liveStatus(phase,msg,active);}}else liveStatus(phase,msg,active);}public void inventory(JSONArray rows){js("window.receiveLiveInventory("+rows.toString()+")");}public void values(JSONArray rows){js("window.receiveLiveValues("+rows.toString()+")");}});liveSession=s;s.start();}catch(Exception e){liveSession=null;liveStatus("error","WSS sa nepodarilo spustiť.",false);}
   }).create();dialog.setOnShowListener(x->{if(dialog.getWindow()!=null)dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);});dialog.show();
  }
  private void promptRemote(){
