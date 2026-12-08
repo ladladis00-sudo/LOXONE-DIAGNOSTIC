@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.4 Alpha
+# LOXONE DIAGNOSTIC — 0.5 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -22,3 +22,6 @@ Read-only PLC state, additional counters and Extension status via /status. Optio
 
 ## 0.4 Alpha
 Local Black Box: last 40 manual scans, per-device hash, compare comparable check states and clear history. No raw serial or credentials in history; names/diagnostic values may be sensitive. No continuous monitoring. SD Card Doctor interprets manually pasted usage and possible warning text, never triggers the SD test or deletes files. Firmware-specific data still requires physical validation. System endpoint list narrowed to documented read-only commands. References: https://www.loxone.com/enen/kb/sd-card-diagnostics-2/ and https://www.loxone.com/enen/kb/web-services/ .
+
+## 0.5 Alpha
+Communication Doctor: explicit read-only system log retrieval via documented /dev/fsget/log/def.log, or text file/paste import. 512 KiB / 20,000-line bound; no direct Modbus session, no raw log export, no continuous logging or configuration writes. Protocol-linked timeout, CRC, exception and offline indicators are historical text hints; not confirmed live faults. Output grouped with source line numbers and advice. Native login remains opt-in unencrypted HTTP Basic on trusted LAN; no credential storage. Reference: https://www.loxone.com/enen/kb/systemstatus/ and https://www.loxone.com/enen/kb/web-services/ .

@@ -1,0 +1,6 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),c=require('../communication.js');
+test('recognizes protocol-linked historical indicators',()=>{let r=c.analyze('Modbus TCP timeout\nModbus TCP no response\nModbus RTU CRC error\nModbus exception code 2\nLoxone Link Extension offline');a.equal(r.matched,5);a.equal(r.groups[0].count,2);a.deepEqual(r.groups[0].lines,[1,2]);a.equal(r.groups.find(g=>g.rule==='crc').protocol,'Modbus RTU');});
+test('unrelated errors and negative/recovery statements not flagged',()=>{let r=c.analyze('Camera timeout\nModbus no errors\nModbus errors: 0\nModbus reconnected after timeout\nAir conditioning error\nModbus normal');a.equal(r.matched,0);});
+test('no raw sensitive line in results',()=>{const r=c.analyze('Modbus TCP timeout user=secret password=secret IP=192.168.10.1');a.equal(r.matched,1);a.ok(!JSON.stringify(r).includes('secret'));a.ok(!JSON.stringify(r).includes('192.168'));});
+test('limits and rejects non-text format',()=>{a.throws(()=>c.analyze('x'.repeat(524289)));a.throws(()=>c.analyze('a\n'.repeat(20001)));a.throws(()=>c.analyze('<html>error</html>'));a.throws(()=>c.analyze('a\0b'));});
+test('empty result not presented as healthy',()=>{const r=c.analyze('');a.equal(r.matched,0);a.ok(r.note.includes('nezaručuje'));});
