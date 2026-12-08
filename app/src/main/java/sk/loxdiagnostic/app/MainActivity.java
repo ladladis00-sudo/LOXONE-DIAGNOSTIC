@@ -20,6 +20,7 @@ public class MainActivity extends Activity {
  private String pendingReport;
  private volatile RemoteTarget remoteTarget;
  private volatile String remoteVersion="";
+ private volatile LiveSocket liveSession;
  private volatile boolean legacyExperiment=false;
  private static final class RemoteTarget {final URI origin;final Network vpn;final String serial;final java.security.PublicKey legacyKey;RemoteTarget(URI u,Network n,String s){this(u,n,s,null);}RemoteTarget(URI u,Network n,String s,java.security.PublicKey k){origin=u;vpn=n;serial=s;legacyKey=k;}}
  private final java.util.concurrent.atomic.AtomicBoolean monitoring=new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -71,8 +72,10 @@ public class MainActivity extends Activity {
    try{JSONArray a=new JSONArray(value);if(a.length()>40)return false;return getSharedPreferences("diagnostic_history",MODE_PRIVATE).edit().putString("scans",value).commit();}catch(JSONException e){return false;}
   }
   @JavascriptInterface public void resolveRemote(String mode,String address,int port){worker.execute(()->resolveRemoteTarget(mode,address,port));}
+  @JavascriptInterface public void startLive(){runOnUiThread(()->promptLive());}
+  @JavascriptInterface public void stopLive(){LiveSocket s=liveSession;if(s!=null)s.stop();}
   @JavascriptInterface public void loginRemote(){runOnUiThread(()->promptRemote());}
-  @JavascriptInterface public void clearRemoteTarget(){remoteTarget=null;remoteVersion="";}
+  @JavascriptInterface public void clearRemoteTarget(){remoteTarget=null;remoteVersion="";LiveSocket s=liveSession;if(s!=null)s.stop();}
   @JavascriptInterface public void allowLegacyExperiment(boolean enabled){legacyExperiment=enabled;remoteTarget=null;}
   @JavascriptInterface public void forgetLegacyPairings(){worker.execute(()->{legacyExperiment=false;remoteTarget=null;boolean ok=getSharedPreferences("legacy_pairing",MODE_PRIVATE).edit().clear().commit();pairFeedback(ok,ok?"Všetky lokálne párovania odstránené.":"Párovania sa nepodarilo odstrániť.");});}
   @JavascriptInterface public void pairLegacy(String ip,int port){worker.execute(()->pairLegacyLocal(ip,port));}
@@ -218,6 +221,17 @@ public class MainActivity extends Activity {
    remoteResult("verified","API overené · firmvér "+id.optString("version")+" · "+id.optLong("latency")+" ms · "+(target.legacyKey!=null?"Gen. 1 · šifrovaný príkaz so spárovaným kľúčom":target.vpn==null?"HTTPS s overením certifikátu":"aktívna VPN (HTTP v tuneli)")+".",true,new JSONArray());
   }catch(javax.net.ssl.SSLException e){remoteResult("blocked","TLS certifikát alebo spojenie sa nepodarilo overiť. Bezpečnostnú kontrolu neobchádzame.",false,new JSONArray());}
   catch(Exception e){String msg=e instanceof IOException?e.getMessage():null;remoteResult("blocked",msg!=null&&msg.length()<240&&!msg.contains("http://")&&!msg.contains("https://")?msg:"Externé pripojenie sa nepodarilo overiť.",false,new JSONArray());}
+ }
+ private void liveStatus(String phase,String message,boolean active){js("window.receiveLiveStatus("+JSONObject.quote(phase)+","+JSONObject.quote(message)+","+active+")");}
+ private void promptLive(){
+  RemoteTarget target=remoteTarget;if(!foreground||liveSession!=null||target==null||target.vpn!=null||target.legacyKey!=null||!SessionPolicy.tlsLive(target.origin,remoteVersion)){liveStatus("error","Najskôr overte HTTPS adresu v karte Vzdialene. WSS je experimentálne a vyžaduje TLS a FW 11.2+.",false);return;}
+  android.widget.LinearLayout panel=new android.widget.LinearLayout(this);panel.setOrientation(1);panel.setPadding(40,8,40,8);
+  android.widget.EditText user=new android.widget.EditText(this);user.setHint("Používateľ");user.setSingleLine(true);panel.addView(user);
+  android.widget.EditText pass=new android.widget.EditText(this);pass.setHint("Heslo");pass.setInputType(129);pass.setSingleLine(true);panel.addView(pass);
+  android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle("Experimentálne WSS meranie").setMessage("Cieľ: "+target.origin+"\nTLS certifikát musí byť platný. Relácia najviac 10 minút v popredí, iba čítanie. Použite účet s minimálnymi právami.").setView(panel).setNegativeButton("Zrušiť",(a,b)->liveStatus("closed","Zrušené.",false)).setOnCancelListener(a->liveStatus("closed","Zrušené.",false)).setPositiveButton("Pripojiť",(a,b)->{
+   String u=user.getText().toString(),p=pass.getText().toString();user.setText("");pass.setText("");if(!foreground||remoteTarget!=target||u.isEmpty()||u.contains(":")||p.isEmpty()||u.length()>256||p.length()>256){liveStatus("closed","Pripojenie zrušené.",false);return;}
+   try{LiveSocket s=new LiveSocket(target.origin,target.serial,u,p,new LiveSocket.Sink(){public void status(String phase,String msg,boolean active){if(!active)liveSession=null;liveStatus(phase,msg,active);}public void inventory(JSONArray rows){js("window.receiveLiveInventory("+rows.toString()+")");}public void values(JSONArray rows){js("window.receiveLiveValues("+rows.toString()+")");}});liveSession=s;s.start();}catch(Exception e){liveSession=null;liveStatus("error","WSS sa nepodarilo spustiť.",false);}
+  }).create();dialog.setOnShowListener(x->{if(dialog.getWindow()!=null)dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);});dialog.show();
  }
  private void promptRemote(){
   RemoteTarget target=remoteTarget;if(target==null||(target.legacyKey!=null&&!legacyExperiment)){remoteResult("blocked","Najskôr overte externé pripojenie.",false,new JSONArray());return;}
@@ -419,6 +433,6 @@ public class MainActivity extends Activity {
   else if(request==EXPORT){String text=pendingReport;pendingReport=null;if(text==null)return;worker.execute(()->{try(OutputStream out=getContentResolver().openOutputStream(uri)){if(out==null)throw new IOException();out.write(text.getBytes(StandardCharsets.UTF_8));runOnUiThread(()->android.widget.Toast.makeText(this,"Report uložený",android.widget.Toast.LENGTH_SHORT).show());}catch(Exception e){error("Export sa nepodaril.");}});}
  }
  @Override protected void onResume(){super.onResume();foreground=true;}
- @Override protected void onPause(){foreground=false;monitoring.set(false);super.onPause();}
- @Override protected void onDestroy(){monitoring.set(false);worker.shutdownNow();if(web!=null){web.removeJavascriptInterface("NativeDiagnostic");web.destroy();web=null;}super.onDestroy();}
+ @Override protected void onPause(){foreground=false;monitoring.set(false);LiveSocket s=liveSession;if(s!=null)s.stop();super.onPause();}
+ @Override protected void onDestroy(){monitoring.set(false);LiveSocket s=liveSession;if(s!=null)s.stop();worker.shutdownNow();if(web!=null){web.removeJavascriptInterface("NativeDiagnostic");web.destroy();web=null;}super.onDestroy();}
 }

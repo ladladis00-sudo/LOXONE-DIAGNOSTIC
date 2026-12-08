@@ -1,0 +1,3 @@
+import sk.loxdiagnostic.app.*;import java.nio.*;
+public class ValueFramesTest {static void check(boolean b){if(!b)throw new AssertionError();}
+public static void main(String[] args){byte[] h={3,2,0,0,24,0,0,0};check(ValueFrames.header(h).size==24);h[2]=1;check(ValueFrames.header(h).estimated);boolean bad=false;try{ValueFrames.header(new byte[8]);}catch(IllegalArgumentException e){bad=true;}check(bad);ByteBuffer b=ByteBuffer.allocate(24).order(ByteOrder.LITTLE_ENDIAN);b.putInt(0x12345678).putShort((short)0x1234).putShort((short)0x5678).putLong(0).putDouble(21.5);ValueFrames.Value v=ValueFrames.values(b.array()).get(0);check(v.id.equals("12345678-1234-5678-0000000000000000")&&v.value==21.5);System.out.println("Value frame tests passed");}}
