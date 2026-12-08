@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.26 Alpha
+# LOXONE DIAGNOSTIC — 0.27 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -89,3 +89,6 @@ Dedicated extension status review from last local scan and manual documented /st
 
 ## 0.26 Alpha
 Visual refinement: active workspace label, improved instrument-panel hierarchy, subtle section transitions, radar grid, refined cards and controls. Reduced-motion mode preserved.
+
+## 0.27 Alpha
+Slovak, Czech, English and German navigation labels and workspace selector. Only navigation is translated; diagnostic text remains Slovak. Language selection is session-local.
