@@ -126,7 +126,7 @@ probe=r"""
  get('proDemoToggle').click();check(!get('proDemo').hidden&&get('proDemo').textContent.includes('syntetické'),'Isolated demo');
  get('proDemoToggle').click();
  document.querySelector('[data-tab=sensors]').click();
- check(get('proLiveGraph').textContent.includes('3900'),'Professional live graph');check(get('multiGraph0').textContent.includes('3900'),'Multi-channel graph');
+ check(get('proLiveGraph').textContent.includes('3900'),'Professional live graph');check(get('multiGraph0').textContent.includes('3900'),'Multi-channel graph');check(get('proLiveGraph').querySelector('input[type=range]'),'Chart sample inspector');get('liveRuleLimit').value='3800';get('liveRuleApply').click();window.receiveLiveValues([{uuid:'pv',value:4000,receivedAt:now}]);check(get('liveRuleStatus').textContent.includes('prekročený'),'Local threshold rule');get('liveRuleStop').click();
  get('proLivePause').click();check(get('proLivePause').getAttribute('aria-pressed')==='true','Chart pause');
  get('proLivePause').click();
  window.receiveLiveValues([{uuid:'pv',value:3800,receivedAt:now}]);
