@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.19 Alpha
+# LOXONE DIAGNOSTIC — 0.20 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -51,7 +51,7 @@ Premium animated dashboard, four-column mobile module grid, separate remote acce
 
 0.13 polish: instrument-style CPU/heap gauges derived from valid responses; remote connection status card and VPN shortcut for unsupported Cloud DNS TLS; Cloud DNS requests transmit only the serial to the vendor service. No personal configuration embedded.
 
-## 0.19 Alpha — experimental Gen.1 direct Cloud DNS
+## 0.20 Alpha — experimental Gen.1 direct Cloud DNS
 On a trusted local network, explicitly confirm and pin the Miniserver's RSA public key (at least 2048 bits) by serial. Public keys only stored locally. When Cloud DNS reports HTTP-only, use its public IPv4 target and pinned key for documented Loxone `fenc` RSA/AES-CBC application-layer commands. Validate encrypted identity first; short-lived JWT via encrypted getkey2/getjwt, encrypted read-only diagnostic commands, and best-effort revoke only the newly created token. No public HTTP Basic fallback. This protocol is not TLS or authenticated encryption; prefer VPN for strongest security. Physical firmware compatibility not verified; test with minimal-rights account. No remote configuration or raw file downloads via legacy cipher. See Loxone Communicating with the Miniserver, V17.0, pp. 24–28.
 
 ## 0.15 stabilization
@@ -68,3 +68,6 @@ Save up to 20 explicit LAN, Cloud DNS, HTTPS or VPN destinations. Native validat
 
 ## 0.19 Action Center
 Prioritized evidence-based recommendations from local scan, structural audit and completed performance monitor, with separate sources and timestamps. Unknowns never become hardware faults; no synthetic health score or automatic repairs.
+
+## 0.20 Alpha
+Four-group navigation for sixteen modules, redesigned dashboard and actual scan coverage indicator, mobile/desktop layout, more offline browser integration checks. All customer values come from runtime or explicit manual entry. No physical verification of new remote/sensor features, no paid billing or full WebSocket telemetry. Commercial release remains pending.
