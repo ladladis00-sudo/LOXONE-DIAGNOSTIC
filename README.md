@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.40 Alpha
+# LOXONE DIAGNOSTIC — 0.50 Dev Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -131,3 +131,6 @@ Targeted hardening: WSS route/target guard, token expiry, exact revocation ackno
 
 ## 0.40 Alpha
 Internal testing milestone, not approved beta or paid product. Expanded browser fixtures for WSS events/mapping, disconnected state, theme and CSV. See TEST-MATRIX-0.40.md and BETA-CHECKLIST.md. No real hardware validation of new WSS, no production security sign-off, no paid billing.
+
+## 0.50 development snapshot
+Integrated professional workspace and selected features from the 0.41–0.50 plan. Not complete or beta approved. See [ROADMAP-0.50.md](ROADMAP-0.50.md) for precise implementation and open items.

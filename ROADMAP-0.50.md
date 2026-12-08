@@ -1,0 +1,15 @@
+# 0.50 dev alpha — integrated development snapshot
+Not a completed beta. No new Miniserver command endpoints or automatic repair.
+| Stage | Implemented | Open |
+|---|---|---|
+| 0.41 | Dashboard and responsive module launcher, real scan counters, isolated synthetic demo | Physical mobile polish |
+| 0.42 | Interactive logical Extension map and details | Verified physical Tree/Air/Modbus topology |
+| 0.43 | Selected WSS state graph, pause, window, statistics | Reconnect policy, multi-series and hardware testing |
+| 0.44 | Within-session CPU/latency correlation | Firmware-specific evidence rules |
+| 0.45 | Mapped WSS energy session graphs, actual source counters | Day/week persistence, vendor profiles |
+| 0.46 | Selected-server event timeline and comparison | Background monitoring/notifications |
+| 0.47 | SD service workflow | Validated SD wear trends, full device support |
+| 0.48 | Service workspace, metadata handoff, before/after comparison | Persistent job records, full .Loxone/TechReport parsing |
+| 0.49 | Responsive controls, reduced motion, localized module shortcuts | Complete translations, physical tablet/TV checks |
+| 0.50 | Demo, proposed FREE/PRO, versioned APK build | Release signing, releases, billing, security review, real HW beta gate |
+All new chart data is volatile and bounded to 600 points per series. Existing read-only network policy and opt-in native scan history are unchanged. No invented measured totals.

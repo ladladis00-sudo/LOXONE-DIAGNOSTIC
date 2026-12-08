@@ -41,7 +41,7 @@ function create(input,options={},now=new Date().toISOString()){
  const sd=input.sd;
  if(options.sd&&sd){add('sd','SD karta','Manuálny výsledok kontroly',input.sdTimestamp,[{name:'Obsadenosť podľa textu',status:'manual',value:finite(sd.usage)===null?'Neznáme':sd.usage+' %',advice:'Obsadenosť sama neurčuje kondíciu karty.'},...(sd.flags||[]).map(x=>({name:text(x),status:'review',value:'Textová indikácia',advice:'Overte v Loxone Config.'}))],['Test SD karty aplikácia nespúšťa.']);}
  const meta={reference:text(input.meta?.reference,80),installation:text(input.meta?.installation,120),technician:text(input.meta?.technician,120),notes:text(input.meta?.notes,1000)};
- return {schema:1,meta,version:'0.40.0',createdAt:now,title:'Servisný protokol – LOXONE DIAGNOSTIC',sections,notice:'Sekcie môžu pochádzať z rôznych časov, importov alebo zariadení. Pred odovzdaním overte ich príslušnosť. Nejde o revíziu ani potvrdenie bezpečnosti.'};
+ return {schema:1,meta,version:'0.50.0-dev',createdAt:now,title:'Servisný protokol – LOXONE DIAGNOSTIC',sections,notice:'Sekcie môžu pochádzať z rôznych časov, importov alebo zariadení. Pred odovzdaním overte ich príslušnosť. Nejde o revíziu ani potvrdenie bezpečnosti.'};
 }
 function csv(report){const safe=v=>{let s=String(v??'');if(/^[\s]*[=+\-@]/.test(s)||/^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const rows=[['section','source','timestamp','name','status','value','advice']];for(const s of report?.sections||[])for(const x of s.rows||[])rows.push([s.title,s.source,s.timestamp,x.name,x.status,x.value,x.advice]);return '\uFEFF'+rows.map(r=>r.map(safe).join(';')).join('\r\n');}
 const api={create,csv};if(typeof module!=='undefined')module.exports=api;else root.LoxReport=api;
