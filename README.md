@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.150 Alpha
+# LOXONE DIAGNOSTIC — 0.220 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -140,3 +140,6 @@ See [ROADMAP-0.100.md](ROADMAP-0.100.md). Direct APK test prereleases are publis
 
 ## 0.150 integrated alpha
 See [ROADMAP-0.150.md](ROADMAP-0.150.md). Interactive chart inspection, local threshold rules, calendar bars, source-specific comparisons, personalized workspace and category-level local data controls. No production readiness claim.
+
+## 0.220 integrated alpha
+See [ROADMAP-0.220.md](ROADMAP-0.220.md). Visual configuration differences, protocol-level log charts, technician checklist, searchable service jobs and inventory type analysis. Test prerelease only.

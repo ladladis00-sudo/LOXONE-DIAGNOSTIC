@@ -26,6 +26,8 @@ probe=r"""
  get('studioCatalogToggle').click();check(!get('studioCatalog').hidden,'All modules accessible');get('studioSearch').value='Audit';get('studioSearch').dispatchEvent(new Event('input'));check([...get('studioAllModules').children].filter(x=>!x.hidden).length===1,'Module search');get('studioSearch').value='';get('studioSearch').dispatchEvent(new Event('input'));get('studioCatalogToggle').click();
  get('demoBtn').click();
  check(get('metrics').children.length>=5,'Demo audit metrics');
+ const changed=JSON.parse(JSON.stringify(demo));changed.controls.a.name='Fixture renamed';changed.controls.zz={name:'Fixture added',type:'InfoOnlyAnalog'};delete changed.controls.f;compare(JSON.stringify(changed));check(!get('projectDiffExport').disabled&&get('diff').textContent.includes('Fixture added'),'Project diff renders and exports');get('projectDiffFilter').value='changed';get('projectDiffFilter').dispatchEvent(new Event('change'));check(get('diff').querySelectorAll('.v220-diff-row').length===1,'Project diff filter');get('demoBtn').click();check(get('projectDiffExport').disabled,'New base invalidates old project diff');
+
  document.querySelector('[data-tab=audit]').click();
  check(!get('audit').hidden && get('auditSummary').children.length===6,'Audit navigation and summary');
  document.querySelector('[data-tab=energy]').click();
@@ -44,7 +46,7 @@ probe=r"""
  check(!get('reportDocument').hidden && !get('reportJson').disabled&&!get('reportSummary').disabled,'Service report generation');
  check(get('reportDocument').textContent.includes('Ručné odpočty'),'Report source');
  check(get('reportDocument').textContent.includes('DEMO'),'Synthetic audit source labeled');
- get('reportEnergy').dispatchEvent(new Event('change'));
+ get('reportChecklist').checked=true;get('serviceCheck-backup').value='done';get('reportGenerate').click();check(get('reportDocument').textContent.includes('Servisný checklist')&&get('reportDocument').textContent.includes('Vykonané – ručne označené'),'Manual checklist report');get('reportChecklist').checked=false;get('reportEnergy').dispatchEvent(new Event('change'));
  check(get('reportJson').disabled,'Report invalidation');
  document.querySelector('[data-tab=tasks]').click();
  window.receiveTask(0,[{field:'name',status:'ok',value:'Synthetic task'},{field:'stack',status:'auth'}],'Synthetic test');
@@ -80,7 +82,7 @@ probe=r"""
  check(get('radarReading').textContent==='4/5','Actual scan coverage');
  check(document.documentElement.scrollWidth<=window.innerWidth+2,'Overview horizontal overflow at '+innerWidth);
  document.querySelector('[data-tab=inventory]').click();
- check(get('inventoryGroups').querySelector('.room-card'),'Room inventory cards');
+ check(get('inventoryGroups').querySelector('.room-card'),'Room inventory cards');check(get('inventoryTypeChart').children.length>0&&!get('inventoryExport').disabled,'Inventory chart and export');
  get('inventoryTable').click();
  check(!get('inventoryTableWrap').hidden,'Inventory table mode');
  get('search').value='impossible-fixture';get('search').dispatchEvent(new Event('input'));
@@ -94,6 +96,7 @@ probe=r"""
  get('telemetryDecode').click();
  check(get('telemetryResult').textContent.includes('21.5'),'Binary telemetry decoding');
  document.querySelector('[data-tab=communication]').click();
+ logAnalyze('Tree device timeout\nModbus TCP timeout\nModbus TCP timeout','Synthetic log');check(get('logProtocolChart').children.length===2,'Protocol chart');get('logProtocolFilter').value='Tree';get('logProtocolFilter').dispatchEvent(new Event('change'));check(get('logResults').textContent.includes('Tree')&&!get('logResults').textContent.includes('Modbus TCP'),'Protocol filter');clearLog();check(!get('logProtocolChart').children.length,'Clear stale log chart');
  get('extensionXml').value='<Status><Miniserver><Extension Name="Fixture extension" Online="0" Version="1"/></Miniserver></Status>';
  get('extensionParse').click();
  check(get('extensionImported').textContent.includes('Fixture extension'),'Extension XML rendering');

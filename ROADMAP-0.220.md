@@ -9,3 +9,5 @@ Builds on 0.150 without individually releasing 0.151–0.219.
 - 0.220 debug APK and test prerelease after automated CI.
 
 Hardware validation, actual Android TV focus, real vendor log/firmware validation, full translations, full vendor file parsers, production signing, independent security audit and billing remain open. No production readiness claim.
+
+Final polish: interactive inventory type distribution, export of filtered visualization inventory, reset of stale comparison/log state, end-to-end browser tests for comparison, protocol filtering and manual service checklist, additional project-diff screenshot fixture.
