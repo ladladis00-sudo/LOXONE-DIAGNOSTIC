@@ -1,0 +1,3 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),s=require('../sensor.js');const id='12345678-1234-1234-1234567890abcdef';
+test('only explicit information controls',()=>{a.equal(s.inventory({controls:{[id]:{uuidAction:id,type:'InfoOnlyAnalog'}}}).length,1);a.equal(s.inventory({controls:{[id]:{uuidAction:id,type:'Switch'}}}).length,0);a.equal(s.inventory({controls:{bad:{uuidAction:'bad',type:'InfoOnlyAnalog'}}}).length,0);});
+test('unknown is not a value',()=>{a.equal(s.normalize({status:'auth',value:'123'}).value,null);a.equal(s.normalize({status:'ok',value:0}).value,'0');});

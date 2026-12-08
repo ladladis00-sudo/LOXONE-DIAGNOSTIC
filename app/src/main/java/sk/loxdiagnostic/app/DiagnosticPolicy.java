@@ -21,5 +21,7 @@ public final class DiagnosticPolicy {
  }
  public static final List<String> TASK_FIELDS=Collections.unmodifiableList(Arrays.asList("name","priority","stack","contextswitches","waittimeout","state"));
  public static boolean taskPath(String path){if(path==null)return false;Matcher m=Pattern.compile("^/jdev/task(0|[1-9][0-9]{0,2})/(name|priority|stack|contextswitches|waittimeout|state)$").matcher(path);return m.matches()&&Integer.parseInt(m.group(1))<=127;}
+ public static boolean sensorId(String id){return id!=null&&id.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{16}");}
+ public static boolean sensorPath(String path){if(path==null||!path.startsWith("/jdev/sps/io/")||!path.endsWith("/state"))return false;return sensorId(path.substring("/jdev/sps/io/".length(),path.length()-"/state".length()));}
  public static String classify(int http,String code){if(http==401||http==403||"401".equals(code)||"403".equals(code))return "auth";if(http==404||"404".equals(code))return "unsupported";if(http>=500&&http<600||code.matches("5[0-9]{2}"))return "service-error";if(http!=200||!"200".equals(code))return "unverified";return "ok";}
 }

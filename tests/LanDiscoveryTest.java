@@ -52,6 +52,9 @@ public class LanDiscoveryTest {
   check(RemotePolicy.httpsOrigin("https://example.com/redirect")==null);
   check(RemotePolicy.cloudTls("203.0.113.1:443","504F00000000").getHost().equals("203-0-113-1.504f00000000.dyndns.loxonecloud.com"));
   check(RemotePolicy.cloudTls("203.0.113.1:99999","504F00000000")==null);
+  check(DiagnosticPolicy.sensorPath("/jdev/sps/io/12345678-1234-1234-1234567890abcdef/state"));
+  check(!DiagnosticPolicy.sensorPath("/jdev/sps/io/12345678-1234-1234-1234567890abcdef/On"));
+  check(!DiagnosticPolicy.sensorPath("/jdev/sps/io/../state"));
   System.out.println(count+" Java checks passed");
  }
 }

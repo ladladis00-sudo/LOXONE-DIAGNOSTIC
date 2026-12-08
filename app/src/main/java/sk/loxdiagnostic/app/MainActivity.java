@@ -79,16 +79,18 @@ public class MainActivity extends Activity {
   @JavascriptInterface public void monitor(String ip,int port){promptCredentials(ip,port,2);}
   @JavascriptInterface public void stopMonitor(){monitoring.set(false);}
   @JavascriptInterface public void inspectTask(String ip,int port,int index){if(index<0||index>127){js("window.taskCancelled()");return;}promptCredentials(ip,port,3,index);}
+  @JavascriptInterface public void readSensor(String ip,int port,String uuid){if(!DiagnosticPolicy.sensorId(uuid)){js("window.sensorCancelled()");return;}promptCredentials(ip,port,4,0,uuid);}
   private void promptCredentials(String ip,int port,int mode){promptCredentials(ip,port,mode,0);}
-  private void promptCredentials(String ip,int port,int mode,int taskIndex){runOnUiThread(()->{
-   boolean log=mode==1;String cancel=mode==3?"window.taskCancelled()":mode==2?"window.monitorCancelled()":log?"window.logCancelled()":"window.authCancelled()";
+  private void promptCredentials(String ip,int port,int mode,int taskIndex){promptCredentials(ip,port,mode,taskIndex,null);}
+  private void promptCredentials(String ip,int port,int mode,int taskIndex,String sensorUuid){runOnUiThread(()->{
+   boolean log=mode==1;String cancel=mode==4?"window.sensorCancelled()":mode==3?"window.taskCancelled()":mode==2?"window.monitorCancelled()":log?"window.logCancelled()":"window.authCancelled()";
    Lan l=lan();if(l==null||!LanDiscovery.sameSubnet(l.ip,ip,l.prefix)||port<1||port>65535){js(cancel);error("Neplatná lokálna adresa.");return;}
    android.widget.LinearLayout panel=new android.widget.LinearLayout(MainActivity.this);panel.setOrientation(1);panel.setPadding(40,8,40,8);
    android.widget.EditText user=new android.widget.EditText(MainActivity.this);user.setHint("Používateľ");user.setSingleLine(true);user.setInputType(1|128);panel.addView(user);
    android.widget.EditText pass=new android.widget.EditText(MainActivity.this);pass.setHint("Heslo");pass.setSingleLine(true);pass.setInputType(129);panel.addView(pass);
-   android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(MainActivity.this).setTitle(mode==3?"Čítanie systémovej úlohy "+taskIndex:mode==2?"Meranie výkonu – 12 vzoriek":"Rozšírená diagnostika").setMessage((mode==2?"Meranie opakuje čítanie CPU a heap v popredí, s odstupom najmenej 10 sekúnd, najviac 12 vzoriek. Heslo sa drží iba počas merania. ":"")+"Len pre vlastnú dôveryhodnú sieť. HTTP Basic neposkytuje šifrovanie hesla pri prenose. Použite účet s minimálnymi právami. Heslo sa neukladá ani neposiela na cloud. Cieľ: "+ip+":"+port).setView(panel).setNegativeButton("Zrušiť",(a,b)->js(cancel)).setOnCancelListener(a->js(cancel)).setPositiveButton("Rozumiem, prihlásiť",(a,b)->{
+   android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(MainActivity.this).setTitle(mode==4?"Čítanie vybraného senzora":mode==3?"Čítanie systémovej úlohy "+taskIndex:mode==2?"Meranie výkonu – 12 vzoriek":"Rozšírená diagnostika").setMessage((mode==2?"Meranie opakuje čítanie CPU a heap v popredí, s odstupom najmenej 10 sekúnd, najviac 12 vzoriek. Heslo sa drží iba počas merania. ":"")+"Len pre vlastnú dôveryhodnú sieť. HTTP Basic neposkytuje šifrovanie hesla pri prenose. Použite účet s minimálnymi právami. Heslo sa neukladá ani neposiela na cloud. Cieľ: "+ip+":"+port).setView(panel).setNegativeButton("Zrušiť",(a,b)->js(cancel)).setOnCancelListener(a->js(cancel)).setPositiveButton("Rozumiem, prihlásiť",(a,b)->{
     String u=user.getText().toString(),p=pass.getText().toString();pass.setText("");user.setText("");if(u.isEmpty()||u.contains(":")||p.isEmpty()||u.length()>256||p.length()>256){js(cancel);return;}
-    if(mode==2){if(!foreground||!monitoring.compareAndSet(false,true)){js(cancel);return;}worker.execute(()->monitorLocal(ip,port,new Credentials(u,p)));}else worker.execute(()->{Credentials c=new Credentials(u,p);if(mode==3)readTask(ip,port,taskIndex,c);else if(log)readSystemLog(ip,port,c);else inspectLocal(ip,port,c);});
+    if(mode==2){if(!foreground||!monitoring.compareAndSet(false,true)){js(cancel);return;}worker.execute(()->monitorLocal(ip,port,new Credentials(u,p)));}else worker.execute(()->{Credentials c=new Credentials(u,p);if(mode==4)readSensorLocal(ip,port,sensorUuid,c);else if(mode==3)readTask(ip,port,taskIndex,c);else if(log)readSystemLog(ip,port,c);else inspectLocal(ip,port,c);});
    }).create();
    dialog.setOnShowListener(x->{if(dialog.getWindow()!=null){dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);}});
    dialog.show();
@@ -259,7 +261,7 @@ public class MainActivity extends Activity {
  }
  private JSONObject request(Lan l,String ip,int port,String path,int timeout,int max,Credentials credentials)throws Exception{
   if(l==null||!LanDiscovery.sameSubnet(l.ip,ip,l.prefix)||port<1||port>65535)throw new IOException("Outside selected LAN");
-  if(!path.equals("/jdev/cfg/api")&&!path.equals("/jdev/sys/getPublicKey")&&!path.equals("/jdev/cfg/getPublicKey")&&!path.equals("/data/LoxAPP3.json")&&!path.equals("/status")&&!path.equals("/data/status")&&!path.equals("/dev/fsget/log/def.log")&&!DiagnosticPolicy.PATHS.contains(path)&&!DiagnosticPolicy.taskPath(path))throw new IOException("Path not allowed");
+  if(!path.equals("/jdev/cfg/api")&&!path.equals("/jdev/sys/getPublicKey")&&!path.equals("/jdev/cfg/getPublicKey")&&!path.equals("/data/LoxAPP3.json")&&!path.equals("/status")&&!path.equals("/data/status")&&!path.equals("/dev/fsget/log/def.log")&&!DiagnosticPolicy.PATHS.contains(path)&&!DiagnosticPolicy.taskPath(path)&&!DiagnosticPolicy.sensorPath(path))throw new IOException("Path not allowed");
   HttpURLConnection c=(HttpURLConnection)l.network.openConnection(new URL("http://"+ip+":"+port+path),java.net.Proxy.NO_PROXY);
   try{c.setInstanceFollowRedirects(false);c.setConnectTimeout(timeout);c.setReadTimeout(timeout);c.setRequestMethod("GET");c.setRequestProperty("Accept",path.equals("/dev/fsget/log/def.log")?"text/plain, application/octet-stream":path.equals("/status")||path.equals("/data/status")?"application/xml, text/xml, */*":"application/json");c.setRequestProperty("Connection","close");if(credentials!=null)c.setRequestProperty("Authorization","Basic "+android.util.Base64.encodeToString((credentials.user+":"+credentials.pass).getBytes(StandardCharsets.UTF_8),android.util.Base64.NO_WRAP));int status=c.getResponseCode();JSONObject r=new JSONObject();r.put("http",status);String challenge=c.getHeaderField("WWW-Authenticate");if(challenge!=null)r.put("challenge",challenge);if(status==200)r.put("body",read(c.getInputStream(),max));return r;}finally{c.disconnect();}
  }
@@ -300,6 +302,21 @@ public class MainActivity extends Activity {
   String code=ll==null?"":ll.optString("Code",ll.optString("code"));String state=DiagnosticPolicy.classify(status,code);
   if("ok".equals(state)&&!path.substring(1).replaceFirst("^jdev/","dev/").equals(ll.optString("control").replaceFirst("^/","").replaceFirst("^jdev/","dev/")))state="unverified";
   JSONObject result=new JSONObject();result.put("status",state);if("ok".equals(state)){String v=ll.optString("value");result.put("value",v.substring(0,Math.min(v.length(),100)));}return result;
+ }
+ private void readSensorLocal(String ip,int port,String uuid,Credentials c){
+  JSONObject row=new JSONObject();String note="";try{Lan l=lan();if(l==null||!DiagnosticPolicy.sensorId(uuid)||identity(l,ip,port,2000)==null)throw new IOException();
+   JSONObject config=http(l,ip,port,"/data/LoxAPP3.json",4000,MAX_FILE,c);
+   if(config.optInt("http")!=200||c.rejected)throw new IOException("Configuration unavailable");
+   JSONObject controls=new JSONObject(config.optString("body")).optJSONObject("controls"),control=controls==null?null:controls.optJSONObject(uuid);
+   if(control==null||!uuid.equalsIgnoreCase(control.optString("uuidAction"))||!Arrays.asList("InfoOnlyAnalog","InfoOnlyDigital").contains(control.optString("type")))throw new IOException("Not a verified read-only sensor");
+   JSONObject r=http(l,ip,port,"/jdev/sps/io/"+uuid+"/state",2500,65536,c);int status=r.optInt("http");JSONObject ll=status==200?new JSONObject(r.optString("body")).optJSONObject("LL"):null;
+   String state=DiagnosticPolicy.classify(status,ll==null?"":ll.optString("Code",ll.optString("code")));
+   if("ok".equals(state)){String actual=ll.optString("control").replaceFirst("^/","").replaceFirst("^jdev/","dev/");String expected="dev/sps/io/"+uuid;if(!actual.equalsIgnoreCase(expected)&&!actual.equalsIgnoreCase(expected+"/state"))state="unverified";}
+   row.put("name",control.optString("name","Senzor"));row.put("type",control.optString("type"));row.put("status",state);row.put("timestamp",System.currentTimeMillis());
+   if("ok".equals(state)){String v=ll.optString("value");row.put("value",v.substring(0,Math.min(v.length(),160)));}
+   note="Jednorazové čítanie vstupného stavu cez API. Formát, jednotka a význam závisia od bloku a firmvéru.";
+  }catch(Exception e){note="Senzor sa nepodarilo overiť alebo čítať. Overte prístup a podporu firmvéru.";}
+  js("window.receiveSensor("+row.toString()+","+JSONObject.quote(note)+")");
  }
  private void readTask(String ip,int port,int index,Credentials c){
   JSONArray rows=new JSONArray();String message="";try{Lan l=lan();if(index<0||index>127||l==null||identity(l,ip,port,2000)==null)throw new IOException();

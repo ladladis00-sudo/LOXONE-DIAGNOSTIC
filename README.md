@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.15 Alpha
+# LOXONE DIAGNOSTIC — 0.16 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -51,8 +51,11 @@ Premium animated dashboard, four-column mobile module grid, separate remote acce
 
 0.13 polish: instrument-style CPU/heap gauges derived from valid responses; remote connection status card and VPN shortcut for unsupported Cloud DNS TLS; Cloud DNS requests transmit only the serial to the vendor service. No personal configuration embedded.
 
-## 0.15 Alpha — experimental Gen.1 direct Cloud DNS
+## 0.16 Alpha — experimental Gen.1 direct Cloud DNS
 On a trusted local network, explicitly confirm and pin the Miniserver's RSA public key (at least 2048 bits) by serial. Public keys only stored locally. When Cloud DNS reports HTTP-only, use its public IPv4 target and pinned key for documented Loxone `fenc` RSA/AES-CBC application-layer commands. Validate encrypted identity first; short-lived JWT via encrypted getkey2/getjwt, encrypted read-only diagnostic commands, and best-effort revoke only the newly created token. No public HTTP Basic fallback. This protocol is not TLS or authenticated encryption; prefer VPN for strongest security. Physical firmware compatibility not verified; test with minimal-rights account. No remote configuration or raw file downloads via legacy cipher. See Loxone Communicating with the Miniserver, V17.0, pp. 24–28.
 
 ## 0.15 stabilization
 Fix Android compilation, explicit unknown remote checks even after early termination, localized remote statuses, alternate public-key endpoint on 404. Gen.1 cipher remains experimental; no claim of TLS or physical compatibility.
+
+## 0.16 Sensor Center
+Explicit read-only InfoOnlyAnalog/InfoOnlyDigital selection; validates against fresh authenticated configuration and permits only exact UUID/state query. No actuator command, no continuous push. Physical format/support pending.
