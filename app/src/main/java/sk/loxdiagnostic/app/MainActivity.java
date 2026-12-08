@@ -99,7 +99,7 @@ public class MainActivity extends Activity {
  private void pairLegacyLocal(String ip,int port){
   try{Lan l=lan();if(l==null||!LanDiscovery.sameSubnet(l.ip,ip,l.prefix)||port<1||port>65535)throw new IOException();
    JSONObject id=identity(l,ip,port,2500);if(id==null)throw new IOException();String serial=id.optString("serial");
-   JSONObject r=request(l,ip,port,"/jdev/sys/getPublicKey",3500,65536,null);if(r.optInt("http")!=200)throw new IOException();
+   JSONObject r=request(l,ip,port,"/jdev/sys/getPublicKey",3500,65536,null);if(r.optInt("http")==404)r=request(l,ip,port,"/jdev/cfg/getPublicKey",3500,65536,null);if(r.optInt("http")!=200)throw new IOException();
    String raw=r.optString("body").trim();if(raw.startsWith("{")){JSONObject ll=new JSONObject(raw).optJSONObject("LL");if(ll==null||!"200".equals(ll.optString("Code",ll.optString("code"))))throw new IOException();raw=ll.optString("value");}
    java.security.PublicKey key=LegacyCrypto.publicKey(raw);String saved=java.util.Base64.getEncoder().encodeToString(key.getEncoded()),fp=LegacyCrypto.fingerprint(key);
    String previous=getSharedPreferences("legacy_pairing",MODE_PRIVATE).getString(serial,null);
@@ -144,8 +144,9 @@ public class MainActivity extends Activity {
    note="Šifrované príkazy Loxone (Gen. 1), jednorazová tokenová diagnostika. Nie TLS. Chýbajúce údaje nie sú porucha.";
   }catch(Exception e){note="Experimentálne šifrované prihlásenie alebo čítanie neprešlo. Žiadny prechod na verejné HTTP Basic. Overte firmware, účet a kľúč.";}
   finally{if(token!=null&&user!=null){try{JSONObject end=legacyEncrypted(target,"jdev/sys/killtoken/"+LegacyCrypto.component(token)+"/"+user);if(!"200".equals(end.optString("Code",end.optString("code"))))note+=" Ukončenie krátkodobého tokenu nebolo potvrdené.";}catch(Exception e){note+=" Ukončenie krátkodobého tokenu nebolo potvrdené.";}}}
-  if(!verified)remoteTarget=null;remoteResult(checks.length>1?"done":"blocked",note,verified,checks);
+  if(verified)completeRemoteChecks(checks);else remoteTarget=null;remoteResult(verified?"done":"blocked",note,verified,checks);
  }
+ private static void completeRemoteChecks(JSONArray checks){try{Set<String> seen=new HashSet<>();for(int i=0;i<checks.length();i++)seen.add(checks.getJSONObject(i).optString("key"));for(String path:DiagnosticPolicy.PATHS)if(!seen.contains(path)){JSONObject row=makeCheck(path,"unverified","Kontrola nebola vykonaná.");row.put("key",path);checks.put(row);}}catch(JSONException ignored){}}
  private void remoteResult(String state,String message,boolean ready,JSONArray checks){
   js("window.receiveRemote("+JSONObject.quote(state)+","+JSONObject.quote(message)+","+ready+","+checks.toString()+")");
  }
@@ -230,6 +231,7 @@ public class MainActivity extends Activity {
     }catch(Exception e){row.put("value","Odpoveď nedostupná alebo nerozpoznaná.");}checks.put(row);
     if(c.rejected)break;
    }
+   completeRemoteChecks(checks);
    remoteResult("done","Vzdialená jednorazová diagnostika · "+DiagnosticPolicy.authMessage(c.attempted,c.accepted,c.rejected,c.unsupportedChallenge),true,checks);
   }catch(Exception e){remoteTarget=null;remoteResult("blocked","Spojenie alebo identita sa zmenili. Znova overte adresu.",false,new JSONArray());}
  }
@@ -257,7 +259,7 @@ public class MainActivity extends Activity {
  }
  private JSONObject request(Lan l,String ip,int port,String path,int timeout,int max,Credentials credentials)throws Exception{
   if(l==null||!LanDiscovery.sameSubnet(l.ip,ip,l.prefix)||port<1||port>65535)throw new IOException("Outside selected LAN");
-  if(!path.equals("/jdev/cfg/api")&&!path.equals("/jdev/sys/getPublicKey")&&!path.equals("/data/LoxAPP3.json")&&!path.equals("/status")&&!path.equals("/data/status")&&!path.equals("/dev/fsget/log/def.log")&&!DiagnosticPolicy.PATHS.contains(path)&&!DiagnosticPolicy.taskPath(path))throw new IOException("Path not allowed");
+  if(!path.equals("/jdev/cfg/api")&&!path.equals("/jdev/sys/getPublicKey")&&!path.equals("/jdev/cfg/getPublicKey")&&!path.equals("/data/LoxAPP3.json")&&!path.equals("/status")&&!path.equals("/data/status")&&!path.equals("/dev/fsget/log/def.log")&&!DiagnosticPolicy.PATHS.contains(path)&&!DiagnosticPolicy.taskPath(path))throw new IOException("Path not allowed");
   HttpURLConnection c=(HttpURLConnection)l.network.openConnection(new URL("http://"+ip+":"+port+path),java.net.Proxy.NO_PROXY);
   try{c.setInstanceFollowRedirects(false);c.setConnectTimeout(timeout);c.setReadTimeout(timeout);c.setRequestMethod("GET");c.setRequestProperty("Accept",path.equals("/dev/fsget/log/def.log")?"text/plain, application/octet-stream":path.equals("/status")||path.equals("/data/status")?"application/xml, text/xml, */*":"application/json");c.setRequestProperty("Connection","close");if(credentials!=null)c.setRequestProperty("Authorization","Basic "+android.util.Base64.encodeToString((credentials.user+":"+credentials.pass).getBytes(StandardCharsets.UTF_8),android.util.Base64.NO_WRAP));int status=c.getResponseCode();JSONObject r=new JSONObject();r.put("http",status);String challenge=c.getHeaderField("WWW-Authenticate");if(challenge!=null)r.put("challenge",challenge);if(status==200)r.put("body",read(c.getInputStream(),max));return r;}finally{c.disconnect();}
  }
