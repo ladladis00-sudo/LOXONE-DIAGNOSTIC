@@ -42,6 +42,16 @@ public class LanDiscoveryTest {
   check(!DiagnosticPolicy.taskPath("/jdev/task0/reboot"));
   check(!DiagnosticPolicy.taskPath("/jdev/task0/name/extra"));
   check(!DiagnosticPolicy.taskPath("/jdev/task00/name"));
+  check("504F00000000".equals(RemotePolicy.cloudSerial("dns.loxonecloud.com/504f00000000")));
+  check("504F00000000".equals(RemotePolicy.cloudSerial("https://connect.loxonecloud.com/504F00000000")));
+  check(RemotePolicy.cloudSerial("https://dns.loxonecloud.com.evil.example/504F00000000")==null);
+  check(RemotePolicy.cloudSerial("https://dns.loxonecloud.com/504F00000000?x=1")==null);
+  check(RemotePolicy.httpsOrigin("https://example.com:8443")!=null);
+  check(RemotePolicy.httpsOrigin("http://example.com")==null);
+  check(RemotePolicy.httpsOrigin("https://user:pass@example.com")==null);
+  check(RemotePolicy.httpsOrigin("https://example.com/redirect")==null);
+  check(RemotePolicy.cloudTls("203.0.113.1:443","504F00000000").getHost().equals("203-0-113-1.504f00000000.dyndns.loxonecloud.com"));
+  check(RemotePolicy.cloudTls("203.0.113.1:99999","504F00000000")==null);
   System.out.println(count+" Java checks passed");
  }
 }
