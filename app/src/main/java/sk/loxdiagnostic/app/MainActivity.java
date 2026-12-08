@@ -18,6 +18,7 @@ public class MainActivity extends Activity {
  private final ExecutorService worker=Executors.newSingleThreadExecutor();
  private WebView web;
  private String pendingReport;
+ private static final class Credentials {final String user,pass;Credentials(String u,String p){user=u;pass=p;}}
  @Override public void onCreate(Bundle state){
   super.onCreate(state);web=new WebView(this);web.setBackgroundColor(0xff0d141c);
   web.setFocusable(true);web.setFocusableInTouchMode(true);
@@ -41,7 +42,17 @@ public class MainActivity extends Activity {
   @JavascriptInterface public void saveReport(String report){runOnUiThread(()->{if(report==null||report.length()>MAX_FILE){error("Report je príliš veľký.");return;}pendingReport=report;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,"lox-diagnostic-report.json");try{startActivityForResult(i,EXPORT);}catch(Exception e){pendingReport=null;error("Export súboru nie je dostupný.");}});}
   @JavascriptInterface public void printReport(){runOnUiThread(()->{try{PrintManager pm=(PrintManager)getSystemService(PRINT_SERVICE);pm.print("Loxone Diagnostic",web.createPrintDocumentAdapter("Loxone Diagnostic"),null);}catch(Exception e){error("Tlač nie je dostupná.");}});}
   @JavascriptInterface public void discover(){worker.execute(()->discoverLocal());}
-  @JavascriptInterface public void inspect(String ip,int port){worker.execute(()->inspectLocal(ip,port));}
+  @JavascriptInterface public void inspect(String ip,int port){worker.execute(()->inspectLocal(ip,port,null));}
+  @JavascriptInterface public void authenticate(String ip,int port){runOnUiThread(()->{
+   Lan l=lan();if(l==null||!LanDiscovery.sameSubnet(l.ip,ip,l.prefix)||port<1||port>65535){error("Neplatná lokálna adresa.");return;}
+   android.widget.LinearLayout panel=new android.widget.LinearLayout(MainActivity.this);panel.setOrientation(1);panel.setPadding(40,8,40,8);
+   android.widget.EditText user=new android.widget.EditText(MainActivity.this);user.setHint("Používateľ");user.setSingleLine(true);user.setInputType(1|128);panel.addView(user);
+   android.widget.EditText pass=new android.widget.EditText(MainActivity.this);pass.setHint("Heslo");pass.setSingleLine(true);pass.setInputType(129);panel.addView(pass);
+   new android.app.AlertDialog.Builder(MainActivity.this).setTitle("Lokálne HTTP prihlásenie").setMessage("Len pre vlastnú dôveryhodnú sieť. HTTP Basic neposkytuje šifrovanie hesla pri prenose. Použite účet s minimálnymi právami. Heslo sa neukladá ani neposiela na cloud. Cieľ: "+ip+":"+port).setView(panel).setNegativeButton("Zrušiť",(a,b)->js("window.authCancelled()")).setOnCancelListener(a->js("window.authCancelled()")).setPositiveButton("Rozumiem, prihlásiť",(a,b)->{
+    String u=user.getText().toString(),p=pass.getText().toString();pass.setText("");user.setText("");if(u.isEmpty()||u.contains(":")||p.isEmpty()||u.length()>256||p.length()>256){js("window.authCancelled()");return;}
+    worker.execute(()->inspectLocal(ip,port,new Credentials(u,p)));
+   }).show();
+  });}
   @JavascriptInterface public void probe(String ip){worker.execute(()->{try{Lan l=lan();if(l==null)throw new IOException();JSONObject id=identity(l,ip,80,4000);if(id==null)throw new IOException();result(true,"API odpovedá (200).\nVerzia: "+id.optString("version")+"\nOdozva: "+id.optLong("latency")+" ms\nOverená dostupnosť, nie stav hardvéru.");}catch(Exception e){result(false,"Miniserver sa nepodarilo overiť. Skontrolujte lokálnu IP a port 80.");}});}
  }
  private static final class Lan{Network network;String ip;int prefix;Lan(Network n,String i,int p){network=n;ip=i;prefix=p;}}
@@ -53,11 +64,17 @@ public class MainActivity extends Activity {
    for(LinkAddress a:lp.getLinkAddresses()){String ip=a.getAddress().getHostAddress();if(LanDiscovery.privateIP(ip)&&a.getPrefixLength()>=1&&a.getPrefixLength()<=30)return new Lan(n,ip,a.getPrefixLength());}
   }return null;
  }
- private JSONObject http(Lan l,String ip,int port,String path,int timeout,int max)throws Exception{
+ private JSONObject http(Lan l,String ip,int port,String path,int timeout,int max)throws Exception{return http(l,ip,port,path,timeout,max,null);}
+ private JSONObject http(Lan l,String ip,int port,String path,int timeout,int max,Credentials credentials)throws Exception{
+  JSONObject first=request(l,ip,port,path,timeout,max,null);
+  if(credentials!=null&&first.optInt("http")==401&&first.optString("challenge").toLowerCase(Locale.ROOT).startsWith("basic"))return request(l,ip,port,path,timeout,max,credentials);
+  return first;
+ }
+ private JSONObject request(Lan l,String ip,int port,String path,int timeout,int max,Credentials credentials)throws Exception{
   if(l==null||!LanDiscovery.sameSubnet(l.ip,ip,l.prefix)||port<1||port>65535)throw new IOException("Outside selected LAN");
-  if(!path.equals("/jdev/cfg/api")&&!path.equals("/data/LoxAPP3.json")&&!DiagnosticPolicy.PATHS.contains(path))throw new IOException("Path not allowed");
+  if(!path.equals("/jdev/cfg/api")&&!path.equals("/data/LoxAPP3.json")&&!path.equals("/status")&&!DiagnosticPolicy.PATHS.contains(path))throw new IOException("Path not allowed");
   HttpURLConnection c=(HttpURLConnection)l.network.openConnection(new URL("http://"+ip+":"+port+path),java.net.Proxy.NO_PROXY);
-  try{c.setInstanceFollowRedirects(false);c.setConnectTimeout(timeout);c.setReadTimeout(timeout);c.setRequestMethod("GET");c.setRequestProperty("Accept","application/json");c.setRequestProperty("Connection","close");int status=c.getResponseCode();JSONObject r=new JSONObject();r.put("http",status);if(status==200)r.put("body",read(c.getInputStream(),max));return r;}finally{c.disconnect();}
+  try{c.setInstanceFollowRedirects(false);c.setConnectTimeout(timeout);c.setReadTimeout(timeout);c.setRequestMethod("GET");c.setRequestProperty("Accept","application/json");c.setRequestProperty("Connection","close");if(credentials!=null)c.setRequestProperty("Authorization","Basic "+android.util.Base64.encodeToString((credentials.user+":"+credentials.pass).getBytes(StandardCharsets.UTF_8),android.util.Base64.NO_WRAP));int status=c.getResponseCode();JSONObject r=new JSONObject();r.put("http",status);String challenge=c.getHeaderField("WWW-Authenticate");if(challenge!=null)r.put("challenge",challenge);if(status==200)r.put("body",read(c.getInputStream(),max));return r;}finally{c.disconnect();}
  }
  private JSONObject identity(Lan l,String ip,int port,int timeout)throws Exception{
   long start=System.nanoTime();JSONObject response=http(l,ip,port,"/jdev/cfg/api",timeout,65536);if(response.optInt("http")!=200)return null;
@@ -76,21 +93,44 @@ public class MainActivity extends Activity {
    note+="Záložné vyhľadávanie portu 80. ";
   }discovered(found,note+(found.length()>0?"Overené zariadenia: "+found.length():"Nenašiel sa overený Miniserver. Skontrolujte VLAN, izoláciu klientov alebo port; skúste ručnú IP."));
  }
- private void inspectLocal(String ip,int port){
+ private void inspectLocal(String ip,int port,Credentials credentials){
   JSONArray checks=new JSONArray();Lan l=lan();
   try{JSONObject id=identity(l,ip,port,2500);if(id==null)throw new IOException("Identity not verified");
    JSONObject ok=new JSONObject();ok.put("name","Identita API");ok.put("status","ok");ok.put("value","Firmvér "+id.optString("version")+", odozva "+id.optLong("latency")+" ms");checks.put(ok);
    for(String path:DiagnosticPolicy.PATHS){JSONObject check=new JSONObject();check.put("name",path.substring(path.lastIndexOf('/')+1));
-    try{JSONObject r=http(l,ip,port,path,2000,65536);int status=r.optInt("http");JSONObject ll=null;if(status==200){try{ll=new JSONObject(r.optString("body")).optJSONObject("LL");}catch(Exception ignored){}}
+    try{JSONObject r=http(l,ip,port,path,2000,65536,credentials);int status=r.optInt("http");JSONObject ll=null;if(status==200){try{ll=new JSONObject(r.optString("body")).optJSONObject("LL");}catch(Exception ignored){}}
     String code=ll==null?"":ll.optString("Code",ll.optString("code"));String state=DiagnosticPolicy.classify(status,code);if("ok".equals(state)&&!path.substring(1).replaceFirst("^jdev/","dev/").equals(ll.optString("control").replaceFirst("^/","").replaceFirst("^jdev/","dev/")))state="unverified";
-    check.put("status",state);String value=ll==null?"":ll.optString("value","");check.put("value","ok".equals(state)?value.substring(0,Math.min(500,value.length())):"HTTP "+status+(code.isEmpty()?"":" / API "+code));
+    String value=ll==null?"":ll.optString("value","");
+    if("ok".equals(state)&&path.equals("/jdev/sps/state")){check.put("name","Stav PLC");state=DiagnosticPolicy.plcStatus(value);check.put("value",DiagnosticPolicy.plcDescription(value)+" (kód "+value.substring(0,Math.min(20,value.length()))+")");}
+    else check.put("value","ok".equals(state)?value.substring(0,Math.min(500,value.length())):"HTTP "+status+(code.isEmpty()?"":" / API "+code));
+    check.put("status",state);
     }catch(Exception e){check.put("status","unverified");check.put("value","Odpoveď nedostupná alebo nerozpoznaná.");}checks.put(check);
    }
+   try{JSONObject r=http(l,ip,port,"/status",4000,1024*1024,credentials);int status=r.optInt("http");
+    if(status==200){JSONArray devices=parseDevices(r.optString("body"));if(devices.length()==0)checks.put(makeCheck("Extensions","unverified","Žiadny rozpoznaný Extension v odpovedi; nemusí znamenať, že neexistuje."));else for(int i=0;i<devices.length();i++)checks.put(devices.getJSONObject(i));}
+    else checks.put(makeCheck("Extensions",DiagnosticPolicy.classify(status,""),"HTTP "+status));
+   }catch(Exception e){checks.put(makeCheck("Extensions","unverified","Nepodarilo sa overiť XML stav zariadení."));}
    String configNote=" Konfigurácia vyžaduje manuálny import alebo autentifikáciu.";
-   try{JSONObject r=http(l,ip,port,"/data/LoxAPP3.json",4000,MAX_FILE);if(r.optInt("http")==200){String body=r.optString("body");JSONObject doc=new JSONObject(body);if(doc.optJSONObject("controls")!=null){js("window.receiveFile('base',"+JSONObject.quote(body)+")");configNote=" Konfigurácia načítaná.";}}}catch(Exception ignored){}
+   try{JSONObject r=http(l,ip,port,"/data/LoxAPP3.json",4000,MAX_FILE,credentials);if(r.optInt("http")==200){String body=r.optString("body");JSONObject doc=new JSONObject(body);if(doc.optJSONObject("controls")!=null){js("window.receiveFile('base',"+JSONObject.quote(body)+")");configNote=" Konfigurácia načítaná.";}}}catch(Exception ignored){}
    js("window.receiveHealth("+checks.toString()+","+JSONObject.quote("Iba čítanie. Hodnoty bez overených jednotiek sa nehodnotia ako porucha."+configNote)+")");
   }catch(Exception e){js("window.receiveHealth([],"+JSONObject.quote("Miniserver sa nepodarilo overiť. Stav hardvéru neznámy.")+")");}
  }
+ private static JSONObject makeCheck(String name,String status,String value)throws JSONException{JSONObject x=new JSONObject();x.put("name",name);x.put("status",status);x.put("value",value);return x;}
+ private static JSONArray parseDevices(String xml)throws Exception{
+  if(xml.toUpperCase(Locale.ROOT).contains("<!DOCTYPE")||xml.toUpperCase(Locale.ROOT).contains("<!ENTITY"))throw new IOException("DTD forbidden");
+  org.xmlpull.v1.XmlPullParser p=android.util.Xml.newPullParser();p.setFeature(org.xmlpull.v1.XmlPullParser.FEATURE_PROCESS_DOCDECL,false);p.setInput(new StringReader(xml));JSONArray a=new JSONArray();boolean statusRoot=false,server=false;
+  for(int event=p.next();event!=org.xmlpull.v1.XmlPullParser.END_DOCUMENT;event=p.next()){
+   if(event!=org.xmlpull.v1.XmlPullParser.START_TAG)continue;
+   if(p.getDepth()==1){if(!"Status".equalsIgnoreCase(p.getName()))throw new IOException("Unexpected root");statusRoot=true;}
+   if(statusRoot&&"Miniserver".equalsIgnoreCase(p.getName()))server=true;
+   if(server&&"Extension".equalsIgnoreCase(p.getName())){
+    if(a.length()>=300)throw new IOException("Too many devices");
+    String name=attribute(p,"Name"),online=attribute(p,"Online"),v=attribute(p,"Version"),s=DiagnosticPolicy.deviceStatus(online);
+    a.put(makeCheck("Extension: "+(name.isEmpty()?"bez názvu":name),s,("fault".equals(s)?"Miniserver hlási offline. Overte napájanie, Link a stav v Configu.":"ok".equals(s)?"Miniserver hlási online.":"Stav online neznámy.")+(v.isEmpty()?"":" Firmvér: "+v)));
+   }
+  }if(!statusRoot||!server)throw new IOException("No Miniserver");return a;
+ }
+ private static String attribute(org.xmlpull.v1.XmlPullParser p,String key){for(int i=0;i<p.getAttributeCount();i++)if(key.equalsIgnoreCase(p.getAttributeName(i))){String s=p.getAttributeValue(i);return s.substring(0,Math.min(s.length(),160));}return "";}
  @Override protected void onActivityResult(int request,int status,Intent data){
   super.onActivityResult(request,status,data);if(status!=RESULT_OK||data==null||data.getData()==null){if(request==EXPORT)pendingReport=null;return;}final android.net.Uri uri=data.getData();
   if(request==IMPORT||request==COMPARE){worker.execute(()->{try{InputStream in=getContentResolver().openInputStream(uri);if(in==null)throw new IOException();String text=read(in,MAX_FILE);js("window.receiveFile("+JSONObject.quote(request==COMPARE?"compare":"base")+","+JSONObject.quote(text)+")");}catch(Exception e){error("Nepodarilo sa načítať súbor.");}});}

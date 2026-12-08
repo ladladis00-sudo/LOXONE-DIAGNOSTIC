@@ -16,3 +16,6 @@ Encrypted authentication, live states, SD/Extensions/Tree/Air/Modbus diagnosis, 
 Edit template.html and audit.js; run python3 build_web.py. Run node --test tests/audit.test.js and bash tests/test_java.sh. Build with gradle :app:assembleDebug. Debug signing only. TV navigation requires real device testing.
 
 Reference: https://www.loxone.com/enen/kb/api/ and https://www.loxone.com/enen/kb/web-services/ . Discovery packet details: https://github.com/sarnau/Inside-The-Loxone-Miniserver/blob/master/LoxoneMiniserverNetworking.md . Product name is provisional; not affiliated with Loxone.
+
+## 0.3 Alpha
+Read-only PLC state, additional counters and Extension status via /status. Optional native HTTP Basic prompt for trusted LAN only, credentials held for a single scan; only responds to Basic challenge, no redirects or cloud. HTTP is not encrypted. Token and HTTPS support pending. Device status is reported by the Miniserver, not a component-level diagnosis. Do not run SD tests, reboot or write commands automatically. Reference: https://www.loxone.com/enen/kb/web-services/ .

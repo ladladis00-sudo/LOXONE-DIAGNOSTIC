@@ -22,6 +22,14 @@ public class LanDiscoveryTest {
   check(DiagnosticPolicy.classify(200,"").equals("unverified"));
   check(DiagnosticPolicy.classify(503,"").equals("service-error"));
   check(DiagnosticPolicy.PATHS.stream().noneMatch(p->p.contains("reboot")||p.contains("sdtest")));
+  check(DiagnosticPolicy.plcStatus("7").equals("fault"));
+  check(DiagnosticPolicy.plcStatus("5").equals("ok"));
+  check(DiagnosticPolicy.plcStatus("8").equals("review"));
+  check(DiagnosticPolicy.plcStatus("0").equals("unverified"));
+  check(DiagnosticPolicy.plcStatus("unknown").equals("unverified"));
+  check(DiagnosticPolicy.deviceStatus("False").equals("fault"));
+  check(DiagnosticPolicy.deviceStatus("1").equals("ok"));
+  check(DiagnosticPolicy.deviceStatus("").equals("unverified"));
   System.out.println(count+" Java checks passed");
  }
 }
