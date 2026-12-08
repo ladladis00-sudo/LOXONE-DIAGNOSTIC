@@ -1,11 +1,11 @@
-# LOXONE DIAGNOSTIC — 0.3 Alpha
+# LOXONE DIAGNOSTIC — 0.4 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
 ## Testing
 Open the Actions tab, select the latest successful Android build, download the debug APK artifact and extract it. Install only on your own test device. Android Studio: Gradle 8.9, JDK 17, SDK 35. Minimum Android 8.
 
-Connect to the same Wi-Fi/Ethernet as your Miniserver. Select discovery. UDP discovery (7070/7071) and bounded private LAN IPv4 HTTP fallback on port 80 identify a server using its API version and serial. No passwords are sent. Only fixed diagnostic endpoints are read. Unsupported, auth-required and unverified checks are distinguished from HTTP service errors. A service error is not proof of hardware failure. Gen 1 and Gen 2 compatibility needs real-device validation. HTTPS-only installations, isolated Wi-Fi and VLANs may require a future adapter.
+Connect to the same Wi-Fi/Ethernet as your Miniserver. Select discovery. UDP discovery (7070/7071) and bounded private LAN IPv4 HTTP fallback on port 80 identify a server using its API version and serial. Discovery sends no passwords; optional HTTP Basic diagnostic login is unencrypted and must only be used on a trusted LAN. Only fixed diagnostic endpoints are read. Unsupported, auth-required and unverified checks are distinguished from HTTP service errors. A service error is not proof of hardware failure. Gen 1 and Gen 2 compatibility needs real-device validation. HTTPS-only installations, isolated Wi-Fi and VLANs may require a future adapter.
 
 Import LoxAPP3.json locally for structural audit and compare exports. The offline HTML app is also available in the repository. Findings are candidates for review, not confirmed faults. Exported reports contain room/device names; share carefully. Never commit actual project exports, passwords or credentials.
 
@@ -19,3 +19,6 @@ Reference: https://www.loxone.com/enen/kb/api/ and https://www.loxone.com/enen/k
 
 ## 0.3 Alpha
 Read-only PLC state, additional counters and Extension status via /status. Optional native HTTP Basic prompt for trusted LAN only, credentials held for a single scan; only responds to Basic challenge, no redirects or cloud. HTTP is not encrypted. Token and HTTPS support pending. Device status is reported by the Miniserver, not a component-level diagnosis. Do not run SD tests, reboot or write commands automatically. Reference: https://www.loxone.com/enen/kb/web-services/ .
+
+## 0.4 Alpha
+Local Black Box: last 40 manual scans, per-device hash, compare comparable check states and clear history. No raw serial or credentials in history; names/diagnostic values may be sensitive. No continuous monitoring. SD Card Doctor interprets manually pasted usage and possible warning text, never triggers the SD test or deletes files. Firmware-specific data still requires physical validation. System endpoint list narrowed to documented read-only commands. References: https://www.loxone.com/enen/kb/sd-card-diagnostics-2/ and https://www.loxone.com/enen/kb/web-services/ .

@@ -2,7 +2,7 @@ package sk.loxdiagnostic.app;
 import java.util.*;
 import java.util.regex.*;
 public final class DiagnosticPolicy {
- public static final List<String> PATHS=Collections.unmodifiableList(Arrays.asList("/jdev/sys/cpu","/jdev/sys/heap","/jdev/sys/numtasks","/jdev/sys/watchdog","/jdev/sps/state","/jdev/sps/status","/jdev/sys/ints","/jdev/sys/comints","/jdev/sys/lanints"));
+ public static final List<String> PATHS=Collections.unmodifiableList(Arrays.asList("/jdev/sys/cpu","/jdev/sys/heap","/jdev/sys/numtasks","/jdev/sps/state","/jdev/sps/status","/jdev/sys/ints","/jdev/sys/date","/jdev/sys/time"));
  public static String field(String raw,String key){Matcher m=Pattern.compile("[\"']"+Pattern.quote(key)+"[\"']\\s*:\\s*[\"']([^\"']{1,100})[\"']").matcher(raw==null?"":raw);return m.find()?m.group(1):"";}
  public static boolean version(String s){return s!=null&&s.matches("[0-9]+(?:\\.[0-9]+){1,4}");}
  public static String serial(String s){return s==null?"":s.replace(":","").toUpperCase(Locale.ROOT);}

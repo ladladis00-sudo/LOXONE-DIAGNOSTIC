@@ -41,6 +41,11 @@ public class MainActivity extends Activity {
   @JavascriptInterface public void pickFile(String kind){runOnUiThread(()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);try{startActivityForResult(i,"compare".equals(kind)?COMPARE:IMPORT);}catch(Exception e){error("Výber súboru nie je dostupný. Vložte JSON text.");}});}
   @JavascriptInterface public void saveReport(String report){runOnUiThread(()->{if(report==null||report.length()>MAX_FILE){error("Report je príliš veľký.");return;}pendingReport=report;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,"lox-diagnostic-report.json");try{startActivityForResult(i,EXPORT);}catch(Exception e){pendingReport=null;error("Export súboru nie je dostupný.");}});}
   @JavascriptInterface public void printReport(){runOnUiThread(()->{try{PrintManager pm=(PrintManager)getSystemService(PRINT_SERVICE);pm.print("Loxone Diagnostic",web.createPrintDocumentAdapter("Loxone Diagnostic"),null);}catch(Exception e){error("Tlač nie je dostupná.");}});}
+  @JavascriptInterface public String readHistory(){return getSharedPreferences("diagnostic_history",MODE_PRIVATE).getString("scans","[]");}
+  @JavascriptInterface public boolean writeHistory(String value){
+   if(value==null||value.length()>600000)return false;
+   try{JSONArray a=new JSONArray(value);if(a.length()>40)return false;return getSharedPreferences("diagnostic_history",MODE_PRIVATE).edit().putString("scans",value).commit();}catch(JSONException e){return false;}
+  }
   @JavascriptInterface public void discover(){worker.execute(()->discoverLocal());}
   @JavascriptInterface public void inspect(String ip,int port){worker.execute(()->inspectLocal(ip,port,null));}
   @JavascriptInterface public void authenticate(String ip,int port){runOnUiThread(()->{
@@ -101,11 +106,14 @@ public class MainActivity extends Activity {
  private void inspectLocal(String ip,int port,Credentials credentials){
   JSONArray checks=new JSONArray();Lan l=lan();
   try{JSONObject id=identity(l,ip,port,2500);if(id==null)throw new IOException("Identity not verified");
-   JSONObject ok=new JSONObject();ok.put("name","Identita API");ok.put("status","ok");ok.put("value","Firmvér "+id.optString("version")+", odozva "+id.optLong("latency")+" ms");checks.put(ok);
-   for(String path:DiagnosticPolicy.PATHS){JSONObject check=new JSONObject();check.put("name",path.substring(path.lastIndexOf('/')+1));
+   JSONObject ok=new JSONObject();ok.put("key","identity");ok.put("name","Identita API");ok.put("status","ok");ok.put("value","Firmvér "+id.optString("version")+", odozva "+id.optLong("latency")+" ms");checks.put(ok);
+   for(String path:DiagnosticPolicy.PATHS){JSONObject check=new JSONObject();check.put("key",path);check.put("name",path.substring(path.lastIndexOf('/')+1));
     try{JSONObject r=http(l,ip,port,path,2000,65536,credentials);int status=r.optInt("http");JSONObject ll=null;if(status==200){try{ll=new JSONObject(r.optString("body")).optJSONObject("LL");}catch(Exception ignored){}}
     String code=ll==null?"":ll.optString("Code",ll.optString("code"));String state=DiagnosticPolicy.classify(status,code);if("ok".equals(state)&&!path.substring(1).replaceFirst("^jdev/","dev/").equals(ll.optString("control").replaceFirst("^/","").replaceFirst("^jdev/","dev/")))state="unverified";
     String value=ll==null?"":ll.optString("value","");
+    if(path.equals("/jdev/sps/status"))check.put("name","Frekvencia PLC");
+    if(path.equals("/jdev/sys/date"))check.put("name","Dátum Miniservera");
+    if(path.equals("/jdev/sys/time"))check.put("name","Čas Miniservera");
     if("ok".equals(state)&&path.equals("/jdev/sps/state")){check.put("name","Stav PLC");state=DiagnosticPolicy.plcStatus(value);check.put("value",DiagnosticPolicy.plcDescription(value)+" (kód "+value.substring(0,Math.min(20,value.length()))+")");}
     else check.put("value","ok".equals(state)?value.substring(0,Math.min(500,value.length())):"HTTP "+status+(code.isEmpty()?"":" / API "+code));
     check.put("status",state);
@@ -117,8 +125,11 @@ public class MainActivity extends Activity {
    }catch(Exception e){checks.put(makeCheck("Extensions","unverified","Nepodarilo sa overiť XML stav zariadení."));}
    String configNote=" Konfigurácia vyžaduje manuálny import alebo autentifikáciu.";
    try{JSONObject r=http(l,ip,port,"/data/LoxAPP3.json",4000,MAX_FILE,credentials);if(r.optInt("http")==200){String body=r.optString("body");JSONObject doc=new JSONObject(body);if(doc.optJSONObject("controls")!=null){js("window.receiveFile('base',"+JSONObject.quote(body)+")");configNote=" Konfigurácia načítaná.";}}}catch(Exception ignored){}
-   js("window.receiveHealth("+checks.toString()+","+JSONObject.quote("Iba čítanie. Hodnoty bez overených jednotiek sa nehodnotia ako porucha."+configNote+(credentials!=null&&credentials.rejected?" Prihlásenie bolo odmietnuté; ďalšie prihlasovacie pokusy zastavené.":""))+")");
+   js("window.receiveHealth("+checks.toString()+","+JSONObject.quote("Iba čítanie. Hodnoty bez overených jednotiek sa nehodnotia ako porucha."+configNote+(credentials!=null&&credentials.rejected?" Prihlásenie bolo odmietnuté; ďalšie prihlasovacie pokusy zastavené.":""))+","+JSONObject.quote(localId(id.optString("serial")))+","+id.optLong("latency")+")");
   }catch(Exception e){js("window.receiveHealth([],"+JSONObject.quote("Miniserver sa nepodarilo overiť. Stav hardvéru neznámy.")+")");}
+ }
+ private static String localId(String serial)throws Exception{
+  byte[] hash=java.security.MessageDigest.getInstance("SHA-256").digest(serial.getBytes(StandardCharsets.UTF_8));StringBuilder out=new StringBuilder();for(byte b:hash)out.append(String.format(Locale.ROOT,"%02x",b&255));return out.toString();
  }
  private static JSONObject makeCheck(String name,String status,String value)throws JSONException{JSONObject x=new JSONObject();x.put("name",name);x.put("status",status);x.put("value",value);return x;}
  private static JSONArray parseDevices(String xml)throws Exception{
@@ -131,7 +142,7 @@ public class MainActivity extends Activity {
    if(server&&"Extension".equalsIgnoreCase(p.getName())){
     if(a.length()>=300)throw new IOException("Too many devices");
     String name=attribute(p,"Name"),online=attribute(p,"Online"),v=attribute(p,"Version"),s=DiagnosticPolicy.deviceStatus(online);
-    a.put(makeCheck("Extension: "+(name.isEmpty()?"bez názvu":name),s,("fault".equals(s)?"Miniserver hlási offline. Overte napájanie, Link a stav v Configu.":"ok".equals(s)?"Miniserver hlási online.":"Stav online neznámy.")+(v.isEmpty()?"":" Firmvér: "+v)));
+    JSONObject item=makeCheck("Extension: "+(name.isEmpty()?"bez názvu":name),s,("fault".equals(s)?"Miniserver hlási offline. Overte napájanie, Link a stav v Configu.":"ok".equals(s)?"Miniserver hlási online.":"Stav online neznámy.")+(v.isEmpty()?"":" Firmvér: "+v));String serial=attribute(p,"Serial");if(!serial.isEmpty())item.put("key","extension:"+localId(serial));a.put(item);
    }
   }if(!statusRoot||!server)throw new IOException("No Miniserver");return a;
  }
