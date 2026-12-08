@@ -1,0 +1,5 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),e=require('../energy.js');
+test('balanced export and charging',()=>{let r=e.analyze({pv:'3,8',load:'2.4',grid:'-0.4',battery:'-1',soc:70});a.equal(r.complete,true);a.ok(Math.abs(r.delta)<1e-10);a.equal(r.issues.length,0);});
+test('balanced grid import and discharge',()=>{a.equal(e.analyze({pv:0,load:2,grid:1,battery:1}).delta,0);});
+test('missing not zero; invalid and high discrepancy',()=>{a.equal(e.analyze({pv:0,load:2,grid:1,battery:''}).complete,false);a.equal(e.analyze({pv:-1,load:2,grid:1,battery:2}).complete,false);a.equal(e.analyze({pv:8,load:1,grid:0,battery:0}).issues[0].kind,'review');a.equal(e.analyze({soc:101}).soc,null);});
+test('inventory identifies definitions only',()=>{const r=e.inventory({controls:{x:{type:'Meter',name:'PV',states:{actual:'id'}},y:{type:'Switch',states:{active:'id'}},z:{type:'Fronius',states:{stateOfCharge:'id'}}}});a.equal(r.length,2);a.equal(r[0].hasPower,true);a.equal(r[1].hasSoc,true);});
