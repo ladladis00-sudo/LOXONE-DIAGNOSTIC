@@ -29,6 +29,7 @@ public class MainActivity extends Activity {
    @Override public boolean shouldOverrideUrlLoading(WebView w,String url){return !PAGE.equals(url);}
    @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){if(PAGE.equals(r.getUrl().toString()))return null;return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));}
   });
+  web.setWebChromeClient(new WebChromeClient());
   web.addJavascriptInterface(new Bridge(),"NativeDiagnostic");setContentView(web);web.loadUrl(PAGE);
  }
  private void js(String code){runOnUiThread(()->{if(!isFinishing()&&web!=null)web.evaluateJavascript(code,null);});}
@@ -41,6 +42,8 @@ public class MainActivity extends Activity {
   @JavascriptInterface public void pickFile(String kind){runOnUiThread(()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);try{startActivityForResult(i,"compare".equals(kind)?COMPARE:IMPORT);}catch(Exception e){error("Výber súboru nie je dostupný. Vložte JSON text.");}});}
   @JavascriptInterface public void saveReport(String report){runOnUiThread(()->{if(report==null||report.length()>MAX_FILE){error("Report je príliš veľký.");return;}pendingReport=report;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,"lox-diagnostic-report.json");try{startActivityForResult(i,EXPORT);}catch(Exception e){pendingReport=null;error("Export súboru nie je dostupný.");}});}
   @JavascriptInterface public void printReport(){runOnUiThread(()->{try{PrintManager pm=(PrintManager)getSystemService(PRINT_SERVICE);pm.print("Loxone Diagnostic",web.createPrintDocumentAdapter("Loxone Diagnostic"),null);}catch(Exception e){error("Tlač nie je dostupná.");}});}
+  @JavascriptInterface public boolean historyEnabled(){return getSharedPreferences("diagnostic_history",MODE_PRIVATE).getBoolean("enabled",true);}
+  @JavascriptInterface public void setHistoryEnabled(boolean enabled){getSharedPreferences("diagnostic_history",MODE_PRIVATE).edit().putBoolean("enabled",enabled).apply();}
   @JavascriptInterface public String readHistory(){return getSharedPreferences("diagnostic_history",MODE_PRIVATE).getString("scans","[]");}
   @JavascriptInterface public boolean writeHistory(String value){
    if(value==null||value.length()>600000)return false;

@@ -25,7 +25,7 @@ function advice(c){if(c.status==='auth')return 'Údaj je chránený. Použite ú
 function sdReport(raw){
  const s=typeof raw==='string'?raw.slice(0,20000):'';
  // Official output identifies occupied capacity as usage. Accept only an explicit numeric percentage or usage attribute in the documented percent unit.
- const m=s.match(/\busage["']?\s*[:=]\s*["']?\s*(\d{1,3}(?:[.,]\d+)?)\s*%?/i);
+ const m=s.match(/\busage["']?\s*[:=]\s*["']?\s*(\d{1,3}(?:[.,]\d+)?)(?![\d.,])\s*%?/i);
  const v=m?Number(m[1].replace(',','.')):NaN;const usage=Number.isFinite(v)&&v>=0&&v<=100?v:null;
  const flags=[];
  for(const [re,label] of [[/\b(?:SD card )?(?:high write load|write load high)\b/i,'Vysoká záťaž zápisov'],[/\bwrite cycles almost exhausted\b/i,'Zápisové cykly takmer vyčerpané'],[/\bwrite cycles exhausted\b/i,'Zápisové cykly vyčerpané'],[/\bSD card (?:worn|damaged|defective)\b/i,'Hlásené opotrebenie alebo poškodenie']]){
