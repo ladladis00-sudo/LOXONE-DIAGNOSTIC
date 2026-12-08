@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.13 Alpha
+# LOXONE DIAGNOSTIC — 0.14 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -50,3 +50,6 @@ Browser integration checks: `python3 tests/browser_smoke.py` (Chrome/Chromium re
 Premium animated dashboard, four-column mobile module grid, separate remote access. Cloud DNS accepts legacy and new address or serial, queries official HTTPS resolver only, supports IPv4 CloudDNS TLS hostname and root-origin Loxone relay URL; no automatic redirects or certificate bypass. Gen. 1 direct public HTTP login blocked; use user-managed active VPN with private IPv4 route or a trusted HTTPS reverse proxy. HTTPS or VPN verified identity, explicit native login, bounded read-only basic diagnostic scan and separate JSON report. No credentials or real addresses stored. Remote support requires real-device testing; encrypted application-layer Loxone token protocol is not implemented. Reference https://www.loxone.com/enen/kb/dns-service/ and https://www.loxone.com/enen/kb/remote-connect/ .
 
 0.13 polish: instrument-style CPU/heap gauges derived from valid responses; remote connection status card and VPN shortcut for unsupported Cloud DNS TLS; Cloud DNS requests transmit only the serial to the vendor service. No personal configuration embedded.
+
+## 0.14 Alpha — experimental Gen.1 direct Cloud DNS
+On a trusted local network, explicitly confirm and pin the Miniserver's RSA public key (at least 2048 bits) by serial. Public keys only stored locally. When Cloud DNS reports HTTP-only, use its public IPv4 target and pinned key for documented Loxone `fenc` RSA/AES-CBC application-layer commands. Validate encrypted identity first; short-lived JWT via encrypted getkey2/getjwt, encrypted read-only diagnostic commands, and best-effort revoke only the newly created token. No public HTTP Basic fallback. This protocol is not TLS or authenticated encryption; prefer VPN for strongest security. Physical firmware compatibility not verified; test with minimal-rights account. No remote configuration or raw file downloads via legacy cipher. See Loxone Communicating with the Miniserver, V17.0, pp. 24–28.

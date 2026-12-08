@@ -22,6 +22,13 @@ public final class RemotePolicy {
   if(!ip.matches("[0-9]+(?:\\.[0-9]+){3}")||!port.matches("[0-9]{1,5}"))return null;
   try{for(String s:ip.split("\\."))if(Integer.parseInt(s)>255||s.length()>3)return null;int p=Integer.parseInt(port);if(p<1||p>65535)return null;return httpsOrigin("https://"+ip.replace('.','-')+"."+serial.toLowerCase(Locale.ROOT)+".dyndns.loxonecloud.com:"+p);}catch(Exception e){return null;}
  }
+ public static URI publicLegacyOrigin(String ipPort){
+  if(ipPort==null||!ipPort.matches("[0-9]{1,3}(?:\\.[0-9]{1,3}){3}:[0-9]{1,5}"))return null;
+  try{int at=ipPort.lastIndexOf(':');String ip=ipPort.substring(0,at);int port=Integer.parseInt(ipPort.substring(at+1));String[] a=ip.split("\\.");int[] b=new int[4];for(int i=0;i<4;i++){b[i]=Integer.parseInt(a[i]);if(b[i]>255||!a[i].equals(Integer.toString(b[i])))return null;}
+   if(port<1||port>65535||b[0]==0||b[0]==10||b[0]==127||b[0]>=224||b[0]==169&&b[1]==254||b[0]==172&&b[1]>=16&&b[1]<=31||b[0]==192&&b[1]==168||b[0]==100&&b[1]>=64&&b[1]<=127||b[0]==198&&(b[1]==18||b[1]==19)||b[0]==192&&b[1]==0||b[0]==198&&b[1]==51&&b[2]==100||b[0]==203&&b[1]==0&&b[2]==113)return null;
+   return new URI("http",null,ip,port,null,null,null);
+  }catch(Exception e){return null;}
+ }
  public static String cloudCode(int c){switch(c){case 403:return "Cloud DNS nie je povolené alebo zariadenie nie je registrované.";case 405:return "Miniserver nehlási adresu do Cloud DNS.";case 409:return "Loxone zablokovalo externý prístup pre nebezpečné heslo.";case 412:return "Cloud DNS hlási zatvorený port.";case 404:return "Zariadenie alebo relay sa nenašiel.";case 481:case 482:case 504:return "Vzdialené spojenie Loxone nie je dostupné.";case 483:return "Miniserver hlási plánovaný reštart.";default:return "Cloud DNS: stav "+c+".";}
  }
 }

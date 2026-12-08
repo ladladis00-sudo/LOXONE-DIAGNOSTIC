@@ -19,7 +19,7 @@ public class MainActivity extends Activity {
  private WebView web;
  private String pendingReport;
  private volatile RemoteTarget remoteTarget;
- private static final class RemoteTarget {final URI origin;final Network vpn;final String serial;RemoteTarget(URI u,Network n,String s){origin=u;vpn=n;serial=s;}}
+ private static final class RemoteTarget {final URI origin;final Network vpn;final String serial;final java.security.PublicKey legacyKey;RemoteTarget(URI u,Network n,String s){this(u,n,s,null);}RemoteTarget(URI u,Network n,String s,java.security.PublicKey k){origin=u;vpn=n;serial=s;legacyKey=k;}}
  private final java.util.concurrent.atomic.AtomicBoolean monitoring=new java.util.concurrent.atomic.AtomicBoolean(false);
  private volatile boolean foreground=false;
  private static final class Credentials {final String user,pass;boolean rejected,attempted,accepted,unsupportedChallenge;Credentials(String u,String p){user=u;pass=p;}}
@@ -70,6 +70,7 @@ public class MainActivity extends Activity {
   }
   @JavascriptInterface public void resolveRemote(String mode,String address,int port){worker.execute(()->resolveRemoteTarget(mode,address,port));}
   @JavascriptInterface public void loginRemote(){runOnUiThread(()->promptRemote());}
+  @JavascriptInterface public void pairLegacy(String ip,int port){worker.execute(()->pairLegacyLocal(ip,port));}
   @JavascriptInterface public void discover(){worker.execute(()->discoverLocal());}
   @JavascriptInterface public void inspect(String ip,int port){worker.execute(()->inspectLocal(ip,port,null));}
   @JavascriptInterface public void fetchLog(String ip,int port){worker.execute(()->readSystemLog(ip,port,null));}
@@ -93,6 +94,57 @@ public class MainActivity extends Activity {
    dialog.show();
   });}
   @JavascriptInterface public void probe(String ip){worker.execute(()->{try{Lan l=lan();if(l==null)throw new IOException();JSONObject id=identity(l,ip,80,4000);if(id==null)throw new IOException();result(true,"API odpovedá (200).\nVerzia: "+id.optString("version")+"\nOdozva: "+id.optLong("latency")+" ms\nOverená dostupnosť, nie stav hardvéru.");}catch(Exception e){result(false,"Miniserver sa nepodarilo overiť. Skontrolujte lokálnu IP a port 80.");}});}
+ }
+ private void pairFeedback(boolean ok,String message){js("window.receivePair("+ok+","+JSONObject.quote(message)+")");}
+ private void pairLegacyLocal(String ip,int port){
+  try{Lan l=lan();if(l==null||!LanDiscovery.sameSubnet(l.ip,ip,l.prefix)||port<1||port>65535)throw new IOException();
+   JSONObject id=identity(l,ip,port,2500);if(id==null)throw new IOException();String serial=id.optString("serial");
+   JSONObject r=request(l,ip,port,"/jdev/sys/getPublicKey",3500,65536,null);if(r.optInt("http")!=200)throw new IOException();
+   String raw=r.optString("body").trim();if(raw.startsWith("{")){JSONObject ll=new JSONObject(raw).optJSONObject("LL");if(ll==null||!"200".equals(ll.optString("Code",ll.optString("code"))))throw new IOException();raw=ll.optString("value");}
+   java.security.PublicKey key=LegacyCrypto.publicKey(raw);String saved=java.util.Base64.getEncoder().encodeToString(key.getEncoded()),fp=LegacyCrypto.fingerprint(key);
+   String previous=getSharedPreferences("legacy_pairing",MODE_PRIVATE).getString(serial,null);
+   runOnUiThread(()->{if(isFinishing()||!foreground){pairFeedback(false,"Párovanie zrušené.");return;}
+    new android.app.AlertDialog.Builder(this).setTitle(previous!=null&&!previous.equals(saved)?"Verejný kľúč sa zmenil":"Spárovať vlastný Miniserver")
+     .setMessage("Potvrďte iba v dôveryhodnej domácej sieti a pre vlastný Miniserver. Lokálna IP: "+ip+"; sériové číslo: "+serial+"; SHA-256: "+fp+"\nUloží sa iba verejný kľúč, nie heslo. Ak sa kľúč nečakane zmenil, párovanie zrušte a overte príčinu.")
+     .setNegativeButton("Zrušiť",(a,b)->pairFeedback(false,"Párovanie zrušené.")).setOnCancelListener(a->pairFeedback(false,"Párovanie zrušené."))
+     .setPositiveButton("Potvrdiť kľúč",(a,b)->{boolean ok=getSharedPreferences("legacy_pairing",MODE_PRIVATE).edit().putString(serial,saved).commit();remoteTarget=null;pairFeedback(ok,ok?"Verejný kľúč uložený iba v tomto zariadení. Teraz overte Cloud DNS adresu.":"Kľúč sa nepodarilo uložiť.");}).show();
+   });
+  }catch(Exception e){pairFeedback(false,"Kľúč sa nepodarilo bezpečne získať. Vyberte vlastný lokálny Miniserver a skúste znova. Podporovaný je RSA kľúč najmenej 2048 bitov.");}
+ }
+ private JSONObject legacyEncrypted(RemoteTarget target,String cmd)throws Exception{
+  if(target==null||target.legacyKey==null||RemotePolicy.publicLegacyOrigin(target.origin.getHost()+":"+target.origin.getPort())==null)throw new IOException("Legacy target unavailable");
+  LegacyCrypto.Envelope envelope=LegacyCrypto.encrypt(target.legacyKey,cmd);
+  try{HttpURLConnection con=(HttpURLConnection)new URL(target.origin.toString()+envelope.path).openConnection(java.net.Proxy.NO_PROXY);
+   try{con.setInstanceFollowRedirects(false);con.setConnectTimeout(5000);con.setReadTimeout(5000);con.setRequestMethod("GET");con.setRequestProperty("Connection","close");
+    if(con.getResponseCode()!=200)throw new IOException("Encrypted request rejected");
+    String raw=read(con.getInputStream(),262144);
+    JSONObject ll=new JSONObject(envelope.decrypt(raw)).optJSONObject("LL");if(ll==null)throw new IOException("Encrypted response invalid");return ll;
+   }finally{con.disconnect();}
+  }finally{envelope.clear();}
+ }
+ private static JSONObject legacyValue(JSONObject ll)throws Exception{
+  if(!"200".equals(ll.optString("Code",ll.optString("code"))))throw new IOException("Encrypted request rejected");
+  Object value=ll.opt("value");return value instanceof JSONObject?(JSONObject)value:new JSONObject(String.valueOf(value));
+ }
+ private static String clientUuid(){String s=java.util.UUID.randomUUID().toString();return s.substring(0,23)+s.substring(24);}
+ private void legacyScan(RemoteTarget target,Credentials c){
+  JSONArray checks=new JSONArray();String token=null,user=null;String note="Šifrovaná diagnostika ukončená.";boolean verified=false;
+  try{JSONObject id=remoteIdentity(target);verified=true;checks.put(makeCheck("Identita API","ok","Spárovaný kľúč · firmvér "+id.optString("version")+" · "+id.optLong("latency")+" ms"));
+   user=LegacyCrypto.component(c.user);
+   JSONObject challenge=legacyValue(legacyEncrypted(target,"jdev/sys/getkey2/"+user));
+   String hash=LegacyCrypto.passwordHash(c.user,c.pass,challenge.optString("salt"),challenge.optString("key"),challenge.optString("hashAlg"));
+   JSONObject grant=legacyValue(legacyEncrypted(target,"jdev/sys/getjwt/"+hash+"/"+user+"/2/"+clientUuid()+"/LoxDiagnostic"));
+   token=grant.optString("token");if(token.length()>10000||!token.matches("[A-Za-z0-9._~-]+")){token=null;throw new IOException();}
+   for(String path:DiagnosticPolicy.PATHS){JSONObject row=makeCheck(path,"unverified","Bez overeného údaja");row.put("key",path);
+    try{JSONObject ll=legacyEncrypted(target,path.substring(1)+"?autht="+LegacyCrypto.component(token)+"&user="+user);String code=ll.optString("Code",ll.optString("code"));String state=DiagnosticPolicy.classify(200,code);
+     if("ok".equals(state)&&!path.substring(1).replaceFirst("^jdev/","dev/").equals(ll.optString("control").replaceFirst("^/","").replaceFirst("^jdev/","dev/")))state="unverified";
+     String val=ll.optString("value");if("ok".equals(state)){if(path.equals("/jdev/sps/state")){state=DiagnosticPolicy.plcStatus(val);val=DiagnosticPolicy.plcDescription(val);}row.put("value",val.substring(0,Math.min(500,val.length())));}else row.put("value","API "+code);row.put("status",state);checks.put(row);if("auth".equals(state))break;
+    }catch(Exception e){checks.put(row);break;}
+   }
+   note="Šifrované príkazy Loxone (Gen. 1), jednorazová tokenová diagnostika. Nie TLS. Chýbajúce údaje nie sú porucha.";
+  }catch(Exception e){note="Experimentálne šifrované prihlásenie alebo čítanie neprešlo. Žiadny prechod na verejné HTTP Basic. Overte firmware, účet a kľúč.";}
+  finally{if(token!=null&&user!=null){try{JSONObject end=legacyEncrypted(target,"jdev/sys/killtoken/"+LegacyCrypto.component(token)+"/"+user);if(!"200".equals(end.optString("Code",end.optString("code"))))note+=" Ukončenie krátkodobého tokenu nebolo potvrdené.";}catch(Exception e){note+=" Ukončenie krátkodobého tokenu nebolo potvrdené.";}}}
+  if(!verified)remoteTarget=null;remoteResult(checks.length>1?"done":"blocked",note,verified,checks);
  }
  private void remoteResult(String state,String message,boolean ready,JSONArray checks){
   js("window.receiveRemote("+JSONObject.quote(state)+","+JSONObject.quote(message)+","+ready+","+checks.toString()+")");
@@ -131,13 +183,16 @@ public class MainActivity extends Activity {
   u=RemotePolicy.cloudTls(j.optString("IPHTTPS"),serial);
   if(u==null||"false".equalsIgnoreCase(j.optString("PortOpenHTTPS"))||"0".equals(j.optString("PortOpenHTTPS"))){
    String portState=j.optString("PortOpen");String hint=("true".equalsIgnoreCase(portState)||"1".equals(portState))?"Cloud DNS hlási otvorený HTTP port. ":"false".equalsIgnoreCase(portState)||"0".equals(portState)?"Cloud DNS hlási zatvorený HTTP port. ":"";
-   throw new IOException(hint+"Bez dostupnej HTTPS adresy. Pri Gen. 1 použite vlastnú VPN a lokálnu IP; verejné HTTP heslo neposielame.");
+   String pinned=getSharedPreferences("legacy_pairing",MODE_PRIVATE).getString(serial,null);
+   URI publicOrigin=RemotePolicy.publicLegacyOrigin(j.optString("IP"));
+   if(pinned!=null&&publicOrigin!=null&&!("false".equalsIgnoreCase(portState)||"0".equals(portState)))return new RemoteTarget(publicOrigin,null,serial,LegacyCrypto.publicKey(pinned));
+   throw new IOException(hint+"Bez HTTPS. Pre Gen. 1 najskôr spárujte kľúč v domácej sieti, alebo použite VPN.");
   }
   return new RemoteTarget(u,null,serial);
  }
  private JSONObject remoteIdentity(RemoteTarget target)throws Exception{
-  long start=System.nanoTime();JSONObject response=remoteRequest(target,"/jdev/cfg/api",null,65536);if(response.optInt("http")!=200)throw new IOException("API nedostupné");
-  JSONObject ll=new JSONObject(response.optString("body")).optJSONObject("LL");if(ll==null||!"200".equals(ll.optString("Code",ll.optString("code")))||!DiagnosticPolicy.isApiControl(ll.optString("control")))throw new IOException("API nerozpoznané");
+  long start=System.nanoTime();JSONObject ll;
+  if(target.legacyKey!=null){ll=legacyEncrypted(target,"jdev/cfg/api");}else{JSONObject response=remoteRequest(target,"/jdev/cfg/api",null,65536);if(response.optInt("http")!=200)throw new IOException("API nedostupné");ll=new JSONObject(response.optString("body")).optJSONObject("LL");}if(ll==null||!"200".equals(ll.optString("Code",ll.optString("code")))||!DiagnosticPolicy.isApiControl(ll.optString("control")))throw new IOException("API nerozpoznané");
   Object v=ll.opt("value");String version=v instanceof JSONObject?((JSONObject)v).optString("version"):DiagnosticPolicy.field(String.valueOf(v),"version");String serial=v instanceof JSONObject?((JSONObject)v).optString("snr"):DiagnosticPolicy.field(String.valueOf(v),"snr");serial=DiagnosticPolicy.serial(serial);
   if(!DiagnosticPolicy.identity(version,serial)||(target.serial!=null&&!target.serial.equals(serial)))throw new IOException("Identita Miniservera sa nezhoduje.");
   JSONObject id=new JSONObject();id.put("version",version);id.put("serial",serial);id.put("latency",(System.nanoTime()-start)/1000000);return id;
@@ -148,8 +203,8 @@ public class MainActivity extends Activity {
    else if("vpn".equals(mode))target=vpnTarget(address==null?"":address.trim(),port);
    else if("https".equals(mode)){URI u=RemotePolicy.httpsOrigin(address);if(u==null)throw new IOException("Zadajte https://hostname:port bez ďalšej cesty.");target=new RemoteTarget(u,null,null);}
    else throw new IOException("Neznámy režim.");
-   JSONObject id=remoteIdentity(target);remoteTarget=new RemoteTarget(target.origin,target.vpn,id.optString("serial"));
-   remoteResult("verified","API overené · firmvér "+id.optString("version")+" · "+id.optLong("latency")+" ms · "+(target.vpn==null?"HTTPS s overením certifikátu":"aktívna VPN (HTTP v tuneli)")+".",true,new JSONArray());
+   JSONObject id=remoteIdentity(target);remoteTarget=new RemoteTarget(target.origin,target.vpn,id.optString("serial"),target.legacyKey);
+   remoteResult("verified","API overené · firmvér "+id.optString("version")+" · "+id.optLong("latency")+" ms · "+(target.legacyKey!=null?"Gen. 1 · šifrovaný príkaz so spárovaným kľúčom":target.vpn==null?"HTTPS s overením certifikátu":"aktívna VPN (HTTP v tuneli)")+".",true,new JSONArray());
   }catch(javax.net.ssl.SSLException e){remoteResult("blocked","TLS certifikát alebo spojenie sa nepodarilo overiť. Bezpečnostnú kontrolu neobchádzame.",false,new JSONArray());}
   catch(Exception e){String msg=e instanceof IOException?e.getMessage():null;remoteResult("blocked",msg!=null&&msg.length()<240&&!msg.contains("http://")&&!msg.contains("https://")?msg:"Externé pripojenie sa nepodarilo overiť.",false,new JSONArray());}
  }
@@ -158,10 +213,11 @@ public class MainActivity extends Activity {
   android.widget.LinearLayout panel=new android.widget.LinearLayout(this);panel.setOrientation(1);panel.setPadding(40,8,40,8);
   android.widget.EditText user=new android.widget.EditText(this);user.setHint("Používateľ");user.setSingleLine(true);panel.addView(user);
   android.widget.EditText pass=new android.widget.EditText(this);pass.setHint("Heslo");pass.setInputType(129);pass.setSingleLine(true);panel.addView(pass);
-  android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle("Vzdialená diagnostika").setMessage("Cieľ: "+target.origin+"\n"+(target.vpn==null?"HTTPS – certifikát musí byť platný.":"HTTP cez aktívnu používateľskú VPN. Overte, že VPN smeruje do vašej domácej siete.")+" Heslo sa neukladá. Použite účet s minimálnymi právami.").setView(panel).setNegativeButton("Zrušiť",(a,b)->js("window.remoteCancelled()")).setOnCancelListener(a->js("window.remoteCancelled()")).setPositiveButton("Prihlásiť",(a,b)->{String u=user.getText().toString(),p=pass.getText().toString();pass.setText("");user.setText("");if(u.isEmpty()||u.contains(":")||p.isEmpty()||u.length()>256||p.length()>256){js("window.remoteCancelled()");return;}worker.execute(()->remoteScan(target,new Credentials(u,p)));}).create();
+  android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle("Vzdialená diagnostika").setMessage("Cieľ: "+target.origin+"\n"+(target.legacyKey!=null?"Experimentálne šifrované príkazy Loxone so spárovaným kľúčom. Nie je to TLS; pre najvyššiu bezpečnosť použite VPN.":target.vpn==null?"HTTPS – certifikát musí byť platný.":"HTTP cez aktívnu používateľskú VPN. Overte, že VPN smeruje do vašej domácej siete.")+" Heslo sa neukladá. Použite účet s minimálnymi právami.").setView(panel).setNegativeButton("Zrušiť",(a,b)->js("window.remoteCancelled()")).setOnCancelListener(a->js("window.remoteCancelled()")).setPositiveButton("Prihlásiť",(a,b)->{String u=user.getText().toString(),p=pass.getText().toString();pass.setText("");user.setText("");if(u.isEmpty()||u.contains(":")||p.isEmpty()||u.length()>256||p.length()>256){js("window.remoteCancelled()");return;}worker.execute(()->remoteScan(target,new Credentials(u,p)));}).create();
   dialog.setOnShowListener(x->{if(dialog.getWindow()!=null)dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);});dialog.show();
  }
  private void remoteScan(RemoteTarget target,Credentials c){
+  if(target.legacyKey!=null){legacyScan(target,c);return;}
   JSONArray checks=new JSONArray();try{JSONObject id=remoteIdentity(target);checks.put(makeCheck("Identita API","ok","Firmvér "+id.optString("version")+" · "+id.optLong("latency")+" ms"));
    for(String path:DiagnosticPolicy.PATHS){
     JSONObject row=makeCheck(path,"unverified","Bez overeného údaja");row.put("key",path);
@@ -201,7 +257,7 @@ public class MainActivity extends Activity {
  }
  private JSONObject request(Lan l,String ip,int port,String path,int timeout,int max,Credentials credentials)throws Exception{
   if(l==null||!LanDiscovery.sameSubnet(l.ip,ip,l.prefix)||port<1||port>65535)throw new IOException("Outside selected LAN");
-  if(!path.equals("/jdev/cfg/api")&&!path.equals("/data/LoxAPP3.json")&&!path.equals("/status")&&!path.equals("/data/status")&&!path.equals("/dev/fsget/log/def.log")&&!DiagnosticPolicy.PATHS.contains(path)&&!DiagnosticPolicy.taskPath(path))throw new IOException("Path not allowed");
+  if(!path.equals("/jdev/cfg/api")&&!path.equals("/jdev/sys/getPublicKey")&&!path.equals("/data/LoxAPP3.json")&&!path.equals("/status")&&!path.equals("/data/status")&&!path.equals("/dev/fsget/log/def.log")&&!DiagnosticPolicy.PATHS.contains(path)&&!DiagnosticPolicy.taskPath(path))throw new IOException("Path not allowed");
   HttpURLConnection c=(HttpURLConnection)l.network.openConnection(new URL("http://"+ip+":"+port+path),java.net.Proxy.NO_PROXY);
   try{c.setInstanceFollowRedirects(false);c.setConnectTimeout(timeout);c.setReadTimeout(timeout);c.setRequestMethod("GET");c.setRequestProperty("Accept",path.equals("/dev/fsget/log/def.log")?"text/plain, application/octet-stream":path.equals("/status")||path.equals("/data/status")?"application/xml, text/xml, */*":"application/json");c.setRequestProperty("Connection","close");if(credentials!=null)c.setRequestProperty("Authorization","Basic "+android.util.Base64.encodeToString((credentials.user+":"+credentials.pass).getBytes(StandardCharsets.UTF_8),android.util.Base64.NO_WRAP));int status=c.getResponseCode();JSONObject r=new JSONObject();r.put("http",status);String challenge=c.getHeaderField("WWW-Authenticate");if(challenge!=null)r.put("challenge",challenge);if(status==200)r.put("body",read(c.getInputStream(),max));return r;}finally{c.disconnect();}
  }
