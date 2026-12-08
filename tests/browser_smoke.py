@@ -1,0 +1,66 @@
+"""Offline browser integration test for the actual generated HTML.
+
+No credentials, LAN requests or customer data. A temporary synthetic fixture is
+injected only in the test copy; the APK asset remains unchanged.
+"""
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+
+root=Path(__file__).resolve().parents[1]
+browser=next((x for name in ("google-chrome","google-chrome-stable","chromium","chromium-browser") if (x:=shutil.which(name))),None)
+if not browser:
+    raise SystemExit("Browser smoke requires Chrome/Chromium; none found.")
+html=(root/"app/src/main/assets/index.html").read_text(encoding="utf-8")
+html=html.replace("<script>","<script>window.__smokeErrors=[];window.addEventListener('error',e=>window.__smokeErrors.push(e.message));window.addEventListener('unhandledrejection',e=>window.__smokeErrors.push(String(e.reason)));</script><script>",1)
+probe=r"""
+<script>
+(()=>{let output='PASS';try{
+ const check=(v,m)=>{if(!v)throw Error(m)};
+ const get=id=>document.getElementById(id);
+ check(document.querySelector('nav .ui-icon'),'Navigation icon initialization');
+ get('demoBtn').click();
+ check(get('metrics').children.length>=5,'Demo audit metrics');
+ document.querySelector('[data-tab=audit]').click();
+ check(!get('audit').hidden && get('auditSummary').children.length===6,'Audit navigation and summary');
+ document.querySelector('[data-tab=energy]').click();
+ for(const [id,val] of [['energyPv','3.8'],['energyLoad','2.4'],['energyGrid','-0.4'],['energyBattery','-1']])get(id).value=val;
+ get('energyCheck').click();
+ check(get('energyBalance').textContent.includes('0.000 kW'),'Energy balance calculation');
+ check(!get('energyExport').disabled,'Energy export enabled');
+ get('energyPv').dispatchEvent(new Event('input'));
+ check(get('energyExport').disabled,'Stale energy export invalidated');
+ get('energyCheck').click();
+ window.receiveHealth([{key:'identity',name:'Synthetic API',status:'ok',value:'Synthetic version'},{key:'/jdev/sys/cpu',name:'CPU',status:'ok',value:'48%'},{key:'/jdev/sys/heap',name:'Heap',status:'ok',value:'16103/45439kB'},{key:'/jdev/sps/state',name:'PLC',status:'ok',value:'PLC beží'},{key:'extensions',name:'Extensions',status:'unverified',value:'Unknown'}],'Synthetic test result','a'.repeat(64),27);
+ check(get('healthResults').textContent.includes('48 %'),'Measured performance widget');
+ check(get('healthResults').textContent.includes('Kontrola nie je úplná'),'Unknown status caveat');
+ document.querySelector('[data-tab=report]').click();get('reportEnergy').checked=true;get('reportGenerate').click();
+ check(!get('reportDocument').hidden && !get('reportJson').disabled,'Service report generation');
+ check(get('reportDocument').textContent.includes('Ručné odpočty'),'Report source');
+ check(get('reportDocument').textContent.includes('DEMO'),'Synthetic audit source labeled');
+ get('reportEnergy').dispatchEvent(new Event('change'));
+ check(get('reportJson').disabled,'Report invalidation');
+ document.querySelector('[data-tab=tasks]').click();
+ window.receiveTask(0,[{field:'name',status:'ok',value:'Synthetic task'},{field:'stack',status:'auth'}],'Synthetic test');
+ check(get('taskResults').textContent.includes('Synthetic task'),'Task output');
+ check(get('taskResults').textContent.includes('Chránené'),'Task status');
+ document.querySelector('[data-tab=overview]').click();
+ check(document.documentElement.scrollWidth<=window.innerWidth+2,'Overview horizontal overflow at '+innerWidth);
+ check(window.__smokeErrors.length===0,'Runtime errors: '+window.__smokeErrors.join('; '));
+ }catch(e){output='FAIL: '+e.message;}const p=document.createElement('pre');p.id='browserSmoke';p.textContent=output+'; viewport='+innerWidth;document.body.append(p);})();
+</script>
+"""
+html=html.replace("</body></html>",probe+"</body></html>")
+with tempfile.TemporaryDirectory() as tmp:
+    path=Path(tmp)/"smoke.html"
+    path.write_text(html,encoding="utf-8")
+    for width,height in ((390,844),(1280,720)):
+        profile=Path(tmp)/f"profile-{width}"
+        args=[browser,"--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--disable-background-networking","--no-first-run","--no-default-browser-check",f"--user-data-dir={profile}",f"--window-size={width},{height}","--virtual-time-budget=3000","--dump-dom",path.as_uri()]
+        result=subprocess.run(args,capture_output=True,text=True,timeout=60)
+        match=re.search(r'<pre id="browserSmoke">([^<]+)</pre>',result.stdout)
+        if result.returncode or not match or not match.group(1).startswith("PASS;"):
+            raise SystemExit(f"Browser smoke {width}: {match.group(1) if match else 'no result'}; exit {result.returncode}\n{result.stderr[-1800:]}")
+        print(f"Browser smoke {width}: {match.group(1)}")

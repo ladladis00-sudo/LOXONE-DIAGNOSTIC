@@ -43,3 +43,5 @@ Service report with explicit section selection, source and timestamps, JSON and 
 
 ## 0.12 Alpha
 Read-only Task Inspector (one user-selected index 0–127, six whitelisted properties, no arbitrary command path), independent task export, refined navigation and dashboard, improved XML status content negotiation and hierarchy checks, invalidation of stale service reports when starting another scan. Web service property support varies by firmware. No token authentication, direct live energy telemetry or paid billing yet. Test on hardware before commercial release. See https://www.loxone.com/enen/kb/web-services/ .
+
+Browser integration checks: `python3 tests/browser_smoke.py` (Chrome/Chromium required). Exercises generated HTML, navigation, demo audit, manual energy balance, synthetic scan, report generation and task-result rendering. No LAN or customer data required. Android WebView and TV remote still need physical testing.
