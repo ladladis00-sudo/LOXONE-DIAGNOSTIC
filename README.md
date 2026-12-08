@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.37 Alpha
+# LOXONE DIAGNOSTIC — 0.38 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -122,3 +122,6 @@ Premium UX: actual connection/last-scan strip, light/dark theme toggle, animated
 
 ## 0.37 Alpha
 Persist supported locale and theme in Android private preferences; translate navigation and major controls in SK/CS/EN/DE; locale fallback. Diagnostic text, native dialogs, full reports and all dynamic strings still require translation. No device name translation.
+
+## 0.38 Alpha
+Service report summary metrics plus CSV export with quoting and formula-prefix neutralization. Native document picker uses fixed CSV MIME/name. Existing PDF print and JSON retained. Complete .Loxone/TechReport parsing and physical PDF layout testing remain pending.
