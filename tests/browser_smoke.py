@@ -115,15 +115,35 @@ probe=r"""
  window.receiveLiveInventory(ids.map(k=>({uuid:k,name:'Fixture '+k,state:'value',type:'InfoOnlyAnalog',ambiguous:false})));
  const now=Date.now();window.receiveLiveValues([{uuid:'pv',value:3800,receivedAt:now},{uuid:'load',value:2400,receivedAt:now},{uuid:'grid',value:-400,receivedAt:now},{uuid:'battery',value:-1000,receivedAt:now},{uuid:'soc',value:70,receivedAt:now}]);
  check(get('liveCards').textContent.includes('3800'),'WSS value UI');
+ get('proLiveSelect').value='pv';get('proLiveSelect').dispatchEvent(new Event('change'));
+ window.receiveLiveValues([{uuid:'pv',value:3900,receivedAt:now}]);
+ document.querySelector('[data-tab=overview]').click();
+ check(get('proModules').children.length===15,'Professional module launcher');
+ get('proDemoToggle').click();check(!get('proDemo').hidden&&get('proDemo').textContent.includes('syntetické'),'Isolated demo');
+ get('proDemoToggle').click();
+ document.querySelector('[data-tab=sensors]').click();
+ check(get('proLiveGraph').textContent.includes('3900'),'Professional live graph');
+ get('proLivePause').click();check(get('proLivePause').getAttribute('aria-pressed')==='true','Chart pause');
+ get('proLivePause').click();
+ window.receiveLiveValues([{uuid:'pv',value:3800,receivedAt:now}]);
+
  check(get('connectionStrip').classList.contains('streaming'),'Active WSS strip');
  document.querySelector('[data-tab=energy]').click();
  for(const k of ids){get('map-'+k).value=k;if(k!=='soc')get('unit-'+k).value='W';}
  get('liveEnergyConfirm').checked=true;get('liveEnergyApply').click();
  check(get('liveEnergyResult').querySelector('.live-flow-map'),'Live power diagram');
  check(get('liveEnergyResult').textContent.includes('0.000 kW'),'Live mapped energy balance');
+ window.receiveLiveValues([{uuid:'pv',value:3800,receivedAt:now}]);
+ document.querySelector('[data-tab=sensors]').click();document.querySelector('[data-tab=energy]').click();
+ check(get('proEnergyGraph').textContent.includes('3.8'),'Professional energy graph');
+
  window.receiveLiveStatus('closed','Synthetic closed fixture',false);
  check(!get('connectionStrip').classList.contains('streaming'),'Closed WSS strip');
  check(!get('liveEnergyResult').textContent.includes('0.000 kW'),'Disconnected balance invalidated');
+ document.querySelector('[data-tab=profiles]').click();
+ get('proJob').value='TEST-JOB';get('proInstallation').value='Fixture site';get('proJobOpen').click();
+ check(get('reportReference').value==='TEST-JOB'&&get('reportInstallation').value==='Fixture site','Service job handoff');
+
  document.querySelector('[data-tab=report]').click();get('reportGenerate').click();check(!get('reportCsv').disabled,'CSV available');
  document.querySelector('[data-tab=overview]').click();
  check(window.__smokeErrors.length===0,'Runtime errors: '+window.__smokeErrors.join('; '));

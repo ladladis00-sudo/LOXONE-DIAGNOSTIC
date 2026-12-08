@@ -84,6 +84,16 @@ public class MainActivity extends Activity {
   @JavascriptInterface public void allowLegacyExperiment(boolean enabled){legacyExperiment=enabled;clearRemoteTarget();}
   @JavascriptInterface public void forgetLegacyPairings(){worker.execute(()->{legacyExperiment=false;remoteTarget=null;boolean ok=getSharedPreferences("legacy_pairing",MODE_PRIVATE).edit().clear().commit();pairFeedback(ok,ok?"Všetky lokálne párovania odstránené.":"Párovania sa nepodarilo odstrániť.");});}
   @JavascriptInterface public void pairLegacy(String ip,int port){worker.execute(()->pairLegacyLocal(ip,port));}
+  @JavascriptInterface public String readServiceJobs(){return getSharedPreferences("diagnostic_service_jobs",MODE_PRIVATE).getString("jobs","[]");}
+  @JavascriptInterface public boolean writeServiceJobs(String raw){
+   if(raw==null||raw.length()>18000)return false;
+   try{JSONArray a=new JSONArray(raw);if(a.length()>30)return false;JSONArray clean=new JSONArray();long now=System.currentTimeMillis();
+    for(int i=0;i<a.length();i++){JSONObject p=a.getJSONObject(i);String ref=p.optString("reference","").trim(),name=p.optString("installation","").trim();long stamp=p.optLong("timestamp",-1);
+     if(ref.isEmpty()||ref.length()>80||name.isEmpty()||name.length()>120||stamp<0||stamp>now+60000)return false;
+     JSONObject j=new JSONObject();j.put("reference",ref);j.put("installation",name);j.put("timestamp",stamp);clean.put(j);}
+    return getSharedPreferences("diagnostic_service_jobs",MODE_PRIVATE).edit().putString("jobs",clean.toString()).commit();
+   }catch(JSONException e){return false;}
+  }
   @JavascriptInterface public String readProfiles(){return getSharedPreferences("diagnostic_profiles",MODE_PRIVATE).getString("profiles","[]");}
   @JavascriptInterface public boolean writeProfiles(String raw){if(raw==null||raw.length()>18000)return false;try{JSONArray a=new JSONArray(raw);if(a.length()>20)return false;JSONArray clean=new JSONArray();for(int i=0;i<a.length();i++){JSONObject p=a.getJSONObject(i);String name=p.optString("name"),mode=p.optString("mode"),address=p.optString("address");int port=p.optInt("port",80);if(name.isEmpty()||name.length()>80||address.length()>512||port<1||port>65535)return false;
     boolean valid=("lan".equals(mode)||"vpn".equals(mode))?LanDiscovery.privateIP(address):"cloud".equals(mode)?RemotePolicy.cloudSerial(address)!=null:"https".equals(mode)&&RemotePolicy.httpsOrigin(address)!=null;if(!valid)return false;JSONObject x=new JSONObject();x.put("name",name);x.put("mode",mode);x.put("address",address);x.put("port",port);clean.put(x);}return getSharedPreferences("diagnostic_profiles",MODE_PRIVATE).edit().putString("profiles",clean.toString()).commit();}catch(Exception e){return false;}}
