@@ -1,2 +1,4 @@
 const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 test('generated UI contains unique required controls and syntactically valid scripts',()=>{const html=fs.readFileSync('app/src/main/assets/index.html','utf8');const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);a.equal(new Set(ids).size,ids.length);for(const id of ['authGate','authGateText','authContinue','manualConnection','diagnosticHeading','healthResults'])a.ok(ids.includes(id),id);for(const s of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(s[1]);a.ok(!html.includes('/*AUDIT_CORE*/'));});
+
+test('monitor controls exist exactly once and core is embedded',()=>{const html=fs.readFileSync('app/src/main/assets/index.html','utf8');for(const id of ['monitorStart','monitorStop','monitorExport','monitorCharts','monitorProgress'])a.equal(html.split('id="'+id+'"').length,2,id);a.ok(!html.includes('/*MONITOR_CORE*/'));});
