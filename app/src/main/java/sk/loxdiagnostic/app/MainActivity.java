@@ -18,7 +18,7 @@ public class MainActivity extends Activity {
  private final ExecutorService worker=Executors.newSingleThreadExecutor();
  private WebView web;
  private String pendingReport;
- private RemoteTarget remoteTarget;
+ private volatile RemoteTarget remoteTarget;
  private static final class RemoteTarget {final URI origin;final Network vpn;final String serial;RemoteTarget(URI u,Network n,String s){origin=u;vpn=n;serial=s;}}
  private final java.util.concurrent.atomic.AtomicBoolean monitoring=new java.util.concurrent.atomic.AtomicBoolean(false);
  private volatile boolean foreground=false;
@@ -100,8 +100,8 @@ public class MainActivity extends Activity {
  private JSONObject remoteRequest(RemoteTarget target,String path,Credentials c,int max)throws Exception{
   if(target==null||(!path.equals("/jdev/cfg/api")&&!DiagnosticPolicy.PATHS.contains(path)&&!path.equals("/status")))throw new IOException("Read-only paths");
   URL u=target.origin.resolve(path).toURL();HttpURLConnection con;
-  if(target.vpn!=null){ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);NetworkCapabilities nc=cm.getNetworkCapabilities(target.vpn);LinkProperties lp=cm.getLinkProperties(target.vpn);if(nc==null||!nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN)||lp==null||!vpnRoute(lp,u.getHost()))throw new IOException("VPN unavailable");con=(HttpURLConnection)target.vpn.openConnection(u,Proxy.NO_PROXY);}
-  else{if(!"https".equalsIgnoreCase(u.getProtocol()))throw new IOException("TLS required");con=(HttpURLConnection)u.openConnection(Proxy.NO_PROXY);}
+  if(target.vpn!=null){ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);NetworkCapabilities nc=cm.getNetworkCapabilities(target.vpn);LinkProperties lp=cm.getLinkProperties(target.vpn);if(nc==null||!nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN)||lp==null||!vpnRoute(lp,u.getHost()))throw new IOException("VPN unavailable");con=(HttpURLConnection)target.vpn.openConnection(u,java.net.Proxy.NO_PROXY);}
+  else{if(!"https".equalsIgnoreCase(u.getProtocol()))throw new IOException("TLS required");con=(HttpURLConnection)u.openConnection(java.net.Proxy.NO_PROXY);}
   try{con.setInstanceFollowRedirects(false);con.setConnectTimeout(5000);con.setReadTimeout(5000);con.setRequestMethod("GET");con.setRequestProperty("Accept",path.equals("/status")?"application/xml, text/xml, */*":"application/json");con.setRequestProperty("Connection","close");
    if(c!=null)con.setRequestProperty("Authorization","Basic "+android.util.Base64.encodeToString((c.user+":"+c.pass).getBytes(StandardCharsets.UTF_8),android.util.Base64.NO_WRAP));
    JSONObject r=new JSONObject();int code=con.getResponseCode();r.put("http",code);String challenge=con.getHeaderField("WWW-Authenticate");if(challenge!=null)r.put("challenge",challenge);if(code==200)r.put("body",read(con.getInputStream(),max));return r;
@@ -117,14 +117,14 @@ public class MainActivity extends Activity {
   return new RemoteTarget(new URI("http",null,host,port,null,null,null),n,null);
  }
  private JSONObject cloudRequest(String url)throws Exception{
-  javax.net.ssl.HttpsURLConnection c=(javax.net.ssl.HttpsURLConnection)new URL(url).openConnection(Proxy.NO_PROXY);
-  try{c.setInstanceFollowRedirects(false);c.setConnectTimeout(5000);c.setReadTimeout(5000);c.setRequestProperty("Accept","application/json");int status=c.getResponseCode();JSONObject r=new JSONObject();r.put("http",status);if(status==200)r.put("json",new JSONObject(read(c.getInputStream(),65536)));return r;}finally{c.disconnect();}
+  javax.net.ssl.HttpsURLConnection c=(javax.net.ssl.HttpsURLConnection)new URL(url).openConnection(java.net.Proxy.NO_PROXY);
+  try{c.setInstanceFollowRedirects(false);c.setConnectTimeout(5000);c.setReadTimeout(5000);c.setRequestProperty("Accept","application/json");int status=c.getResponseCode();JSONObject r=new JSONObject();r.put("http",status);if(status==200){String body=read(c.getInputStream(),65536);try{r.put("json",new JSONObject(body));}catch(JSONException ignored){}}return r;}finally{c.disconnect();}
  }
  private RemoteTarget cloudTarget(String serial)throws Exception{
-  JSONObject first=cloudRequest("https://connect.loxonecloud.com/getip?snr="+serial);JSONObject j=first.optJSONObject("json");URI u=j==null?null:RemotePolicy.httpsOrigin(j.optString("url"));
+  JSONObject first=new JSONObject();try{first=cloudRequest("https://connect.loxonecloud.com/getip?snr="+serial);}catch(IOException ignored){}JSONObject j=first.optJSONObject("json");URI u=j==null?null:RemotePolicy.httpsOrigin(j.optString("url"));
   if(u!=null&&u.getHost().endsWith(".loxonecloud.com"))return new RemoteTarget(u,null,serial);
   // Legacy resolver, still documented for Cloud DNS/older firmware. No credentials sent.
-  JSONObject legacy=cloudRequest("https://connect.loxonecloud.com/?getip&snr="+serial+"&json=true");j=legacy.optJSONObject("json");
+  JSONObject legacy=new JSONObject();try{legacy=cloudRequest("https://connect.loxonecloud.com/?getip&snr="+serial+"&json=true");}catch(IOException ignored){}j=legacy.optJSONObject("json");
   if(j==null||!j.has("Code")){legacy=cloudRequest("https://dns.loxonecloud.com/?getip&snr="+serial+"&json=true");j=legacy.optJSONObject("json");}
   if(j==null)throw new IOException(RemotePolicy.cloudCode(legacy.optInt("http")));
   int code=j.optInt("Code",j.optInt("code",legacy.optInt("http")));if(code!=200)throw new IOException(RemotePolicy.cloudCode(code));
