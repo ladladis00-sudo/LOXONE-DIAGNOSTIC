@@ -1,0 +1,11 @@
+.gradle/
+**/build/
+local.properties
+*.jks
+*.keystore
+__pycache__/
+*.pyc
+LoxAPP3.json
+*.Loxone
+*.loxone
+lox-diagnostic-report.json
