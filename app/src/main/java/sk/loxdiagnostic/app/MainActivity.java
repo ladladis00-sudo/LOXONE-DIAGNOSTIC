@@ -129,7 +129,10 @@ public class MainActivity extends Activity {
   if(j==null)throw new IOException(RemotePolicy.cloudCode(legacy.optInt("http")));
   int code=j.optInt("Code",j.optInt("code",legacy.optInt("http")));if(code!=200)throw new IOException(RemotePolicy.cloudCode(code));
   u=RemotePolicy.cloudTls(j.optString("IPHTTPS"),serial);
-  if(u==null||"false".equalsIgnoreCase(j.optString("PortOpenHTTPS"))||"0".equals(j.optString("PortOpenHTTPS")))throw new IOException("Cloud DNS neponúka dostupnú HTTPS adresu. Pri Gen. 1 použite vlastnú VPN a lokálnu IP; verejné HTTP heslo neposielame.");
+  if(u==null||"false".equalsIgnoreCase(j.optString("PortOpenHTTPS"))||"0".equals(j.optString("PortOpenHTTPS"))){
+   String portState=j.optString("PortOpen");String hint=("true".equalsIgnoreCase(portState)||"1".equals(portState))?"Cloud DNS hlási otvorený HTTP port. ":"false".equalsIgnoreCase(portState)||"0".equals(portState)?"Cloud DNS hlási zatvorený HTTP port. ":"";
+   throw new IOException(hint+"Bez dostupnej HTTPS adresy. Pri Gen. 1 použite vlastnú VPN a lokálnu IP; verejné HTTP heslo neposielame.");
+  }
   return new RemoteTarget(u,null,serial);
  }
  private JSONObject remoteIdentity(RemoteTarget target)throws Exception{
