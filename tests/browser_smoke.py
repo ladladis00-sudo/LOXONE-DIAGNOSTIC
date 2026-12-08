@@ -21,7 +21,7 @@ probe=r"""
  const check=(v,m)=>{if(!v)throw Error(m)};
  const get=id=>document.getElementById(id);
  check(document.querySelector('nav .ui-icon'),'Navigation icon initialization');
- check(get('studioBottom').children.length===5,'Five destination navigation');
+ check(get('studioBottom').children.length===5,'Five destination navigation');get('nextCustomize').click();check(!get('nextFavoriteEditor').hidden,'Customize workspace');const fav=get('nextFavoriteOptions').querySelector('input:checked');fav.click();check(get('proModules').children.length===8,'Remove favorite');get('nextFavoriteReset').click();check(get('proModules').children.length===9,'Restore favorites');get('nextCustomize').click();
  check(get('studioCpuValue').textContent==='—','No fabricated dashboard data');
  get('studioCatalogToggle').click();check(!get('studioCatalog').hidden,'All modules accessible');get('studioSearch').value='Audit';get('studioSearch').dispatchEvent(new Event('input'));check([...get('studioAllModules').children].filter(x=>!x.hidden).length===1,'Module search');get('studioSearch').value='';get('studioSearch').dispatchEvent(new Event('input'));get('studioCatalogToggle').click();
  get('demoBtn').click();
@@ -118,7 +118,7 @@ probe=r"""
  const ids=['pv','load','grid','battery','soc'];
  window.receiveLiveInventory(ids.map(k=>({uuid:k,name:'Fixture '+k,state:'value',type:'InfoOnlyAnalog',ambiguous:false})));
  const now=Date.now();window.receiveLiveValues([{uuid:'pv',value:3800,receivedAt:now},{uuid:'load',value:2400,receivedAt:now},{uuid:'grid',value:-400,receivedAt:now},{uuid:'battery',value:-1000,receivedAt:now},{uuid:'soc',value:70,receivedAt:now}]);
- check(get('liveCards').textContent.includes('3800'),'WSS value UI');
+ check(get('liveCards').textContent.includes('3800'),'WSS value UI');get('nextLiveFilter').value='fresh';get('nextLiveFilter').dispatchEvent(new Event('change'));check(get('liveCards').querySelectorAll('[data-quality=fresh]').length===5,'Fresh state filter');get('nextLiveFilter').value='all';get('nextLiveFilter').dispatchEvent(new Event('change'));
  get('proLiveSelect').value='pv';get('proLiveSelect').dispatchEvent(new Event('change'));get('multiLivePanel').open=true;get('multiSelect0').value='pv';get('multiSelect0').dispatchEvent(new Event('change'));
  window.receiveLiveValues([{uuid:'pv',value:3900,receivedAt:now}]);
  document.querySelector('[data-tab=overview]').click();
