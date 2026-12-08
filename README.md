@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.34 Alpha
+# LOXONE DIAGNOSTIC — 0.35 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -113,3 +113,6 @@ Live energy mapping for verified WSS session: explicit units, signs and AC bound
 
 ## 0.34 Alpha
 System Status evidence extracted from existing def.log/import: explicit English message patterns for extension/air/tree and SD. Separate historical source from current /status, no live signal or battery inference, no writes. Official System Status and SD documentation; pattern recognition not a full vendor message catalog.
+
+## 0.35 Alpha
+SD Doctor consumes historical SD evidence from the existing documented def.log retrieval. Distinguishes wear/write-cycle warnings, storage and write load, source time is import time. No automatic SD test, no deletion, no estimated remaining life. Existing manual usage import retained. Real diagnostic report retrieval/trends not yet validated.
