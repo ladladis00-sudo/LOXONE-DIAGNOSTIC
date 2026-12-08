@@ -84,6 +84,16 @@ public class MainActivity extends Activity {
   @JavascriptInterface public void allowLegacyExperiment(boolean enabled){legacyExperiment=enabled;clearRemoteTarget();}
   @JavascriptInterface public void forgetLegacyPairings(){worker.execute(()->{legacyExperiment=false;remoteTarget=null;boolean ok=getSharedPreferences("legacy_pairing",MODE_PRIVATE).edit().clear().commit();pairFeedback(ok,ok?"Všetky lokálne párovania odstránené.":"Párovania sa nepodarilo odstrániť.");});}
   @JavascriptInterface public void pairLegacy(String ip,int port){worker.execute(()->pairLegacyLocal(ip,port));}
+  @JavascriptInterface public String readEnergyPresets(){return getSharedPreferences("diagnostic_energy_presets",MODE_PRIVATE).getString("presets","[]");}
+  @JavascriptInterface public boolean writeEnergyPresets(String raw){
+   if(raw==null||raw.length()>50000)return false;
+   try{JSONArray a=new JSONArray(raw);if(a.length()>20)return false;JSONArray clean=new JSONArray();java.util.HashSet<String> ids=new java.util.HashSet<>();
+    for(int i=0;i<a.length();i++){JSONObject p=a.getJSONObject(i),m=p.getJSONObject("map"),out=new JSONObject();String id=p.getString("device");if(!id.matches("[a-f0-9]{64}")||!ids.add(id)||m.length()<1||m.length()>7)return false;java.util.HashSet<String> uuids=new java.util.HashSet<>();java.util.Iterator<String> it=m.keys();
+     while(it.hasNext()){String k=it.next();if(!Arrays.asList("pv","load","grid","battery","soc","dailyPv","dailyLoad").contains(k))return false;JSONObject v=m.getJSONObject(k);String uuid=v.getString("uuid"),unit=v.getString("unit");int sign=v.getInt("sign");boolean unitOk="soc".equals(k)?"%".equals(unit):k.startsWith("daily")?"kWh".equals(unit):("W".equals(unit)||"kW".equals(unit));if(!uuid.matches("[a-fA-F0-9-]{16,64}")||!uuids.add(uuid)||!unitOk||(sign!=1&&sign!=-1))return false;JSONObject item=new JSONObject();item.put("uuid",uuid);item.put("unit",unit);item.put("sign",sign);out.put(k,item);}
+     JSONObject row=new JSONObject();row.put("device",id);row.put("map",out);clean.put(row);}
+    return getSharedPreferences("diagnostic_energy_presets",MODE_PRIVATE).edit().putString("presets",clean.toString()).commit();
+   }catch(JSONException e){return false;}
+  }
   @JavascriptInterface public String readEnergyArchive(){return getSharedPreferences("diagnostic_energy_archive",MODE_PRIVATE).getString("readings","[]");}
   @JavascriptInterface public boolean writeEnergyArchive(String raw){
    if(raw==null||raw.length()>65000)return false;

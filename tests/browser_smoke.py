@@ -23,7 +23,7 @@ probe=r"""
  check(document.querySelector('nav .ui-icon'),'Navigation icon initialization');
  check(get('studioBottom').children.length===5,'Five destination navigation');
  check(get('studioCpuValue').textContent==='—','No fabricated dashboard data');
- get('studioCatalogToggle').click();check(!get('studioCatalog').hidden,'All modules accessible');get('studioCatalogToggle').click();
+ get('studioCatalogToggle').click();check(!get('studioCatalog').hidden,'All modules accessible');get('studioSearch').value='Audit';get('studioSearch').dispatchEvent(new Event('input'));check([...get('studioAllModules').children].filter(x=>!x.hidden).length===1,'Module search');get('studioSearch').value='';get('studioSearch').dispatchEvent(new Event('input'));get('studioCatalogToggle').click();
  get('demoBtn').click();
  check(get('metrics').children.length>=5,'Demo audit metrics');
  document.querySelector('[data-tab=audit]').click();
@@ -119,14 +119,14 @@ probe=r"""
  window.receiveLiveInventory(ids.map(k=>({uuid:k,name:'Fixture '+k,state:'value',type:'InfoOnlyAnalog',ambiguous:false})));
  const now=Date.now();window.receiveLiveValues([{uuid:'pv',value:3800,receivedAt:now},{uuid:'load',value:2400,receivedAt:now},{uuid:'grid',value:-400,receivedAt:now},{uuid:'battery',value:-1000,receivedAt:now},{uuid:'soc',value:70,receivedAt:now}]);
  check(get('liveCards').textContent.includes('3800'),'WSS value UI');
- get('proLiveSelect').value='pv';get('proLiveSelect').dispatchEvent(new Event('change'));
+ get('proLiveSelect').value='pv';get('proLiveSelect').dispatchEvent(new Event('change'));get('multiLivePanel').open=true;get('multiSelect0').value='pv';get('multiSelect0').dispatchEvent(new Event('change'));
  window.receiveLiveValues([{uuid:'pv',value:3900,receivedAt:now}]);
  document.querySelector('[data-tab=overview]').click();
  check(get('proModules').children.length===9&&get('studioAllModules').children.length===15,'Studio module launcher');
  get('proDemoToggle').click();check(!get('proDemo').hidden&&get('proDemo').textContent.includes('syntetické'),'Isolated demo');
  get('proDemoToggle').click();
  document.querySelector('[data-tab=sensors]').click();
- check(get('proLiveGraph').textContent.includes('3900'),'Professional live graph');
+ check(get('proLiveGraph').textContent.includes('3900'),'Professional live graph');check(get('multiGraph0').textContent.includes('3900'),'Multi-channel graph');
  get('proLivePause').click();check(get('proLivePause').getAttribute('aria-pressed')==='true','Chart pause');
  get('proLivePause').click();
  window.receiveLiveValues([{uuid:'pv',value:3800,receivedAt:now}]);

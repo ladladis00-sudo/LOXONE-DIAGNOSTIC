@@ -9,7 +9,7 @@ out=root/'ui-preview';out.mkdir(exist_ok=True)
 scenes={
  'phone-home':(390,844,""),
  'phone-home-demo':(390,844,"window.receiveHealth([{key:'identity',name:'DEMO identity',status:'ok',value:'Synthetic'},{key:'/jdev/sys/cpu',name:'CPU',status:'ok',value:'24%'},{key:'/jdev/sys/heap',name:'Heap',status:'ok',value:'430/1000 kB'},{key:'extensions',name:'Extensions',status:'unverified',value:'DEMO'}],'DEMO fixture','a'.repeat(64),12);tab('overview');document.getElementById('heroTitle').textContent='DEMO · syntetické dáta';"),
- 'phone-energy':(390,844,"tab('energy');for(const [id,v] of [['energyPv','3.8'],['energyLoad','2.4'],['energyGrid','-0.4'],['energyBattery','-1'],['energySoc','70']])document.getElementById(id).value=v;document.getElementById('energyCheck').click();document.getElementById('energyBalance').scrollIntoView();"),
+ 'phone-energy':(390,844,"tab('energy');for(const [id,v] of [['energyPv','3.8'],['energyLoad','2.4'],['energyGrid','-0.4'],['energyBattery','-1'],['energySoc','70']])document.getElementById(id).value=v;document.getElementById('energyCheck').click();document.getElementById('energyBalance').closest('.panel').querySelectorAll('h2,p,.energy-inputs,.actions').forEach(x=>{if(!x.closest('#energyBalance'))x.style.display='none'});document.querySelector('#energy > .panel').style.display='none';window.scrollTo(0,0);"),
  'phone-light':(390,844,"setTheme(true);"),
  'tablet-home':(1024,768,""),
  'tv-home':(1920,1080,"")
@@ -20,5 +20,5 @@ with tempfile.TemporaryDirectory() as tmp:
   path=out/f'{name}.png'
   args=[chrome,'--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--disable-background-networking','--no-first-run',f'--user-data-dir={Path(tmp)/name}',f'--window-size={w},{h}','--force-device-scale-factor=1','--virtual-time-budget=1200',f'--screenshot={path}',p.as_uri()]
   run=subprocess.run(args,capture_output=True,timeout=60)
-  if run.returncode or not path.exists(): raise SystemExit('Screenshot failed: '+name)
+  if run.returncode or not path.exists() or path.stat().st_size<12000: raise SystemExit('Screenshot failed: '+name)
   print(name,path.stat().st_size)
