@@ -82,6 +82,9 @@ probe=r"""
  get('search').value='impossible-fixture';get('search').dispatchEvent(new Event('input'));
  check(get('inventoryCount').textContent.startsWith('0 z'),'Inventory search');
  get('search').value='';get('inventoryCards').click();
+ document.querySelector('[data-tab=history]').click();
+ check(get('historyDevice').options.length>=2,'History device selector');
+ check(get('historyTrends').querySelector('.history-chart'),'History trend chart');
  check(window.__smokeErrors.length===0,'Runtime errors: '+window.__smokeErrors.join('; '));
  }catch(e){output='FAIL: '+e.message;}const p=document.createElement('pre');p.id='browserSmoke';p.textContent=output+'; viewport='+innerWidth;document.body.append(p);})();
 </script>
