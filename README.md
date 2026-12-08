@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.24 Alpha
+# LOXONE DIAGNOSTIC — 0.25 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -83,3 +83,6 @@ Offline Loxone Value-State payload decoder and structure-based mapping (document
 
 ## 0.24 Alpha
 Solar rated-power comparison from manual AC snapshot and user-entered inverter nameplate. It is not a calculated efficiency or an inverter fault diagnosis; no direct Huawei traffic.
+
+## 0.25 Alpha
+Dedicated extension status review from last local scan and manual documented /status XML. Strict structure, no DTD, no raw serial or IP display, unknown distinct from offline. No verified physical Tree/Air enumeration.
