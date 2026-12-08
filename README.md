@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.25 Alpha
+# LOXONE DIAGNOSTIC — 0.26 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -86,3 +86,6 @@ Solar rated-power comparison from manual AC snapshot and user-entered inverter n
 
 ## 0.25 Alpha
 Dedicated extension status review from last local scan and manual documented /status XML. Strict structure, no DTD, no raw serial or IP display, unknown distinct from offline. No verified physical Tree/Air enumeration.
+
+## 0.26 Alpha
+Visual refinement: active workspace label, improved instrument-panel hierarchy, subtle section transitions, radar grid, refined cards and controls. Reduced-motion mode preserved.
