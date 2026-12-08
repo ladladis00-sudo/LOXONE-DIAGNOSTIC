@@ -21,7 +21,7 @@ probe=r"""
  const check=(v,m)=>{if(!v)throw Error(m)};
  const get=id=>document.getElementById(id);
  check(document.querySelector('nav .ui-icon'),'Navigation icon initialization');
- check(get('studioBottom').children.length===5,'Five destination navigation');get('nextCustomize').click();check(!get('nextFavoriteEditor').hidden,'Customize workspace');const fav=get('nextFavoriteOptions').querySelector('input:checked');fav.click();check(get('proModules').children.length===8,'Remove favorite');get('nextFavoriteReset').click();check(get('proModules').children.length===9,'Restore favorites');get('nextCustomize').click();
+ check(get('studioBottom').children.length===5,'Five destination navigation');check(get('projectDiffFilter')&&get('logProtocolFilter'),'Inspection controls exist');get('nextCustomize').click();check(!get('nextFavoriteEditor').hidden,'Customize workspace');const fav=get('nextFavoriteOptions').querySelector('input:checked');fav.click();check(get('proModules').children.length===8,'Remove favorite');get('nextFavoriteReset').click();check(get('proModules').children.length===9,'Restore favorites');get('nextCustomize').click();
  check(get('studioCpuValue').textContent==='—','No fabricated dashboard data');
  get('studioCatalogToggle').click();check(!get('studioCatalog').hidden,'All modules accessible');get('studioSearch').value='Audit';get('studioSearch').dispatchEvent(new Event('input'));check([...get('studioAllModules').children].filter(x=>!x.hidden).length===1,'Module search');get('studioSearch').value='';get('studioSearch').dispatchEvent(new Event('input'));get('studioCatalogToggle').click();
  get('demoBtn').click();
