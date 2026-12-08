@@ -85,6 +85,28 @@ probe=r"""
  document.querySelector('[data-tab=history]').click();
  check(get('historyDevice').options.length>=2,'History device selector');
  check(get('historyTrends').querySelector('.history-chart'),'History trend chart');
+ document.querySelector('[data-tab=sensors]').click();
+ get('telemetryHex').value='78563412341234121234567890abcdef0000000000803540';
+ get('telemetryDecode').click();
+ check(get('telemetryResult').textContent.includes('21.5'),'Binary telemetry decoding');
+ document.querySelector('[data-tab=communication]').click();
+ get('extensionXml').value='<Status><Miniserver><Extension Name="Fixture extension" Online="0" Version="1"/></Miniserver></Status>';
+ get('extensionParse').click();
+ check(get('extensionImported').textContent.includes('Fixture extension'),'Extension XML rendering');
+ check(get('extensionImported').textContent.includes('Podľa XML offline'),'Explicit offline flag');
+ get('extensionXml').value='<!DOCTYPE Status><Status/>';
+ get('extensionParse').click();
+ check(get('extensionImported').textContent.includes('Nepovolený'),'DTD rejected');
+ get('uiLanguage').value='en';get('uiLanguage').dispatchEvent(new Event('change'));
+ check(document.querySelector('[data-tab=overview]').textContent.includes('Overview'),'English navigation');
+ get('uiLanguage').value='sk';get('uiLanguage').dispatchEvent(new Event('change'));
+ document.querySelector('[data-tab=report]').click();
+ get('reportReference').value='TEST-030';get('reportGenerate').click();
+ check(get('reportDocument').textContent.includes('TEST-030'),'Report metadata rendering');
+ document.querySelector('[data-tab=remote]').click();
+ check(!get('legacyExperiment').checked,'Experimental remote off by default');
+ document.querySelector('[data-tab=overview]').click();
+ get('releaseDetails').click();check(!get('releasePanel').hidden,'Release info expandable');
  check(window.__smokeErrors.length===0,'Runtime errors: '+window.__smokeErrors.join('; '));
  }catch(e){output='FAIL: '+e.message;}const p=document.createElement('pre');p.id='browserSmoke';p.textContent=output+'; viewport='+innerWidth;document.body.append(p);})();
 </script>
