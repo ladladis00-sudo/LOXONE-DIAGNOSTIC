@@ -34,9 +34,14 @@ function create(input,options={},now=new Date().toISOString()){
   for(const x of e.issues||[])rows.push({name:text(x.title),status:'review',value:text(x.detail),advice:''});
   add('energy','Energetická bilancia','Ručné odpočty',e.timestamp,rows,[text(e.note)]);
  }
+ const remote=input.remote;
+ if(options.remote&&remote&&Array.isArray(remote.checks)&&remote.checks.length){const rows=remote.checks.slice(0,100).filter(c=>c&&status.has(c.status)).map(c=>({name:text(c.name,160),status:c.status,value:text(c.value),advice:text(input.advice?.(c))}));add('remote','Vzdialená diagnostika',text(remote.source),remote.timestamp,rows,[text(remote.note),'Samostatný vzdialený zdroj; overte príslušnosť k servisnej zákazke.']);}
+ const sensor=input.sensor;
+ if(options.sensor&&sensor&&status.has(sensor.status)){add('sensor','Hodnota senzora','Jednorazové lokálne čítanie',Number.isFinite(sensor.timestamp)?new Date(sensor.timestamp).toISOString():null,[{name:text(sensor.name,160),status:sensor.status,value:sensor.status==='ok'?text(sensor.value,160):'Neoverené',advice:'Jednotka a význam závisia od konfigurácie.'}],[]);}
  const sd=input.sd;
  if(options.sd&&sd){add('sd','SD karta','Manuálny výsledok kontroly',input.sdTimestamp,[{name:'Obsadenosť podľa textu',status:'manual',value:finite(sd.usage)===null?'Neznáme':sd.usage+' %',advice:'Obsadenosť sama neurčuje kondíciu karty.'},...(sd.flags||[]).map(x=>({name:text(x),status:'review',value:'Textová indikácia',advice:'Overte v Loxone Config.'}))],['Test SD karty aplikácia nespúšťa.']);}
- return {schema:1,version:'0.27.0',createdAt:now,title:'Servisný protokol – LOXONE DIAGNOSTIC',sections,notice:'Sekcie môžu pochádzať z rôznych časov, importov alebo zariadení. Pred odovzdaním overte ich príslušnosť. Nejde o revíziu ani potvrdenie bezpečnosti.'};
+ const meta={reference:text(input.meta?.reference,80),installation:text(input.meta?.installation,120),technician:text(input.meta?.technician,120),notes:text(input.meta?.notes,1000)};
+ return {schema:1,meta,version:'0.28.0',createdAt:now,title:'Servisný protokol – LOXONE DIAGNOSTIC',sections,notice:'Sekcie môžu pochádzať z rôznych časov, importov alebo zariadení. Pred odovzdaním overte ich príslušnosť. Nejde o revíziu ani potvrdenie bezpečnosti.'};
 }
 const api={create};if(typeof module!=='undefined')module.exports=api;else root.LoxReport=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
