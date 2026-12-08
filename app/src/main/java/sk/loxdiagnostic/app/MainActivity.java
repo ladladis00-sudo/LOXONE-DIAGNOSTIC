@@ -73,15 +73,17 @@ public class MainActivity extends Activity {
   @JavascriptInterface public void authenticate(String ip,int port){promptCredentials(ip,port,0);}
   @JavascriptInterface public void monitor(String ip,int port){promptCredentials(ip,port,2);}
   @JavascriptInterface public void stopMonitor(){monitoring.set(false);}
-  private void promptCredentials(String ip,int port,int mode){runOnUiThread(()->{
-   boolean log=mode==1;String cancel=mode==2?"window.monitorCancelled()":log?"window.logCancelled()":"window.authCancelled()";
+  @JavascriptInterface public void inspectTask(String ip,int port,int index){if(index<0||index>127){js("window.taskCancelled()");return;}promptCredentials(ip,port,3,index);}
+  private void promptCredentials(String ip,int port,int mode){promptCredentials(ip,port,mode,0);}
+  private void promptCredentials(String ip,int port,int mode,int taskIndex){runOnUiThread(()->{
+   boolean log=mode==1;String cancel=mode==3?"window.taskCancelled()":mode==2?"window.monitorCancelled()":log?"window.logCancelled()":"window.authCancelled()";
    Lan l=lan();if(l==null||!LanDiscovery.sameSubnet(l.ip,ip,l.prefix)||port<1||port>65535){js(cancel);error("Neplatná lokálna adresa.");return;}
    android.widget.LinearLayout panel=new android.widget.LinearLayout(MainActivity.this);panel.setOrientation(1);panel.setPadding(40,8,40,8);
    android.widget.EditText user=new android.widget.EditText(MainActivity.this);user.setHint("Používateľ");user.setSingleLine(true);user.setInputType(1|128);panel.addView(user);
    android.widget.EditText pass=new android.widget.EditText(MainActivity.this);pass.setHint("Heslo");pass.setSingleLine(true);pass.setInputType(129);panel.addView(pass);
-   android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(MainActivity.this).setTitle(mode==2?"Meranie výkonu – 12 vzoriek":"Rozšírená diagnostika").setMessage((mode==2?"Meranie opakuje čítanie CPU a heap v popredí, s odstupom najmenej 10 sekúnd, najviac 12 vzoriek. Heslo sa drží iba počas merania. ":"")+"Len pre vlastnú dôveryhodnú sieť. HTTP Basic neposkytuje šifrovanie hesla pri prenose. Použite účet s minimálnymi právami. Heslo sa neukladá ani neposiela na cloud. Cieľ: "+ip+":"+port).setView(panel).setNegativeButton("Zrušiť",(a,b)->js(cancel)).setOnCancelListener(a->js(cancel)).setPositiveButton("Rozumiem, prihlásiť",(a,b)->{
+   android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(MainActivity.this).setTitle(mode==3?"Čítanie systémovej úlohy "+taskIndex:mode==2?"Meranie výkonu – 12 vzoriek":"Rozšírená diagnostika").setMessage((mode==2?"Meranie opakuje čítanie CPU a heap v popredí, s odstupom najmenej 10 sekúnd, najviac 12 vzoriek. Heslo sa drží iba počas merania. ":"")+"Len pre vlastnú dôveryhodnú sieť. HTTP Basic neposkytuje šifrovanie hesla pri prenose. Použite účet s minimálnymi právami. Heslo sa neukladá ani neposiela na cloud. Cieľ: "+ip+":"+port).setView(panel).setNegativeButton("Zrušiť",(a,b)->js(cancel)).setOnCancelListener(a->js(cancel)).setPositiveButton("Rozumiem, prihlásiť",(a,b)->{
     String u=user.getText().toString(),p=pass.getText().toString();pass.setText("");user.setText("");if(u.isEmpty()||u.contains(":")||p.isEmpty()||u.length()>256||p.length()>256){js(cancel);return;}
-    if(mode==2){if(!foreground||!monitoring.compareAndSet(false,true)){js(cancel);return;}worker.execute(()->monitorLocal(ip,port,new Credentials(u,p)));}else worker.execute(()->{Credentials c=new Credentials(u,p);if(log)readSystemLog(ip,port,c);else inspectLocal(ip,port,c);});
+    if(mode==2){if(!foreground||!monitoring.compareAndSet(false,true)){js(cancel);return;}worker.execute(()->monitorLocal(ip,port,new Credentials(u,p)));}else worker.execute(()->{Credentials c=new Credentials(u,p);if(mode==3)readTask(ip,port,taskIndex,c);else if(log)readSystemLog(ip,port,c);else inspectLocal(ip,port,c);});
    }).create();
    dialog.setOnShowListener(x->{if(dialog.getWindow()!=null){dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);}});
    dialog.show();
@@ -105,16 +107,16 @@ public class MainActivity extends Activity {
    credentials.attempted=true;
    JSONObject authenticated=request(l,ip,port,path,timeout,max,credentials);
    if(authenticated.optInt("http")==401||authenticated.optInt("http")==403)credentials.rejected=true;
-   else if(authenticated.optInt("http")==200){try{JSONObject ll=new JSONObject(authenticated.optString("body")).optJSONObject("LL");if(ll!=null){String code=ll.optString("Code",ll.optString("code"));if("401".equals(code)||"403".equals(code))credentials.rejected=true;else if("200".equals(code))credentials.accepted=true;}else credentials.accepted=true;}catch(JSONException ignored){if(path.equals("/status")||path.equals("/dev/fsget/log/def.log"))credentials.accepted=true;}}
+   else if(authenticated.optInt("http")==200){try{JSONObject ll=new JSONObject(authenticated.optString("body")).optJSONObject("LL");if(ll!=null){String code=ll.optString("Code",ll.optString("code"));if("401".equals(code)||"403".equals(code))credentials.rejected=true;else if("200".equals(code))credentials.accepted=true;}else credentials.accepted=true;}catch(JSONException ignored){if(path.equals("/status")||path.equals("/data/status")||path.equals("/dev/fsget/log/def.log"))credentials.accepted=true;}}
    return authenticated;
   }
   return first;
  }
  private JSONObject request(Lan l,String ip,int port,String path,int timeout,int max,Credentials credentials)throws Exception{
   if(l==null||!LanDiscovery.sameSubnet(l.ip,ip,l.prefix)||port<1||port>65535)throw new IOException("Outside selected LAN");
-  if(!path.equals("/jdev/cfg/api")&&!path.equals("/data/LoxAPP3.json")&&!path.equals("/status")&&!path.equals("/data/status")&&!path.equals("/dev/fsget/log/def.log")&&!DiagnosticPolicy.PATHS.contains(path))throw new IOException("Path not allowed");
+  if(!path.equals("/jdev/cfg/api")&&!path.equals("/data/LoxAPP3.json")&&!path.equals("/status")&&!path.equals("/data/status")&&!path.equals("/dev/fsget/log/def.log")&&!DiagnosticPolicy.PATHS.contains(path)&&!DiagnosticPolicy.taskPath(path))throw new IOException("Path not allowed");
   HttpURLConnection c=(HttpURLConnection)l.network.openConnection(new URL("http://"+ip+":"+port+path),java.net.Proxy.NO_PROXY);
-  try{c.setInstanceFollowRedirects(false);c.setConnectTimeout(timeout);c.setReadTimeout(timeout);c.setRequestMethod("GET");c.setRequestProperty("Accept",path.equals("/dev/fsget/log/def.log")?"text/plain, application/octet-stream":"application/json");c.setRequestProperty("Connection","close");if(credentials!=null)c.setRequestProperty("Authorization","Basic "+android.util.Base64.encodeToString((credentials.user+":"+credentials.pass).getBytes(StandardCharsets.UTF_8),android.util.Base64.NO_WRAP));int status=c.getResponseCode();JSONObject r=new JSONObject();r.put("http",status);String challenge=c.getHeaderField("WWW-Authenticate");if(challenge!=null)r.put("challenge",challenge);if(status==200)r.put("body",read(c.getInputStream(),max));return r;}finally{c.disconnect();}
+  try{c.setInstanceFollowRedirects(false);c.setConnectTimeout(timeout);c.setReadTimeout(timeout);c.setRequestMethod("GET");c.setRequestProperty("Accept",path.equals("/dev/fsget/log/def.log")?"text/plain, application/octet-stream":path.equals("/status")||path.equals("/data/status")?"application/xml, text/xml, */*":"application/json");c.setRequestProperty("Connection","close");if(credentials!=null)c.setRequestProperty("Authorization","Basic "+android.util.Base64.encodeToString((credentials.user+":"+credentials.pass).getBytes(StandardCharsets.UTF_8),android.util.Base64.NO_WRAP));int status=c.getResponseCode();JSONObject r=new JSONObject();r.put("http",status);String challenge=c.getHeaderField("WWW-Authenticate");if(challenge!=null)r.put("challenge",challenge);if(status==200)r.put("body",read(c.getInputStream(),max));return r;}finally{c.disconnect();}
  }
  private JSONObject identity(Lan l,String ip,int port,int timeout)throws Exception{
   long start=System.nanoTime();JSONObject response=http(l,ip,port,"/jdev/cfg/api",timeout,65536);if(response.optInt("http")!=200)return null;
@@ -153,6 +155,14 @@ public class MainActivity extends Activity {
   String code=ll==null?"":ll.optString("Code",ll.optString("code"));String state=DiagnosticPolicy.classify(status,code);
   if("ok".equals(state)&&!path.substring(1).replaceFirst("^jdev/","dev/").equals(ll.optString("control").replaceFirst("^/","").replaceFirst("^jdev/","dev/")))state="unverified";
   JSONObject result=new JSONObject();result.put("status",state);if("ok".equals(state)){String v=ll.optString("value");result.put("value",v.substring(0,Math.min(v.length(),100)));}return result;
+ }
+ private void readTask(String ip,int port,int index,Credentials c){
+  JSONArray rows=new JSONArray();String message="";try{Lan l=lan();if(index<0||index>127||l==null||identity(l,ip,port,2000)==null)throw new IOException();
+   for(String field:DiagnosticPolicy.TASK_FIELDS){JSONObject v=new JSONObject();try{if(c.rejected){v.put("status","auth");}else v=monitorValue(l,ip,port,"/jdev/task"+index+"/"+field,c);}catch(Exception e){v.put("status","unverified");}
+    v.put("field",field);rows.put(v);}
+   message=DiagnosticPolicy.authMessage(c.attempted,c.accepted,c.rejected,c.unsupportedChallenge);
+  }catch(Exception e){message="Miniserver alebo úloha sa nepodarili overiť.";}
+  js("window.receiveTask("+index+","+rows.toString()+","+JSONObject.quote(message)+")");
  }
  private void monitorLocal(String ip,int port,Credentials c){
   String message="Meranie dokončené.";int samples=0;try{
@@ -219,17 +229,18 @@ public class MainActivity extends Activity {
  private static JSONObject makeCheck(String name,String status,String value)throws JSONException{JSONObject x=new JSONObject();x.put("name",name);x.put("status",status);x.put("value",value);return x;}
  private static JSONArray parseDevices(String xml)throws Exception{
   if(xml.toUpperCase(Locale.ROOT).contains("<!DOCTYPE")||xml.toUpperCase(Locale.ROOT).contains("<!ENTITY"))throw new IOException("DTD forbidden");
-  org.xmlpull.v1.XmlPullParser p=android.util.Xml.newPullParser();p.setFeature(org.xmlpull.v1.XmlPullParser.FEATURE_PROCESS_DOCDECL,false);p.setInput(new StringReader(xml));JSONArray a=new JSONArray();boolean statusRoot=false,server=false;
+  org.xmlpull.v1.XmlPullParser p=android.util.Xml.newPullParser();p.setFeature(org.xmlpull.v1.XmlPullParser.FEATURE_PROCESS_DOCDECL,false);p.setInput(new StringReader(xml));JSONArray a=new JSONArray();boolean statusRoot=false,server=false,seenServer=false;
   for(int event=p.next();event!=org.xmlpull.v1.XmlPullParser.END_DOCUMENT;event=p.next()){
+   if(event==org.xmlpull.v1.XmlPullParser.END_TAG&&p.getDepth()==2&&"Miniserver".equalsIgnoreCase(p.getName())){server=false;continue;}
    if(event!=org.xmlpull.v1.XmlPullParser.START_TAG)continue;
    if(p.getDepth()==1){if(!"Status".equalsIgnoreCase(p.getName()))throw new IOException("Unexpected root");statusRoot=true;}
-   if(statusRoot&&"Miniserver".equalsIgnoreCase(p.getName()))server=true;
-   if(server&&"Extension".equalsIgnoreCase(p.getName())){
+   if(statusRoot&&p.getDepth()==2&&"Miniserver".equalsIgnoreCase(p.getName())){server=true;seenServer=true;}
+   if(server&&p.getDepth()==3&&"Extension".equalsIgnoreCase(p.getName())){
     if(a.length()>=300)throw new IOException("Too many devices");
     String name=attribute(p,"Name"),online=attribute(p,"Online"),v=attribute(p,"Version"),s=DiagnosticPolicy.deviceStatus(online);
     JSONObject item=makeCheck("Extension: "+(name.isEmpty()?"bez názvu":name),s,("fault".equals(s)?"Miniserver hlási offline. Overte napájanie, Link a stav v Configu.":"ok".equals(s)?"Miniserver hlási online.":"Stav online neznámy.")+(v.isEmpty()?"":" Firmvér: "+v));String serial=attribute(p,"Serial");if(!serial.isEmpty())item.put("key","extension:"+localId(serial));a.put(item);
    }
-  }if(!statusRoot||!server)throw new IOException("No Miniserver");return a;
+  }if(!statusRoot||!seenServer)throw new IOException("No Miniserver");return a;
  }
  private static String attribute(org.xmlpull.v1.XmlPullParser p,String key){for(int i=0;i<p.getAttributeCount();i++)if(key.equalsIgnoreCase(p.getAttributeName(i))){String s=p.getAttributeValue(i);return s.substring(0,Math.min(s.length(),160));}return "";}
  @Override protected void onActivityResult(int request,int status,Intent data){

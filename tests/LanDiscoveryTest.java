@@ -36,6 +36,12 @@ public class LanDiscoveryTest {
   check(!DiagnosticPolicy.basicChallenge(""));
   check(DiagnosticPolicy.authMessage(false,false,false,true).contains("neposlalo"));
   check(DiagnosticPolicy.authMessage(true,false,true,false).contains("odmietnuté"));
+  check(DiagnosticPolicy.taskPath("/jdev/task0/name"));
+  check(DiagnosticPolicy.taskPath("/jdev/task127/stack"));
+  check(!DiagnosticPolicy.taskPath("/jdev/task128/state"));
+  check(!DiagnosticPolicy.taskPath("/jdev/task0/reboot"));
+  check(!DiagnosticPolicy.taskPath("/jdev/task0/name/extra"));
+  check(!DiagnosticPolicy.taskPath("/jdev/task00/name"));
   System.out.println(count+" Java checks passed");
  }
 }
