@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.2 Alpha
+# LOXONE DIAGNOSTIC — 0.3 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 

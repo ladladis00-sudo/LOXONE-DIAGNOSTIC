@@ -18,7 +18,7 @@ public class MainActivity extends Activity {
  private final ExecutorService worker=Executors.newSingleThreadExecutor();
  private WebView web;
  private String pendingReport;
- private static final class Credentials {final String user,pass;Credentials(String u,String p){user=u;pass=p;}}
+ private static final class Credentials {final String user,pass;boolean rejected;Credentials(String u,String p){user=u;pass=p;}}
  @Override public void onCreate(Bundle state){
   super.onCreate(state);web=new WebView(this);web.setBackgroundColor(0xff0d141c);
   web.setFocusable(true);web.setFocusableInTouchMode(true);
@@ -44,7 +44,7 @@ public class MainActivity extends Activity {
   @JavascriptInterface public void discover(){worker.execute(()->discoverLocal());}
   @JavascriptInterface public void inspect(String ip,int port){worker.execute(()->inspectLocal(ip,port,null));}
   @JavascriptInterface public void authenticate(String ip,int port){runOnUiThread(()->{
-   Lan l=lan();if(l==null||!LanDiscovery.sameSubnet(l.ip,ip,l.prefix)||port<1||port>65535){error("Neplatná lokálna adresa.");return;}
+   Lan l=lan();if(l==null||!LanDiscovery.sameSubnet(l.ip,ip,l.prefix)||port<1||port>65535){js("window.authCancelled()");error("Neplatná lokálna adresa.");return;}
    android.widget.LinearLayout panel=new android.widget.LinearLayout(MainActivity.this);panel.setOrientation(1);panel.setPadding(40,8,40,8);
    android.widget.EditText user=new android.widget.EditText(MainActivity.this);user.setHint("Používateľ");user.setSingleLine(true);user.setInputType(1|128);panel.addView(user);
    android.widget.EditText pass=new android.widget.EditText(MainActivity.this);pass.setHint("Heslo");pass.setSingleLine(true);pass.setInputType(129);panel.addView(pass);
@@ -67,7 +67,12 @@ public class MainActivity extends Activity {
  private JSONObject http(Lan l,String ip,int port,String path,int timeout,int max)throws Exception{return http(l,ip,port,path,timeout,max,null);}
  private JSONObject http(Lan l,String ip,int port,String path,int timeout,int max,Credentials credentials)throws Exception{
   JSONObject first=request(l,ip,port,path,timeout,max,null);
-  if(credentials!=null&&first.optInt("http")==401&&first.optString("challenge").toLowerCase(Locale.ROOT).startsWith("basic"))return request(l,ip,port,path,timeout,max,credentials);
+  if(credentials!=null&&!credentials.rejected&&first.optInt("http")==401&&first.optString("challenge").toLowerCase(Locale.ROOT).startsWith("basic")){
+   JSONObject authenticated=request(l,ip,port,path,timeout,max,credentials);
+   if(authenticated.optInt("http")==401||authenticated.optInt("http")==403)credentials.rejected=true;
+   else if(authenticated.optInt("http")==200){try{JSONObject ll=new JSONObject(authenticated.optString("body")).optJSONObject("LL");if(ll!=null){String code=ll.optString("Code",ll.optString("code"));if("401".equals(code)||"403".equals(code))credentials.rejected=true;}}catch(JSONException ignored){}}
+   return authenticated;
+  }
   return first;
  }
  private JSONObject request(Lan l,String ip,int port,String path,int timeout,int max,Credentials credentials)throws Exception{
@@ -112,7 +117,7 @@ public class MainActivity extends Activity {
    }catch(Exception e){checks.put(makeCheck("Extensions","unverified","Nepodarilo sa overiť XML stav zariadení."));}
    String configNote=" Konfigurácia vyžaduje manuálny import alebo autentifikáciu.";
    try{JSONObject r=http(l,ip,port,"/data/LoxAPP3.json",4000,MAX_FILE,credentials);if(r.optInt("http")==200){String body=r.optString("body");JSONObject doc=new JSONObject(body);if(doc.optJSONObject("controls")!=null){js("window.receiveFile('base',"+JSONObject.quote(body)+")");configNote=" Konfigurácia načítaná.";}}}catch(Exception ignored){}
-   js("window.receiveHealth("+checks.toString()+","+JSONObject.quote("Iba čítanie. Hodnoty bez overených jednotiek sa nehodnotia ako porucha."+configNote)+")");
+   js("window.receiveHealth("+checks.toString()+","+JSONObject.quote("Iba čítanie. Hodnoty bez overených jednotiek sa nehodnotia ako porucha."+configNote+(credentials!=null&&credentials.rejected?" Prihlásenie bolo odmietnuté; ďalšie prihlasovacie pokusy zastavené.":""))+")");
   }catch(Exception e){js("window.receiveHealth([],"+JSONObject.quote("Miniserver sa nepodarilo overiť. Stav hardvéru neznámy.")+")");}
  }
  private static JSONObject makeCheck(String name,String status,String value)throws JSONException{JSONObject x=new JSONObject();x.put("name",name);x.put("status",status);x.put("value",value);return x;}
