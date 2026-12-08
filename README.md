@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.20 Alpha
+# LOXONE DIAGNOSTIC — 0.21 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -71,3 +71,6 @@ Prioritized evidence-based recommendations from local scan, structural audit and
 
 ## 0.20 Alpha
 Four-group navigation for sixteen modules, redesigned dashboard and actual scan coverage indicator, mobile/desktop layout, more offline browser integration checks. All customer values come from runtime or explicit manual entry. No physical verification of new remote/sensor features, no paid billing or full WebSocket telemetry. Commercial release remains pending.
+
+## 0.21 Alpha
+Room-based visualisation inventory, accent-insensitive search, room/type filters, cards/table toggle. Local automatic configuration imports carry verified hashed Miniserver identity. Combined service report blocks known mismatched scan/audit identities and recommendations exclude known mismatched audit; manual imports remain unverified. No physical topology or live device status inferred. Browser integration coverage added.

@@ -75,6 +75,13 @@ probe=r"""
  document.querySelector('[data-tab=overview]').click();
  check(get('radarReading').textContent==='4/5','Actual scan coverage');
  check(document.documentElement.scrollWidth<=window.innerWidth+2,'Overview horizontal overflow at '+innerWidth);
+ document.querySelector('[data-tab=inventory]').click();
+ check(get('inventoryGroups').querySelector('.room-card'),'Room inventory cards');
+ get('inventoryTable').click();
+ check(!get('inventoryTableWrap').hidden,'Inventory table mode');
+ get('search').value='impossible-fixture';get('search').dispatchEvent(new Event('input'));
+ check(get('inventoryCount').textContent.startsWith('0 z'),'Inventory search');
+ get('search').value='';get('inventoryCards').click();
  check(window.__smokeErrors.length===0,'Runtime errors: '+window.__smokeErrors.join('; '));
  }catch(e){output='FAIL: '+e.message;}const p=document.createElement('pre');p.id='browserSmoke';p.textContent=output+'; viewport='+innerWidth;document.body.append(p);})();
 </script>

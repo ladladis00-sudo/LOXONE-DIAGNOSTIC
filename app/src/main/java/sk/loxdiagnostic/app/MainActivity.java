@@ -381,7 +381,7 @@ public class MainActivity extends Activity {
    String configNote=" Konfigurácia zatiaľ nenačítaná.";
    JSONObject config=makeCheck("Konfigurácia LoxAPP3.json","unverified","Export nebol načítaný.");config.put("key","configuration");
    try{JSONObject r=http(l,ip,port,"/data/LoxAPP3.json",4000,MAX_FILE,credentials);int status=r.optInt("http");
-    if(status==200){String body=r.optString("body");JSONObject doc=new JSONObject(body);if(doc.optJSONObject("controls")!=null){js("window.receiveFile('base',"+JSONObject.quote(body)+")");configNote=" Konfigurácia načítaná.";config.put("status","ok");config.put("value","Načítaná vizualizácia: "+doc.optJSONObject("controls").length()+" hlavných objektov. Výsledok nájdete v Audite.");}else{JSONObject ll=doc.optJSONObject("LL");if(ll!=null)config.put("status",DiagnosticPolicy.classify(status,ll.optString("Code",ll.optString("code"))));}}
+    if(status==200){String body=r.optString("body");JSONObject doc=new JSONObject(body);if(doc.optJSONObject("controls")!=null){js("window.receiveFile('base',"+JSONObject.quote(body)+","+JSONObject.quote(localId(id.optString("serial")))+")");configNote=" Konfigurácia načítaná.";config.put("status","ok");config.put("value","Načítaná vizualizácia: "+doc.optJSONObject("controls").length()+" hlavných objektov. Výsledok nájdete v Audite.");}else{JSONObject ll=doc.optJSONObject("LL");if(ll!=null)config.put("status",DiagnosticPolicy.classify(status,ll.optString("Code",ll.optString("code"))));}}
     else{config.put("status",DiagnosticPolicy.classify(status,""));config.put("value","HTTP "+status+" – môžete použiť manuálny import.");}
    }catch(Exception ignored){}
    checks.put(config);

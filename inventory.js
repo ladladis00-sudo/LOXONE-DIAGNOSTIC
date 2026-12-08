@@ -1,0 +1,7 @@
+/* Visualisation inventory, not physical bus topology or live device health. */
+(function(root){'use strict';
+function clean(v){return String(v??'').trim().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
+function group(rows,query='',room='',type=''){const q=clean(query),m=new Map();for(const x of Array.isArray(rows)?rows:[]){if(!x||typeof x!=='object')continue;const r=x.room||'Nepriradené';if(room&&r!==room||type&&x.type!==type)continue;if(q&&!clean([x.name,x.type,r,x.category].join(' ')).includes(q))continue;if(!m.has(r))m.set(r,[]);m.get(r).push(x);}return [...m].sort((a,b)=>a[0].localeCompare(b[0],'sk')).map(([name,items])=>({name,items:items.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'sk')),main:items.filter(x=>!x.subcontrol).length,sub:items.filter(x=>x.subcontrol).length}));}
+function distinct(rows,key){return [...new Set((rows||[]).map(x=>x[key]).filter(x=>typeof x==='string'&&x))].sort((a,b)=>a.localeCompare(b,'sk'));}
+function mismatch(a,b){return !!(typeof a==='string'&&typeof b==='string'&&a&&b&&a!==b);}
+const api={group,distinct,mismatch};if(typeof module!=='undefined')module.exports=api;else root.LoxInventory=api;})(typeof globalThis!=='undefined'?globalThis:this);
