@@ -19,6 +19,7 @@ public class MainActivity extends Activity {
  private WebView web;
  private String pendingReport;
  private volatile RemoteTarget remoteTarget;
+ private volatile boolean legacyExperiment=false;
  private static final class RemoteTarget {final URI origin;final Network vpn;final String serial;final java.security.PublicKey legacyKey;RemoteTarget(URI u,Network n,String s){this(u,n,s,null);}RemoteTarget(URI u,Network n,String s,java.security.PublicKey k){origin=u;vpn=n;serial=s;legacyKey=k;}}
  private final java.util.concurrent.atomic.AtomicBoolean monitoring=new java.util.concurrent.atomic.AtomicBoolean(false);
  private volatile boolean foreground=false;
@@ -70,6 +71,9 @@ public class MainActivity extends Activity {
   }
   @JavascriptInterface public void resolveRemote(String mode,String address,int port){worker.execute(()->resolveRemoteTarget(mode,address,port));}
   @JavascriptInterface public void loginRemote(){runOnUiThread(()->promptRemote());}
+  @JavascriptInterface public void clearRemoteTarget(){remoteTarget=null;}
+  @JavascriptInterface public void allowLegacyExperiment(boolean enabled){legacyExperiment=enabled;remoteTarget=null;}
+  @JavascriptInterface public void forgetLegacyPairings(){worker.execute(()->{legacyExperiment=false;remoteTarget=null;boolean ok=getSharedPreferences("legacy_pairing",MODE_PRIVATE).edit().clear().commit();pairFeedback(ok,ok?"Všetky lokálne párovania odstránené.":"Párovania sa nepodarilo odstrániť.");});}
   @JavascriptInterface public void pairLegacy(String ip,int port){worker.execute(()->pairLegacyLocal(ip,port));}
   @JavascriptInterface public String readProfiles(){return getSharedPreferences("diagnostic_profiles",MODE_PRIVATE).getString("profiles","[]");}
   @JavascriptInterface public boolean writeProfiles(String raw){if(raw==null||raw.length()>18000)return false;try{JSONArray a=new JSONArray(raw);if(a.length()>20)return false;JSONArray clean=new JSONArray();for(int i=0;i<a.length();i++){JSONObject p=a.getJSONObject(i);String name=p.optString("name"),mode=p.optString("mode"),address=p.optString("address");int port=p.optInt("port",80);if(name.isEmpty()||name.length()>80||address.length()>512||port<1||port>65535)return false;
@@ -117,7 +121,7 @@ public class MainActivity extends Activity {
   }catch(Exception e){pairFeedback(false,"Kľúč sa nepodarilo bezpečne získať. Vyberte vlastný lokálny Miniserver a skúste znova. Podporovaný je RSA kľúč najmenej 2048 bitov.");}
  }
  private JSONObject legacyEncrypted(RemoteTarget target,String cmd)throws Exception{
-  if(target==null||target.legacyKey==null||RemotePolicy.publicLegacyOrigin(target.origin.getHost()+":"+target.origin.getPort())==null)throw new IOException("Legacy target unavailable");
+  if(!legacyExperiment||target==null||target.legacyKey==null||RemotePolicy.publicLegacyOrigin(target.origin.getHost()+":"+target.origin.getPort())==null)throw new IOException("Legacy target unavailable");
   LegacyCrypto.Envelope envelope=LegacyCrypto.encrypt(target.legacyKey,cmd);
   try{HttpURLConnection con=(HttpURLConnection)new URL(target.origin.toString()+envelope.path).openConnection(java.net.Proxy.NO_PROXY);
    try{con.setInstanceFollowRedirects(false);con.setConnectTimeout(5000);con.setReadTimeout(5000);con.setRequestMethod("GET");con.setRequestProperty("Connection","close");
@@ -191,8 +195,8 @@ public class MainActivity extends Activity {
    String portState=j.optString("PortOpen");String hint=("true".equalsIgnoreCase(portState)||"1".equals(portState))?"Cloud DNS hlási otvorený HTTP port. ":"false".equalsIgnoreCase(portState)||"0".equals(portState)?"Cloud DNS hlási zatvorený HTTP port. ":"";
    String pinned=getSharedPreferences("legacy_pairing",MODE_PRIVATE).getString(serial,null);
    URI publicOrigin=RemotePolicy.publicLegacyOrigin(j.optString("IP"));
-   if(pinned!=null&&publicOrigin!=null&&!("false".equalsIgnoreCase(portState)||"0".equals(portState)))return new RemoteTarget(publicOrigin,null,serial,LegacyCrypto.publicKey(pinned));
-   throw new IOException(hint+"Bez HTTPS. Pre Gen. 1 najskôr spárujte kľúč v domácej sieti, alebo použite VPN.");
+   if(legacyExperiment&&pinned!=null&&publicOrigin!=null&&!("false".equalsIgnoreCase(portState)||"0".equals(portState)))return new RemoteTarget(publicOrigin,null,serial,LegacyCrypto.publicKey(pinned));
+   throw new IOException(hint+"Bez HTTPS. Odporúčaná je VPN. Experimentálny Gen. 1 vyžaduje lokálne párovanie a výslovné povolenie v tejto relácii.");
   }
   return new RemoteTarget(u,null,serial);
  }
@@ -215,7 +219,7 @@ public class MainActivity extends Activity {
   catch(Exception e){String msg=e instanceof IOException?e.getMessage():null;remoteResult("blocked",msg!=null&&msg.length()<240&&!msg.contains("http://")&&!msg.contains("https://")?msg:"Externé pripojenie sa nepodarilo overiť.",false,new JSONArray());}
  }
  private void promptRemote(){
-  RemoteTarget target=remoteTarget;if(target==null){remoteResult("blocked","Najskôr overte externé pripojenie.",false,new JSONArray());return;}
+  RemoteTarget target=remoteTarget;if(target==null||(target.legacyKey!=null&&!legacyExperiment)){remoteResult("blocked","Najskôr overte externé pripojenie.",false,new JSONArray());return;}
   android.widget.LinearLayout panel=new android.widget.LinearLayout(this);panel.setOrientation(1);panel.setPadding(40,8,40,8);
   android.widget.EditText user=new android.widget.EditText(this);user.setHint("Používateľ");user.setSingleLine(true);panel.addView(user);
   android.widget.EditText pass=new android.widget.EditText(this);pass.setHint("Heslo");pass.setInputType(129);pass.setSingleLine(true);panel.addView(pass);

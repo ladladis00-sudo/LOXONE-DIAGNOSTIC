@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.28 Alpha
+# LOXONE DIAGNOSTIC — 0.29 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -95,3 +95,6 @@ Slovak, Czech, English and German navigation labels and workspace selector. Only
 
 ## 0.28 Alpha
 Optional job reference, installation, technician and notes; explicit remote scan and sensor sections in service report. Source/time preserved, user selects sections, no credentials fields. Diagnostic text may contain private names, review before export.
+
+## 0.29 Alpha
+Legacy Gen.1 cipher requires explicit session-only opt-in in addition to pairing. Native gate rejects legacy encrypted calls unless opted in. Editing destination clears verified native target. Local paired public keys can be deleted. No TLS bypass or public Basic fallback. This is targeted hardening, not a complete security audit.
