@@ -11,5 +11,13 @@ public final class DiagnosticPolicy {
  public static String plcStatus(String raw){switch(raw==null?"":raw.trim()){case "5":return "ok";case "7":return "fault";case "1":case "2":case "3":case "4":case "6":case "8":return "review";default:return "unverified";}}
  public static String plcDescription(String raw){switch(raw==null?"":raw.trim()){case "0":return "Bez stavu";case "1":return "PLC sa spúšťa";case "2":return "Program načítaný";case "3":return "PLC spustené";case "4":return "Loxone Link spustený";case "5":return "PLC beží";case "6":return "Prebieha zmena programu";case "7":return "PLC hlási chybu. Skontrolujte stav systému v Loxone Config.";case "8":return "Prebieha aktualizácia. Neprerušujte napájanie.";default:return "Neznámy stav PLC";}}
  public static String deviceStatus(String raw){String v=raw==null?"":raw.trim().toLowerCase(Locale.ROOT);if(v.equals("1")||v.equals("true"))return "ok";if(v.equals("0")||v.equals("false"))return "fault";return "unverified";}
+ public static boolean basicChallenge(String value){return value!=null&&value.trim().matches("(?is)^Basic(?:\\s.*)?$");}
+ public static String authMessage(boolean attempted,boolean accepted,boolean rejected,boolean unsupported){
+  if(rejected)return accepted?"Niektoré chránené údaje boli načítané, ďalší prístup bol odmietnutý. Overte oprávnenia. Ďalšie pokusy zastavené.":"Prihlásenie bolo odmietnuté. Skontrolujte údaje a oprávnenia; ďalšie pokusy zastavené.";
+  if(accepted)return "Miniserver prijal lokálne HTTP prihlásenie aspoň pre jednu požiadavku. Prístup k ďalším údajom závisí od oprávnení.";
+  if(unsupported)return "Miniserver neponúkol podporovanú HTTP Basic výzvu. Heslo sa pre túto požiadavku neposlalo; potrebná môže byť iná autentifikácia.";
+  if(attempted)return "Prihlásenie sa nepodarilo potvrdiť.";
+  return "Prihlásenie nebolo potrebné alebo zatiaľ nebolo overené.";
+ }
  public static String classify(int http,String code){if(http==401||http==403||"401".equals(code)||"403".equals(code))return "auth";if(http==404||"404".equals(code))return "unsupported";if(http>=500&&http<600||code.matches("5[0-9]{2}"))return "service-error";if(http!=200||!"200".equals(code))return "unverified";return "ok";}
 }

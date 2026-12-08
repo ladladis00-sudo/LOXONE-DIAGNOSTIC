@@ -30,6 +30,12 @@ public class LanDiscoveryTest {
   check(DiagnosticPolicy.deviceStatus("False").equals("fault"));
   check(DiagnosticPolicy.deviceStatus("1").equals("ok"));
   check(DiagnosticPolicy.deviceStatus("").equals("unverified"));
+  check(DiagnosticPolicy.basicChallenge("Basic realm=\"Miniserver\""));
+  check(DiagnosticPolicy.basicChallenge("basic"));
+  check(!DiagnosticPolicy.basicChallenge("Digest realm=\"Basic\""));
+  check(!DiagnosticPolicy.basicChallenge(""));
+  check(DiagnosticPolicy.authMessage(false,false,false,true).contains("neposlalo"));
+  check(DiagnosticPolicy.authMessage(true,false,true,false).contains("odmietnuté"));
   System.out.println(count+" Java checks passed");
  }
 }

@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.5 Alpha
+# LOXONE DIAGNOSTIC — 0.6 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -25,3 +25,6 @@ Local Black Box: last 40 manual scans, per-device hash, compare comparable check
 
 ## 0.5 Alpha
 Communication Doctor: explicit read-only system log retrieval via documented /dev/fsget/log/def.log, or text file/paste import. 512 KiB / 20,000-line bound; no direct Modbus session, no raw log export, no continuous logging or configuration writes. Protocol-linked timeout, CRC, exception and offline indicators are historical text hints; not confirmed live faults. Output grouped with source line numbers and advice. Native login remains opt-in unencrypted HTTP Basic on trusted LAN; no credential storage. Reference: https://www.loxone.com/enen/kb/systemstatus/ and https://www.loxone.com/enen/kb/web-services/ .
+
+## 0.6 Alpha
+First real-device feedback: compact responsive layout, native Android window insets (system bars, display cutout, keyboard), scroll to scan results, grouped protected checks and clear login CTA, explicit configuration retrieval status, and authentication outcome reporting. No password sent without explicit consent and a Basic challenge; no credential storage. HTTP Basic remains unencrypted; token authentication and physical validation of protected endpoints pending. No configuration writes.

@@ -18,7 +18,7 @@ public class MainActivity extends Activity {
  private final ExecutorService worker=Executors.newSingleThreadExecutor();
  private WebView web;
  private String pendingReport;
- private static final class Credentials {final String user,pass;boolean rejected;Credentials(String u,String p){user=u;pass=p;}}
+ private static final class Credentials {final String user,pass;boolean rejected,attempted,accepted,unsupportedChallenge;Credentials(String u,String p){user=u;pass=p;}}
  @Override public void onCreate(Bundle state){
   super.onCreate(state);web=new WebView(this);web.setBackgroundColor(0xff0d141c);
   web.setFocusable(true);web.setFocusableInTouchMode(true);
@@ -30,7 +30,20 @@ public class MainActivity extends Activity {
    @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){if(PAGE.equals(r.getUrl().toString()))return null;return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));}
   });
   web.setWebChromeClient(new WebChromeClient());
-  web.addJavascriptInterface(new Bridge(),"NativeDiagnostic");setContentView(web);web.loadUrl(PAGE);
+  web.addJavascriptInterface(new Bridge(),"NativeDiagnostic");
+  android.widget.FrameLayout root=new android.widget.FrameLayout(this);root.setBackgroundColor(0xff0d141c);
+  root.addView(web,new android.widget.FrameLayout.LayoutParams(-1,-1));
+  getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+  if(android.os.Build.VERSION.SDK_INT>=30){
+   getWindow().setDecorFitsSystemWindows(false);
+   android.view.WindowInsetsController bars=getWindow().getInsetsController();
+   if(bars!=null)bars.setSystemBarsAppearance(0,android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+   root.setOnApplyWindowInsetsListener((v,insets)->{
+    android.graphics.Insets a=insets.getInsets(android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.displayCutout()|android.view.WindowInsets.Type.ime());
+    v.setPadding(a.left,a.top,a.right,a.bottom);return android.view.WindowInsets.CONSUMED;
+   });
+  }else{getWindow().setStatusBarColor(0xff0d141c);getWindow().setNavigationBarColor(0xff0d141c);}
+  setContentView(root);root.requestApplyInsets();web.loadUrl(PAGE);
  }
  private void js(String code){runOnUiThread(()->{if(!isFinishing()&&web!=null)web.evaluateJavascript(code,null);});}
  private void error(String msg){js("window.receiveError("+JSONObject.quote(msg)+")");}
@@ -59,10 +72,12 @@ public class MainActivity extends Activity {
    android.widget.LinearLayout panel=new android.widget.LinearLayout(MainActivity.this);panel.setOrientation(1);panel.setPadding(40,8,40,8);
    android.widget.EditText user=new android.widget.EditText(MainActivity.this);user.setHint("Používateľ");user.setSingleLine(true);user.setInputType(1|128);panel.addView(user);
    android.widget.EditText pass=new android.widget.EditText(MainActivity.this);pass.setHint("Heslo");pass.setSingleLine(true);pass.setInputType(129);panel.addView(pass);
-   new android.app.AlertDialog.Builder(MainActivity.this).setTitle("Lokálne HTTP prihlásenie").setMessage("Len pre vlastnú dôveryhodnú sieť. HTTP Basic neposkytuje šifrovanie hesla pri prenose. Použite účet s minimálnymi právami. Heslo sa neukladá ani neposiela na cloud. Cieľ: "+ip+":"+port).setView(panel).setNegativeButton("Zrušiť",(a,b)->js(log?"window.logCancelled()":"window.authCancelled()")).setOnCancelListener(a->js(log?"window.logCancelled()":"window.authCancelled()")).setPositiveButton("Rozumiem, prihlásiť",(a,b)->{
+   android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(MainActivity.this).setTitle("Rozšírená diagnostika").setMessage("Len pre vlastnú dôveryhodnú sieť. HTTP Basic neposkytuje šifrovanie hesla pri prenose. Použite účet s minimálnymi právami. Heslo sa neukladá ani neposiela na cloud. Cieľ: "+ip+":"+port).setView(panel).setNegativeButton("Zrušiť",(a,b)->js(log?"window.logCancelled()":"window.authCancelled()")).setOnCancelListener(a->js(log?"window.logCancelled()":"window.authCancelled()")).setPositiveButton("Rozumiem, prihlásiť",(a,b)->{
     String u=user.getText().toString(),p=pass.getText().toString();pass.setText("");user.setText("");if(u.isEmpty()||u.contains(":")||p.isEmpty()||u.length()>256||p.length()>256){js(log?"window.logCancelled()":"window.authCancelled()");return;}
     worker.execute(()->{Credentials c=new Credentials(u,p);if(log)readSystemLog(ip,port,c);else inspectLocal(ip,port,c);});
-   }).show();
+   }).create();
+   dialog.setOnShowListener(x->{if(dialog.getWindow()!=null){dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);}});
+   dialog.show();
   });}
   @JavascriptInterface public void probe(String ip){worker.execute(()->{try{Lan l=lan();if(l==null)throw new IOException();JSONObject id=identity(l,ip,80,4000);if(id==null)throw new IOException();result(true,"API odpovedá (200).\nVerzia: "+id.optString("version")+"\nOdozva: "+id.optLong("latency")+" ms\nOverená dostupnosť, nie stav hardvéru.");}catch(Exception e){result(false,"Miniserver sa nepodarilo overiť. Skontrolujte lokálnu IP a port 80.");}});}
  }
@@ -78,10 +93,12 @@ public class MainActivity extends Activity {
  private JSONObject http(Lan l,String ip,int port,String path,int timeout,int max)throws Exception{return http(l,ip,port,path,timeout,max,null);}
  private JSONObject http(Lan l,String ip,int port,String path,int timeout,int max,Credentials credentials)throws Exception{
   JSONObject first=request(l,ip,port,path,timeout,max,null);
-  if(credentials!=null&&!credentials.rejected&&first.optInt("http")==401&&first.optString("challenge").toLowerCase(Locale.ROOT).startsWith("basic")){
+  if(credentials!=null&&!credentials.rejected&&first.optInt("http")==401){
+   if(!DiagnosticPolicy.basicChallenge(first.optString("challenge"))){credentials.unsupportedChallenge=true;return first;}
+   credentials.attempted=true;
    JSONObject authenticated=request(l,ip,port,path,timeout,max,credentials);
    if(authenticated.optInt("http")==401||authenticated.optInt("http")==403)credentials.rejected=true;
-   else if(authenticated.optInt("http")==200){try{JSONObject ll=new JSONObject(authenticated.optString("body")).optJSONObject("LL");if(ll!=null){String code=ll.optString("Code",ll.optString("code"));if("401".equals(code)||"403".equals(code))credentials.rejected=true;}}catch(JSONException ignored){}}
+   else if(authenticated.optInt("http")==200){try{JSONObject ll=new JSONObject(authenticated.optString("body")).optJSONObject("LL");if(ll!=null){String code=ll.optString("Code",ll.optString("code"));if("401".equals(code)||"403".equals(code))credentials.rejected=true;else if("200".equals(code))credentials.accepted=true;}else credentials.accepted=true;}catch(JSONException ignored){if(path.equals("/status")||path.equals("/dev/fsget/log/def.log"))credentials.accepted=true;}}
    return authenticated;
   }
   return first;
@@ -131,6 +148,10 @@ public class MainActivity extends Activity {
     try{JSONObject r=http(l,ip,port,path,2000,65536,credentials);int status=r.optInt("http");JSONObject ll=null;if(status==200){try{ll=new JSONObject(r.optString("body")).optJSONObject("LL");}catch(Exception ignored){}}
     String code=ll==null?"":ll.optString("Code",ll.optString("code"));String state=DiagnosticPolicy.classify(status,code);if("ok".equals(state)&&!path.substring(1).replaceFirst("^jdev/","dev/").equals(ll.optString("control").replaceFirst("^/","").replaceFirst("^jdev/","dev/")))state="unverified";
     String value=ll==null?"":ll.optString("value","");
+    if(path.equals("/jdev/sys/cpu"))check.put("name","Zaťaženie procesora (CPU)");
+    if(path.equals("/jdev/sys/heap"))check.put("name","Využitie pamäte (heap)");
+    if(path.equals("/jdev/sys/numtasks"))check.put("name","Počet systémových úloh");
+    if(path.equals("/jdev/sys/ints"))check.put("name","Systémové prerušenia");
     if(path.equals("/jdev/sps/status"))check.put("name","Frekvencia PLC");
     if(path.equals("/jdev/sys/date"))check.put("name","Dátum Miniservera");
     if(path.equals("/jdev/sys/time"))check.put("name","Čas Miniservera");
@@ -143,9 +164,14 @@ public class MainActivity extends Activity {
     if(status==200){JSONArray devices=parseDevices(r.optString("body"));if(devices.length()==0)checks.put(makeCheck("Extensions","unverified","Žiadny rozpoznaný Extension v odpovedi; nemusí znamenať, že neexistuje."));else for(int i=0;i<devices.length();i++)checks.put(devices.getJSONObject(i));}
     else checks.put(makeCheck("Extensions",DiagnosticPolicy.classify(status,""),"HTTP "+status));
    }catch(Exception e){checks.put(makeCheck("Extensions","unverified","Nepodarilo sa overiť XML stav zariadení."));}
-   String configNote=" Konfigurácia vyžaduje manuálny import alebo autentifikáciu.";
-   try{JSONObject r=http(l,ip,port,"/data/LoxAPP3.json",4000,MAX_FILE,credentials);if(r.optInt("http")==200){String body=r.optString("body");JSONObject doc=new JSONObject(body);if(doc.optJSONObject("controls")!=null){js("window.receiveFile('base',"+JSONObject.quote(body)+")");configNote=" Konfigurácia načítaná.";}}}catch(Exception ignored){}
-   js("window.receiveHealth("+checks.toString()+","+JSONObject.quote("Iba čítanie. Hodnoty bez overených jednotiek sa nehodnotia ako porucha."+configNote+(credentials!=null&&credentials.rejected?" Prihlásenie bolo odmietnuté; ďalšie prihlasovacie pokusy zastavené.":""))+","+JSONObject.quote(localId(id.optString("serial")))+","+id.optLong("latency")+")");
+   String configNote=" Konfigurácia zatiaľ nenačítaná.";
+   JSONObject config=makeCheck("Konfigurácia LoxAPP3.json","unverified","Export nebol načítaný.");config.put("key","configuration");
+   try{JSONObject r=http(l,ip,port,"/data/LoxAPP3.json",4000,MAX_FILE,credentials);int status=r.optInt("http");
+    if(status==200){String body=r.optString("body");JSONObject doc=new JSONObject(body);if(doc.optJSONObject("controls")!=null){js("window.receiveFile('base',"+JSONObject.quote(body)+")");configNote=" Konfigurácia načítaná.";config.put("status","ok");config.put("value","Načítaná vizualizácia: "+doc.optJSONObject("controls").length()+" hlavných objektov. Výsledok nájdete v Audite.");}else{JSONObject ll=doc.optJSONObject("LL");if(ll!=null)config.put("status",DiagnosticPolicy.classify(status,ll.optString("Code",ll.optString("code"))));}}
+    else{config.put("status",DiagnosticPolicy.classify(status,""));config.put("value","HTTP "+status+" – môžete použiť manuálny import.");}
+   }catch(Exception ignored){}
+   checks.put(config);
+   js("window.receiveHealth("+checks.toString()+","+JSONObject.quote("Iba čítanie. Hodnoty bez overených jednotiek sa nehodnotia ako porucha."+configNote+(credentials!=null?" "+DiagnosticPolicy.authMessage(credentials.attempted,credentials.accepted,credentials.rejected,credentials.unsupportedChallenge):""))+","+JSONObject.quote(localId(id.optString("serial")))+","+id.optLong("latency")+")");
   }catch(Exception e){js("window.receiveHealth([],"+JSONObject.quote("Miniserver sa nepodarilo overiť. Stav hardvéru neznámy.")+")");}
  }
  private static String localId(String serial)throws Exception{
