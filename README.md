@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.30 Alpha
+# LOXONE DIAGNOSTIC — 0.31 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -101,3 +101,6 @@ Legacy Gen.1 cipher requires explicit session-only opt-in in addition to pairing
 
 ## 0.30 Alpha
 Beta preparation milestone, not beta release. Readiness panel, minimal technical feedback export (no addresses/serials/configuration), expanded browser test and BETA-CHECKLIST.md. APK remains debug signed. Full live telemetry, verified remote Gen.1, translations and commercial release are outstanding.
+
+## 0.31 Alpha
+Session policy foundation: explicit state transition policy, TLS/version and token expiration validation; verified remote firmware retained in memory. Existing Gen.1 route remains experimental. Full transport refactor deferred.

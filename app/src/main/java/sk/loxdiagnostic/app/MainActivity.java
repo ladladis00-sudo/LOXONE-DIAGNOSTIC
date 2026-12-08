@@ -19,6 +19,7 @@ public class MainActivity extends Activity {
  private WebView web;
  private String pendingReport;
  private volatile RemoteTarget remoteTarget;
+ private volatile String remoteVersion="";
  private volatile boolean legacyExperiment=false;
  private static final class RemoteTarget {final URI origin;final Network vpn;final String serial;final java.security.PublicKey legacyKey;RemoteTarget(URI u,Network n,String s){this(u,n,s,null);}RemoteTarget(URI u,Network n,String s,java.security.PublicKey k){origin=u;vpn=n;serial=s;legacyKey=k;}}
  private final java.util.concurrent.atomic.AtomicBoolean monitoring=new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -71,7 +72,7 @@ public class MainActivity extends Activity {
   }
   @JavascriptInterface public void resolveRemote(String mode,String address,int port){worker.execute(()->resolveRemoteTarget(mode,address,port));}
   @JavascriptInterface public void loginRemote(){runOnUiThread(()->promptRemote());}
-  @JavascriptInterface public void clearRemoteTarget(){remoteTarget=null;}
+  @JavascriptInterface public void clearRemoteTarget(){remoteTarget=null;remoteVersion="";}
   @JavascriptInterface public void allowLegacyExperiment(boolean enabled){legacyExperiment=enabled;remoteTarget=null;}
   @JavascriptInterface public void forgetLegacyPairings(){worker.execute(()->{legacyExperiment=false;remoteTarget=null;boolean ok=getSharedPreferences("legacy_pairing",MODE_PRIVATE).edit().clear().commit();pairFeedback(ok,ok?"Všetky lokálne párovania odstránené.":"Párovania sa nepodarilo odstrániť.");});}
   @JavascriptInterface public void pairLegacy(String ip,int port){worker.execute(()->pairLegacyLocal(ip,port));}
@@ -213,7 +214,7 @@ public class MainActivity extends Activity {
    else if("vpn".equals(mode))target=vpnTarget(address==null?"":address.trim(),port);
    else if("https".equals(mode)){URI u=RemotePolicy.httpsOrigin(address);if(u==null)throw new IOException("Zadajte https://hostname:port bez ďalšej cesty.");target=new RemoteTarget(u,null,null);}
    else throw new IOException("Neznámy režim.");
-   JSONObject id=remoteIdentity(target);remoteTarget=new RemoteTarget(target.origin,target.vpn,id.optString("serial"),target.legacyKey);
+   JSONObject id=remoteIdentity(target);remoteTarget=new RemoteTarget(target.origin,target.vpn,id.optString("serial"),target.legacyKey);remoteVersion=id.optString("version");
    remoteResult("verified","API overené · firmvér "+id.optString("version")+" · "+id.optLong("latency")+" ms · "+(target.legacyKey!=null?"Gen. 1 · šifrovaný príkaz so spárovaným kľúčom":target.vpn==null?"HTTPS s overením certifikátu":"aktívna VPN (HTTP v tuneli)")+".",true,new JSONArray());
   }catch(javax.net.ssl.SSLException e){remoteResult("blocked","TLS certifikát alebo spojenie sa nepodarilo overiť. Bezpečnostnú kontrolu neobchádzame.",false,new JSONArray());}
   catch(Exception e){String msg=e instanceof IOException?e.getMessage():null;remoteResult("blocked",msg!=null&&msg.length()<240&&!msg.contains("http://")&&!msg.contains("https://")?msg:"Externé pripojenie sa nepodarilo overiť.",false,new JSONArray());}
