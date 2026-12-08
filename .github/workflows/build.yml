@@ -28,12 +28,12 @@ jobs:
         run: python3 tests/capture_ui.py
       - uses: actions/upload-artifact@v4
         with:
-          name: LOXONE-DIAGNOSTIC-0.50.1-ui-preview
+          name: LOXONE-DIAGNOSTIC-0.100-ui-preview
           path: ui-preview/*.png
           if-no-files-found: error
       - run: gradle :app:assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: LOXONE-DIAGNOSTIC-0.50.1-studio-alpha-debug
+          name: LOXONE-DIAGNOSTIC-0.100-alpha-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error

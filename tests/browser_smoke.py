@@ -41,7 +41,7 @@ probe=r"""
  check(get('studioCpuValue').textContent==='48'&&get('studioLatencyValue').textContent==='27','Studio instruments receive actual measurements');
  check(get('healthResults').textContent.includes('Kontrola nie je úplná'),'Unknown status caveat');
  document.querySelector('[data-tab=report]').click();get('reportEnergy').checked=true;get('reportGenerate').click();
- check(!get('reportDocument').hidden && !get('reportJson').disabled,'Service report generation');
+ check(!get('reportDocument').hidden && !get('reportJson').disabled&&!get('reportSummary').disabled,'Service report generation');
  check(get('reportDocument').textContent.includes('Ručné odpočty'),'Report source');
  check(get('reportDocument').textContent.includes('DEMO'),'Synthetic audit source labeled');
  get('reportEnergy').dispatchEvent(new Event('change'));
@@ -64,7 +64,7 @@ probe=r"""
  check(get('remoteResults').textContent.includes('Synthetic CPU'),'Remote result rendering');
  check(!get('remoteExport').disabled,'Remote export enabled');
  document.querySelector('[data-tab=triage]').click();
- check(get('triageList').textContent.includes('Neúplná diagnostika'),'Evidence-based recommendations');
+ check(get('triageList').textContent.includes('Neúplná diagnostika'),'Evidence-based recommendations');check(get('ultraCoverage').textContent.includes('4 / 5'),'Coverage distinguishes unknowns');
  check(!get('triage').hidden,'Recommendation navigation');
  document.querySelector('[data-tab=sensors]').click();
  window.receiveSensor({name:'Synthetic sensor',type:'InfoOnlyAnalog',status:'ok',value:'21.5',timestamp:Date.now()},'Synthetic reading');
