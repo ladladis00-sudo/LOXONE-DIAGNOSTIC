@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.6 Alpha
+# LOXONE DIAGNOSTIC — 0.7 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -28,3 +28,6 @@ Communication Doctor: explicit read-only system log retrieval via documented /de
 
 ## 0.6 Alpha
 First real-device feedback: compact responsive layout, native Android window insets (system bars, display cutout, keyboard), scroll to scan results, grouped protected checks and clear login CTA, explicit configuration retrieval status, and authentication outcome reporting. No password sent without explicit consent and a Basic challenge; no credential storage. HTTP Basic remains unencrypted; token authentication and physical validation of protected endpoints pending. No configuration writes.
+
+## 0.7 Alpha
+Premium responsive UI with local vector icons, gradient panels, overview of latest scan, strict CPU and heap ratio parsing, PLC rate and response time, audit counts, and navigation to audit/history. Heap ratio is not interpreted as used/free or a health score until firmware semantics are verified. Prefer documented /data/status with /status fallback on 404. No additional write commands. Physical UI and status XML compatibility need validation. HTTP Basic remains unencrypted. No paid licensing enabled.

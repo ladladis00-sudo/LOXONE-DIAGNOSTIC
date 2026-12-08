@@ -1,5 +1,5 @@
 from pathlib import Path
 root=Path(__file__).resolve().parent
-html=(root/'template.html').read_text(encoding='utf-8').replace('/*AUDIT_CORE*/',(root/'audit.js').read_text(encoding='utf-8')).replace('/*HISTORY_CORE*/',(root/'history.js').read_text(encoding='utf-8')).replace('/*COMMUNICATION_CORE*/',(root/'communication.js').read_text(encoding='utf-8'))
+html=(root/'template.html').read_text(encoding='utf-8').replace('/*AUDIT_CORE*/',(root/'audit.js').read_text(encoding='utf-8')).replace('/*HISTORY_CORE*/',(root/'history.js').read_text(encoding='utf-8')).replace('/*COMMUNICATION_CORE*/',(root/'communication.js').read_text(encoding='utf-8')).replace('/*DASHBOARD_CORE*/',(root/'dashboard.js').read_text(encoding='utf-8'))
 (root/'app/src/main/assets/index.html').write_text(html,encoding='utf-8')
-(root/'LOXONE-DIAGNOSTIC-0.6.html').write_text(html,encoding='utf-8')
+(root/'LOXONE-DIAGNOSTIC-0.7.html').write_text(html,encoding='utf-8')

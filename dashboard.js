@@ -1,0 +1,9 @@
+/* Strict presentation of measured data; never infer hardware health from availability. */
+(function(root){
+'use strict';
+function percent(value){const m=String(value??'').trim().match(/^(\d{1,3}(?:[.,]\d+)?)\s*%$/);if(!m)return null;const n=Number(m[1].replace(',','.'));return n>=0&&n<=100?n:null;}
+function heap(value){const m=String(value??'').trim().match(/^(\d+)\s*\/\s*(\d+)\s*kB$/i);if(!m)return null;const a=Number(m[1]),b=Number(m[2]);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&b>0&&a<=b?{first:a,total:b,ratio:100*a/b}:null;}
+function snapshot(items){const a=Array.isArray(items)?items:[],get=k=>a.find(c=>c.key===k&&c.status==='ok')?.value??null;const freq=String(get('/jdev/sps/status')??'').match(/^Running\s+(\d+)\s*\/\s*sec$/i);const tasks=String(get('/jdev/sys/numtasks')??'');return {total:a.length,read:a.filter(x=>x.status==='ok').length,fault:a.filter(x=>x.status==='fault').length,review:a.filter(x=>x.status==='review').length,unknown:a.filter(x=>!['ok','fault','review'].includes(x.status)).length,cpu:percent(get('/jdev/sys/cpu')),heap:heap(get('/jdev/sys/heap')),tasks:/^\d{1,8}$/.test(tasks)?Number(tasks):null,hz:freq&&Number.isSafeInteger(Number(freq[1]))?Number(freq[1]):null,plc:get('/jdev/sps/state'),configuration:get('configuration')};}
+function auditSummary(result){if(!result)return null;return {warning:result.findings.filter(x=>x.severity==='warning').length,review:result.findings.filter(x=>x.severity==='review').length,info:result.findings.filter(x=>x.severity==='info').length,controls:result.summary.controls,rooms:result.summary.rooms,categories:result.summary.categories};}
+const api={percent,heap,snapshot,auditSummary};if(typeof module!=='undefined')module.exports=api;else root.LoxDashboard=api;
+})(typeof globalThis!=='undefined'?globalThis:this);

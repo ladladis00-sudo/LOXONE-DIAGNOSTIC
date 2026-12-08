@@ -36,6 +36,8 @@ public class MainActivity extends Activity {
   getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
   if(android.os.Build.VERSION.SDK_INT>=30){
    getWindow().setDecorFitsSystemWindows(false);
+   getWindow().setNavigationBarColor(0xff08131c);getWindow().setStatusBarColor(0xff08131c);
+   getWindow().setNavigationBarContrastEnforced(false);
    android.view.WindowInsetsController bars=getWindow().getInsetsController();
    if(bars!=null)bars.setSystemBarsAppearance(0,android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
    root.setOnApplyWindowInsetsListener((v,insets)->{
@@ -105,7 +107,7 @@ public class MainActivity extends Activity {
  }
  private JSONObject request(Lan l,String ip,int port,String path,int timeout,int max,Credentials credentials)throws Exception{
   if(l==null||!LanDiscovery.sameSubnet(l.ip,ip,l.prefix)||port<1||port>65535)throw new IOException("Outside selected LAN");
-  if(!path.equals("/jdev/cfg/api")&&!path.equals("/data/LoxAPP3.json")&&!path.equals("/status")&&!path.equals("/dev/fsget/log/def.log")&&!DiagnosticPolicy.PATHS.contains(path))throw new IOException("Path not allowed");
+  if(!path.equals("/jdev/cfg/api")&&!path.equals("/data/LoxAPP3.json")&&!path.equals("/status")&&!path.equals("/data/status")&&!path.equals("/dev/fsget/log/def.log")&&!DiagnosticPolicy.PATHS.contains(path))throw new IOException("Path not allowed");
   HttpURLConnection c=(HttpURLConnection)l.network.openConnection(new URL("http://"+ip+":"+port+path),java.net.Proxy.NO_PROXY);
   try{c.setInstanceFollowRedirects(false);c.setConnectTimeout(timeout);c.setReadTimeout(timeout);c.setRequestMethod("GET");c.setRequestProperty("Accept",path.equals("/dev/fsget/log/def.log")?"text/plain, application/octet-stream":"application/json");c.setRequestProperty("Connection","close");if(credentials!=null)c.setRequestProperty("Authorization","Basic "+android.util.Base64.encodeToString((credentials.user+":"+credentials.pass).getBytes(StandardCharsets.UTF_8),android.util.Base64.NO_WRAP));int status=c.getResponseCode();JSONObject r=new JSONObject();r.put("http",status);String challenge=c.getHeaderField("WWW-Authenticate");if(challenge!=null)r.put("challenge",challenge);if(status==200)r.put("body",read(c.getInputStream(),max));return r;}finally{c.disconnect();}
  }
@@ -160,7 +162,7 @@ public class MainActivity extends Activity {
     check.put("status",state);
     }catch(Exception e){check.put("status","unverified");check.put("value","Odpoveď nedostupná alebo nerozpoznaná.");}checks.put(check);
    }
-   try{JSONObject r=http(l,ip,port,"/status",4000,1024*1024,credentials);int status=r.optInt("http");
+   try{JSONObject r=http(l,ip,port,"/data/status",4000,1024*1024,credentials);if(r.optInt("http")==404)r=http(l,ip,port,"/status",4000,1024*1024,credentials);int status=r.optInt("http");
     if(status==200){JSONArray devices=parseDevices(r.optString("body"));if(devices.length()==0)checks.put(makeCheck("Extensions","unverified","Žiadny rozpoznaný Extension v odpovedi; nemusí znamenať, že neexistuje."));else for(int i=0;i<devices.length();i++)checks.put(devices.getJSONObject(i));}
     else checks.put(makeCheck("Extensions",DiagnosticPolicy.classify(status,""),"HTTP "+status));
    }catch(Exception e){checks.put(makeCheck("Extensions","unverified","Nepodarilo sa overiť XML stav zariadení."));}
