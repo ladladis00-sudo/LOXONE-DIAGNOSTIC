@@ -21,6 +21,9 @@ probe=r"""
  const check=(v,m)=>{if(!v)throw Error(m)};
  const get=id=>document.getElementById(id);
  check(document.querySelector('nav .ui-icon'),'Navigation icon initialization');
+ check(get('studioBottom').children.length===5,'Five destination navigation');
+ check(get('studioCpuValue').textContent==='—','No fabricated dashboard data');
+ get('studioCatalogToggle').click();check(!get('studioCatalog').hidden,'All modules accessible');get('studioCatalogToggle').click();
  get('demoBtn').click();
  check(get('metrics').children.length>=5,'Demo audit metrics');
  document.querySelector('[data-tab=audit]').click();
@@ -35,6 +38,7 @@ probe=r"""
  get('energyCheck').click();
  window.receiveHealth([{key:'identity',name:'Synthetic API',status:'ok',value:'Synthetic version'},{key:'/jdev/sys/cpu',name:'CPU',status:'ok',value:'48%'},{key:'/jdev/sys/heap',name:'Heap',status:'ok',value:'16103/45439kB'},{key:'/jdev/sps/state',name:'PLC',status:'ok',value:'PLC beží'},{key:'extensions',name:'Extensions',status:'unverified',value:'Unknown'}],'Synthetic test result','a'.repeat(64),27);
  check(get('healthResults').textContent.includes('48 %'),'Measured performance widget');
+ check(get('studioCpuValue').textContent==='48'&&get('studioLatencyValue').textContent==='27','Studio instruments receive actual measurements');
  check(get('healthResults').textContent.includes('Kontrola nie je úplná'),'Unknown status caveat');
  document.querySelector('[data-tab=report]').click();get('reportEnergy').checked=true;get('reportGenerate').click();
  check(!get('reportDocument').hidden && !get('reportJson').disabled,'Service report generation');
@@ -118,7 +122,7 @@ probe=r"""
  get('proLiveSelect').value='pv';get('proLiveSelect').dispatchEvent(new Event('change'));
  window.receiveLiveValues([{uuid:'pv',value:3900,receivedAt:now}]);
  document.querySelector('[data-tab=overview]').click();
- check(get('proModules').children.length===15,'Professional module launcher');
+ check(get('proModules').children.length===9&&get('studioAllModules').children.length===15,'Studio module launcher');
  get('proDemoToggle').click();check(!get('proDemo').hidden&&get('proDemo').textContent.includes('syntetické'),'Isolated demo');
  get('proDemoToggle').click();
  document.querySelector('[data-tab=sensors]').click();
@@ -155,7 +159,7 @@ html=html.replace("</body></html>",probe+"</body></html>")
 with tempfile.TemporaryDirectory() as tmp:
     path=Path(tmp)/"smoke.html"
     path.write_text(html,encoding="utf-8")
-    for width,height in ((390,844),(1280,720)):
+    for width,height in ((320,700),(390,844),(430,932),(1280,720),(1920,1080)):
         profile=Path(tmp)/f"profile-{width}"
         args=[browser,"--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--disable-background-networking","--no-first-run","--no-default-browser-check",f"--user-data-dir={profile}",f"--window-size={width},{height}","--virtual-time-budget=3000","--dump-dom",path.as_uri()]
         result=subprocess.run(args,capture_output=True,text=True,timeout=60)
