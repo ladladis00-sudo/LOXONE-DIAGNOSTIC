@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.23 Alpha
+# LOXONE DIAGNOSTIC — 0.24 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -80,3 +80,6 @@ Black Box per-device history filter, CPU/latency charts and selected-device tren
 
 ## 0.23 Alpha
 Offline Loxone Value-State payload decoder and structure-based mapping (documented 24-byte numeric events, mixed-endian UUID). Live WebSocket transport/authentication not implemented; no network access from this lab. Source: Communicating with the Miniserver V17.0, pp. 20–21.
+
+## 0.24 Alpha
+Solar rated-power comparison from manual AC snapshot and user-entered inverter nameplate. It is not a calculated efficiency or an inverter fault diagnosis; no direct Huawei traffic.
