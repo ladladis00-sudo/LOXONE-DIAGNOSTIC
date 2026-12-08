@@ -126,7 +126,7 @@ public class MainActivity extends Activity {
    try{JSONArray a=new JSONArray(raw);if(a.length()>30)return false;JSONArray clean=new JSONArray();long now=System.currentTimeMillis();
     for(int i=0;i<a.length();i++){JSONObject p=a.getJSONObject(i);String ref=p.optString("reference","").trim(),name=p.optString("installation","").trim();long stamp=p.optLong("timestamp",-1);
      if(ref.isEmpty()||ref.length()>80||name.isEmpty()||name.length()>120||stamp<0||stamp>now+60000)return false;
-     JSONObject j=new JSONObject();j.put("reference",ref);j.put("installation",name);j.put("timestamp",stamp);clean.put(j);}
+     JSONObject j=new JSONObject();String status=p.optString("status","open");if(!Arrays.asList("open","working","closed").contains(status))return false;j.put("reference",ref);j.put("installation",name);j.put("timestamp",stamp);j.put("status",status);clean.put(j);}
     return getSharedPreferences("diagnostic_service_jobs",MODE_PRIVATE).edit().putString("jobs",clean.toString()).commit();
    }catch(JSONException e){return false;}
   }
