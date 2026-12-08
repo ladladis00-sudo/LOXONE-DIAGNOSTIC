@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.22 Alpha
+# LOXONE DIAGNOSTIC — 0.23 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -77,3 +77,6 @@ Room-based visualisation inventory, accent-insensitive search, room/type filters
 
 ## 0.22 Alpha
 Black Box per-device history filter, CPU/latency charts and selected-device trend JSON export. Graph X axis is chronological scan order, not elapsed time. Missing values break line segments. No data mixing across Miniserver identities. Manual scans only.
+
+## 0.23 Alpha
+Offline Loxone Value-State payload decoder and structure-based mapping (documented 24-byte numeric events, mixed-endian UUID). Live WebSocket transport/authentication not implemented; no network access from this lab. Source: Communicating with the Miniserver V17.0, pp. 20–21.

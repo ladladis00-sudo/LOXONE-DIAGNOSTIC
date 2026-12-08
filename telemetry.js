@@ -1,0 +1,9 @@
+/* Offline decoder of Loxone V17 binary value-event payloads. No connection or commands. */
+(function(root){'use strict';
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{16}$/i;
+function bytes(raw){if(typeof raw!=='string'||raw.length>200000)throw Error('Maximálne 100 kB hexadecimálnych dát.');const h=raw.replace(/\s+/g,'');if(h.length%2||!/^[a-f0-9]*$/i.test(h))throw Error('Neplatný hexadecimálny vstup.');return Uint8Array.from(h.match(/../g)||[],s=>parseInt(s,16));}
+function uuid(d,o){const h=(v,n)=>v.toString(16).padStart(n,'0');return h(d.getUint32(o,true),8)+'-'+h(d.getUint16(o+4,true),4)+'-'+h(d.getUint16(o+6,true),4)+'-'+Array.from({length:8},(_,i)=>h(d.getUint8(o+8+i),2)).join('');}
+function decode(raw){const b=bytes(raw);if(!b.length||b.length%24)throw Error('Payload musí obsahovať celé 24-bajtové Value-State záznamy, bez hlavičky.');const d=new DataView(b.buffer),a=[];for(let i=0;i<b.length;i+=24){const v=d.getFloat64(i+16,true);a.push({uuid:uuid(d,i),value:Number.isFinite(v)?v:null});}return a;}
+function mapping(p){const m=new Map();function walk(cs,depth){if(depth>32)return;for(const c of Object.values(cs||{})){if(!c||typeof c!=='object')continue;for(const [name,id] of Object.entries(c.states||{})){if(typeof id!=='string'||!UUID.test(id))continue;const k=id.toLowerCase(),a=m.get(k)||[];a.push({object:String(c.name||'Bez názvu').slice(0,160),state:name.slice(0,100)});m.set(k,a);}walk(c.subControls,depth+1);}}walk(p?.controls,0);return m;}
+function match(events,p){const m=mapping(p);return events.map(e=>({...e,matches:m.get(e.uuid)||[]}));}
+const api={decode,match};if(typeof module!=='undefined')module.exports=api;else root.LoxTelemetry=api;})(typeof globalThis!=='undefined'?globalThis:this);
