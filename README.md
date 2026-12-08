@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.50 Dev Alpha
+# LOXONE DIAGNOSTIC — 0.100 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -134,3 +134,6 @@ Internal testing milestone, not approved beta or paid product. Expanded browser 
 
 ## 0.50 development snapshot
 Integrated professional workspace and selected features from the 0.41–0.50 plan. Not complete or beta approved. See [ROADMAP-0.50.md](ROADMAP-0.50.md) for precise implementation and open items.
+
+## 0.100 integrated alpha
+See [ROADMAP-0.100.md](ROADMAP-0.100.md). Direct APK test prereleases are published only by a successful main-branch CI run. They are debug-signed, not production releases. Data is local and read-only; export local data before uninstalling a test APK.

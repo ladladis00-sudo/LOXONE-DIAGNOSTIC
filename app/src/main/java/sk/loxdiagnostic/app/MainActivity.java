@@ -94,6 +94,16 @@ public class MainActivity extends Activity {
     return getSharedPreferences("diagnostic_energy_presets",MODE_PRIVATE).edit().putString("presets",clean.toString()).commit();
    }catch(JSONException e){return false;}
   }
+  @JavascriptInterface public String readSdArchive(){return getSharedPreferences("diagnostic_sd_archive",MODE_PRIVATE).getString("observations","[]");}
+  @JavascriptInterface public boolean writeSdArchive(String raw){
+   if(raw==null||raw.length()>50000)return false;
+   try{JSONArray a=new JSONArray(raw);if(a.length()>120)return false;JSONArray clean=new JSONArray();long now=System.currentTimeMillis();
+    for(int i=0;i<a.length();i++){JSONObject p=a.getJSONObject(i);String site=p.getString("site").trim();long t=p.getLong("t");double usage=p.getDouble("usage");int flags=p.getInt("flags");
+     if(site.isEmpty()||site.length()>80||t<0||t>now+60000||!Double.isFinite(usage)||usage<0||usage>100||flags<0||flags>4)return false;
+     JSONObject j=new JSONObject();j.put("site",site);j.put("t",t);j.put("usage",usage);j.put("flags",flags);clean.put(j);}
+    return getSharedPreferences("diagnostic_sd_archive",MODE_PRIVATE).edit().putString("observations",clean.toString()).commit();
+   }catch(JSONException e){return false;}
+  }
   @JavascriptInterface public String readEnergyArchive(){return getSharedPreferences("diagnostic_energy_archive",MODE_PRIVATE).getString("readings","[]");}
   @JavascriptInterface public boolean writeEnergyArchive(String raw){
    if(raw==null||raw.length()>65000)return false;

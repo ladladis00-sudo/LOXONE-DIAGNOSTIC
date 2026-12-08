@@ -10,3 +10,5 @@ Development checkpoint, not a production or commercial release.
 - Versioned 0.100 APK and offline HTML; all existing diagnostic commands remain read-only.
 ## Validation and release gates
 Synthetic browser and unit tests cannot validate actual firmware, Gen.1/Gen.2, live device state semantics, physical Android/TV focus, SD wear or physical Tree/Air/Modbus topology. No production security certification, billing, automated repair or unattended reconnect. Hardware testing, full translation, full vendor project/report parsers, signed production release and Play review remain open. No user credentials or real site data included. This checkpoint is integrated; intermediate build numbers 0.51–0.99 were not individually released.
+
+Additional visual and functional review: full-width Energy Center vector diagram, compact module navigation, and manually labeled local SD occupancy history (120 observations; no physical wear estimate). Test prerelease distribution is gated on successful automated tests and build. Debug signing may differ between runners; no stable production signing key is committed.
