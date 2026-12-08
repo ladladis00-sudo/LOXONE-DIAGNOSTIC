@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.32 Alpha
+# LOXONE DIAGNOSTIC — 0.33 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -107,3 +107,6 @@ Session policy foundation: explicit state transition policy, TLS/version and tok
 
 ## 0.32 Alpha
 Experimental native WSS on previously verified HTTPS target (TLS, firmware 11.2+), token challenge, same-socket identity check, short-lived JWT, current structure, numeric state frames, bounded mapping and batch updates, explicit stop and best-effort revoke. No WSS for Gen.1 plain HTTP, no automatic reconnect, no device writes. OkHttp 4.12.0 added; dependency and hardware validation still required. Frame tests are synthetic, not a real server integration. Source: official Loxone V17 protocol, pp. 3, 17–20, 26–28.
+
+## 0.33 Alpha
+Live energy mapping for verified WSS session: explicit units, signs and AC boundary confirmation; duplicate/ambiguous state IDs blocked, freshness and time-window checks, numeric live energy metrics and balance. No Huawei direct Modbus; physical unit/sign validation remains pending.
