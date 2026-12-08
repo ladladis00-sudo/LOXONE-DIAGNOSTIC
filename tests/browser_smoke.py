@@ -107,6 +107,25 @@ probe=r"""
  check(!get('legacyExperiment').checked,'Experimental remote off by default');
  document.querySelector('[data-tab=overview]').click();
  get('releaseDetails').click();check(!get('releasePanel').hidden,'Release info expandable');
+ get('themeToggle').click();check(document.documentElement.classList.contains('light'),'Light theme');
+ get('themeToggle').click();check(!document.documentElement.classList.contains('light'),'Dark theme');
+ document.querySelector('[data-tab=sensors]').click();
+ window.receiveLiveStatus('streaming','Synthetic WSS UI fixture',true);
+ const ids=['pv','load','grid','battery','soc'];
+ window.receiveLiveInventory(ids.map(k=>({uuid:k,name:'Fixture '+k,state:'value',type:'InfoOnlyAnalog',ambiguous:false})));
+ const now=Date.now();window.receiveLiveValues([{uuid:'pv',value:3800,receivedAt:now},{uuid:'load',value:2400,receivedAt:now},{uuid:'grid',value:-400,receivedAt:now},{uuid:'battery',value:-1000,receivedAt:now},{uuid:'soc',value:70,receivedAt:now}]);
+ check(get('liveCards').textContent.includes('3800'),'WSS value UI');
+ check(get('connectionStrip').classList.contains('streaming'),'Active WSS strip');
+ document.querySelector('[data-tab=energy]').click();
+ for(const k of ids){get('map-'+k).value=k;if(k!=='soc')get('unit-'+k).value='W';}
+ get('liveEnergyConfirm').checked=true;get('liveEnergyApply').click();
+ check(get('liveEnergyResult').querySelector('.live-flow-map'),'Live power diagram');
+ check(get('liveEnergyResult').textContent.includes('0.000 kW'),'Live mapped energy balance');
+ window.receiveLiveStatus('closed','Synthetic closed fixture',false);
+ check(!get('connectionStrip').classList.contains('streaming'),'Closed WSS strip');
+ check(!get('liveEnergyResult').textContent.includes('0.000 kW'),'Disconnected balance invalidated');
+ document.querySelector('[data-tab=report]').click();get('reportGenerate').click();check(!get('reportCsv').disabled,'CSV available');
+ document.querySelector('[data-tab=overview]').click();
  check(window.__smokeErrors.length===0,'Runtime errors: '+window.__smokeErrors.join('; '));
  }catch(e){output='FAIL: '+e.message;}const p=document.createElement('pre');p.id='browserSmoke';p.textContent=output+'; viewport='+innerWidth;document.body.append(p);})();
 </script>

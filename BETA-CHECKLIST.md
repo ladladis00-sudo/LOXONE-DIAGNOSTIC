@@ -14,3 +14,6 @@
 ## Automated checks
 
 Use Actions: JS tests, Java policy/crypto fixture tests, offline Chrome integration and Android debug assembly. Passing these is not physical validation or a security audit. No private customer data in repository.
+
+## 0.40 checkpoint
+Implemented experimental TLS-only WSS client, state mapping and energy diagram, session hardening, report CSV, light theme and partial localized controls. Unit and browser fixtures are not real server evidence. Gen.1 WSS, verified remote cipher, independent review, full translations, actual SD wear trends, full .Loxone/TechReport parsing, billing and device testing remain open. No production release approval.

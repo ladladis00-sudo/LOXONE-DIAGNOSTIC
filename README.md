@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.39 Alpha
+# LOXONE DIAGNOSTIC — 0.40 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -128,3 +128,6 @@ Service report summary metrics plus CSV export with quoting and formula-prefix n
 
 ## 0.39 Alpha
 Targeted hardening: WSS route/target guard, token expiry, exact revocation acknowledgment, no network redirect/proxy retry; remote resolution generation guard. Security review and Free/PRO architecture draft only, no billing or independent audit.
+
+## 0.40 Alpha
+Internal testing milestone, not approved beta or paid product. Expanded browser fixtures for WSS events/mapping, disconnected state, theme and CSV. See TEST-MATRIX-0.40.md and BETA-CHECKLIST.md. No real hardware validation of new WSS, no production security sign-off, no paid billing.
