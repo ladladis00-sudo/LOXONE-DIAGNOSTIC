@@ -1,1 +1,18 @@
-# LOXONE-DIAGNOSTIC
+# LOXONE DIAGNOSTIC — 0.2 Alpha
+
+Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
+
+## Testing
+Open the Actions tab, select the latest successful Android build, download the debug APK artifact and extract it. Install only on your own test device. Android Studio: Gradle 8.9, JDK 17, SDK 35. Minimum Android 8.
+
+Connect to the same Wi-Fi/Ethernet as your Miniserver. Select discovery. UDP discovery (7070/7071) and bounded private LAN IPv4 HTTP fallback on port 80 identify a server using its API version and serial. No passwords are sent. Only fixed diagnostic endpoints are read. Unsupported, auth-required and unverified checks are distinguished from HTTP service errors. A service error is not proof of hardware failure. Gen 1 and Gen 2 compatibility needs real-device validation. HTTPS-only installations, isolated Wi-Fi and VLANs may require a future adapter.
+
+Import LoxAPP3.json locally for structural audit and compare exports. The offline HTML app is also available in the repository. Findings are candidates for review, not confirmed faults. Exported reports contain room/device names; share carefully. Never commit actual project exports, passwords or credentials.
+
+## Next
+Encrypted authentication, live states, SD/Extensions/Tree/Air/Modbus diagnosis, full .Loxone parser and optional black-box monitoring. No write commands, reboots or firmware changes. No cloud uploads.
+
+## Development
+Edit template.html and audit.js; run python3 build_web.py. Run node --test tests/audit.test.js and bash tests/test_java.sh. Build with gradle :app:assembleDebug. Debug signing only. TV navigation requires real device testing.
+
+Reference: https://www.loxone.com/enen/kb/api/ and https://www.loxone.com/enen/kb/web-services/ . Discovery packet details: https://github.com/sarnau/Inside-The-Loxone-Miniserver/blob/master/LoxoneMiniserverNetworking.md . Product name is provisional; not affiliated with Loxone.

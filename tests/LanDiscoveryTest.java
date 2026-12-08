@@ -1,0 +1,27 @@
+import sk.loxdiagnostic.app.*;
+public class LanDiscoveryTest {
+ static int count=0;static void check(boolean b){count++;if(!b)throw new AssertionError("check "+count);}
+ public static void main(String[] args){
+  var c=LanDiscovery.parse("[LoxLIVE: Demo Home 192.168.10.61:8080 504F00000000 15.3.12.13 Prog:2026 Type:0]","192.168.10.61");
+  check(c!=null&&c.port==8080&&c.version.equals("15.3.12.13"));
+  check(LanDiscovery.parse("[LoxLIVE: Demo 192.168.10.61:80 504F00000000 15.3.12.13]","192.168.10.62")==null);
+  check(LanDiscovery.parse("[LoxLIVE: Demo 8.8.8.8:80 504F00000000 15.3.12.13]","8.8.8.8")==null);
+  check(LanDiscovery.parse("[LoxLIVE: Demo 192.168.10.61:99999 504F00000000 15.3.12.13]","192.168.10.61")==null);
+  check(LanDiscovery.fallbackHosts("192.168.10.61",24).size()==253);
+  check(LanDiscovery.fallbackHosts("192.168.10.61",16).size()==253);
+  check(LanDiscovery.fallbackHosts("192.168.10.61",26).size()==61);
+  check(LanDiscovery.sameSubnet("192.168.10.61","192.168.10.10",26));
+  check(!LanDiscovery.sameSubnet("192.168.10.61","192.168.10.70",26));
+  check(DiagnosticPolicy.identity("15.3.12.13","50:4F:00:00:00:00"));
+  check(!DiagnosticPolicy.identity("15.3.12.13","nonsense"));
+  check(DiagnosticPolicy.field("{'snr':'50:4F:00:00:00:00','version':'15.3.12.13'}","version").equals("15.3.12.13"));
+  check(DiagnosticPolicy.isApiControl("dev/cfg/api")&&!DiagnosticPolicy.isApiControl("dev/cfg/apiKey"));
+  check(DiagnosticPolicy.classify(200,"401").equals("auth"));
+  check(DiagnosticPolicy.classify(404,"").equals("unsupported"));
+  check(DiagnosticPolicy.classify(200,"200").equals("ok"));
+  check(DiagnosticPolicy.classify(200,"").equals("unverified"));
+  check(DiagnosticPolicy.classify(503,"").equals("service-error"));
+  check(DiagnosticPolicy.PATHS.stream().noneMatch(p->p.contains("reboot")||p.contains("sdtest")));
+  System.out.println(count+" Java checks passed");
+ }
+}
