@@ -70,7 +70,7 @@ probe=r"""
  window.receiveSensor({name:'Synthetic sensor',type:'InfoOnlyAnalog',status:'ok',value:'21.5',timestamp:Date.now()},'Synthetic reading');
  check(get('sensorResult').textContent.includes('21.5'),'Sensor result rendering');
  document.querySelector('[data-tab=energy]').click();
- check(get('energyBalance').querySelector('.power-map'),'Energy flow graphic');
+ check(get('energyBalance').querySelector('.studio-energy-flow svg'),'Energy flow graphic');
  document.querySelector('[data-tab=profiles]').click();
  check(!get('profiles').hidden,'Profile navigation');
  document.querySelector('[data-group=diag]').click();

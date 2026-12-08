@@ -1,0 +1,24 @@
+"""Capture the actual offline app at several viewport sizes. No real device data."""
+from pathlib import Path
+import shutil, subprocess, tempfile
+root=Path(__file__).resolve().parents[1]
+chrome=next((x for n in ('google-chrome','google-chrome-stable','chromium','chromium-browser') if (x:=shutil.which(n))),None)
+if not chrome: raise SystemExit('Chrome required')
+html=(root/'app/src/main/assets/index.html').read_text(encoding='utf-8')
+out=root/'ui-preview';out.mkdir(exist_ok=True)
+scenes={
+ 'phone-home':(390,844,""),
+ 'phone-home-demo':(390,844,"window.receiveHealth([{key:'identity',name:'DEMO identity',status:'ok',value:'Synthetic'},{key:'/jdev/sys/cpu',name:'CPU',status:'ok',value:'24%'},{key:'/jdev/sys/heap',name:'Heap',status:'ok',value:'430/1000 kB'},{key:'extensions',name:'Extensions',status:'unverified',value:'DEMO'}],'DEMO fixture','a'.repeat(64),12);tab('overview');document.getElementById('heroTitle').textContent='DEMO · syntetické dáta';"),
+ 'phone-energy':(390,844,"tab('energy');for(const [id,v] of [['energyPv','3.8'],['energyLoad','2.4'],['energyGrid','-0.4'],['energyBattery','-1'],['energySoc','70']])document.getElementById(id).value=v;document.getElementById('energyCheck').click();document.getElementById('energyBalance').scrollIntoView();"),
+ 'phone-light':(390,844,"setTheme(true);"),
+ 'tablet-home':(1024,768,""),
+ 'tv-home':(1920,1080,"")
+}
+with tempfile.TemporaryDirectory() as tmp:
+ for name,(w,h,action) in scenes.items():
+  p=Path(tmp)/f'{name}.html';p.write_text(html.replace('</body></html>','<script>'+action+'</script></body></html>'),encoding='utf-8')
+  path=out/f'{name}.png'
+  args=[chrome,'--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--disable-background-networking','--no-first-run',f'--user-data-dir={Path(tmp)/name}',f'--window-size={w},{h}','--force-device-scale-factor=1','--virtual-time-budget=1200',f'--screenshot={path}',p.as_uri()]
+  run=subprocess.run(args,capture_output=True,timeout=60)
+  if run.returncode or not path.exists(): raise SystemExit('Screenshot failed: '+name)
+  print(name,path.stat().st_size)
