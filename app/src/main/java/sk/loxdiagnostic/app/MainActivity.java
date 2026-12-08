@@ -71,6 +71,9 @@ public class MainActivity extends Activity {
   @JavascriptInterface public void resolveRemote(String mode,String address,int port){worker.execute(()->resolveRemoteTarget(mode,address,port));}
   @JavascriptInterface public void loginRemote(){runOnUiThread(()->promptRemote());}
   @JavascriptInterface public void pairLegacy(String ip,int port){worker.execute(()->pairLegacyLocal(ip,port));}
+  @JavascriptInterface public String readProfiles(){return getSharedPreferences("diagnostic_profiles",MODE_PRIVATE).getString("profiles","[]");}
+  @JavascriptInterface public boolean writeProfiles(String raw){if(raw==null||raw.length()>18000)return false;try{JSONArray a=new JSONArray(raw);if(a.length()>20)return false;JSONArray clean=new JSONArray();for(int i=0;i<a.length();i++){JSONObject p=a.getJSONObject(i);String name=p.optString("name"),mode=p.optString("mode"),address=p.optString("address");int port=p.optInt("port",80);if(name.isEmpty()||name.length()>80||address.length()>512||port<1||port>65535)return false;
+    boolean valid=("lan".equals(mode)||"vpn".equals(mode))?LanDiscovery.privateIP(address):"cloud".equals(mode)?RemotePolicy.cloudSerial(address)!=null:"https".equals(mode)&&RemotePolicy.httpsOrigin(address)!=null;if(!valid)return false;JSONObject x=new JSONObject();x.put("name",name);x.put("mode",mode);x.put("address",address);x.put("port",port);clean.put(x);}return getSharedPreferences("diagnostic_profiles",MODE_PRIVATE).edit().putString("profiles",clean.toString()).commit();}catch(Exception e){return false;}}
   @JavascriptInterface public void discover(){worker.execute(()->discoverLocal());}
   @JavascriptInterface public void inspect(String ip,int port){worker.execute(()->inspectLocal(ip,port,null));}
   @JavascriptInterface public void fetchLog(String ip,int port){worker.execute(()->readSystemLog(ip,port,null));}
