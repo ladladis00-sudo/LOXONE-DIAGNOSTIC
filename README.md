@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.33 Alpha
+# LOXONE DIAGNOSTIC — 0.34 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -110,3 +110,6 @@ Experimental native WSS on previously verified HTTPS target (TLS, firmware 11.2+
 
 ## 0.33 Alpha
 Live energy mapping for verified WSS session: explicit units, signs and AC boundary confirmation; duplicate/ambiguous state IDs blocked, freshness and time-window checks, numeric live energy metrics and balance. No Huawei direct Modbus; physical unit/sign validation remains pending.
+
+## 0.34 Alpha
+System Status evidence extracted from existing def.log/import: explicit English message patterns for extension/air/tree and SD. Separate historical source from current /status, no live signal or battery inference, no writes. Official System Status and SD documentation; pattern recognition not a full vendor message catalog.
