@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.9 Alpha
+# LOXONE DIAGNOSTIC — 0.11 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -37,3 +37,6 @@ Foreground resource monitor: user-initiated, 12 samples with at least 10 seconds
 
 ## 0.9 Alpha
 Energy Doctor: structural inventory and existing audit findings, manual simultaneous AC-side energy balance with explicit grid/battery signs, numeric validation and JSON export. No direct Modbus session, no live telemetry, no hardware diagnosis from missing data. 0.15 kW / 10% tolerance is an app heuristic.
+
+## 0.11 Alpha
+Service report with explicit section selection, source and timestamps, JSON and Android print/PDF workflow. Includes latest scan, structural audit, finished resource sampling, log triage, manual energy balance and SD import. No raw config or raw logs embedded. Device names/diagnostic values may be sensitive; verify sources belong to the same installation before sharing. Print output needs real-device validation.

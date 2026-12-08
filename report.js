@@ -1,0 +1,42 @@
+/* Report sections retain provenance; no raw project or raw logs. */
+(function(root){
+'use strict';
+const text=(v,max=500)=>typeof v==='string'?v.slice(0,max):'';
+const finite=v=>Number.isFinite(v)?v:null;
+const status=new Set(['ok','fault','review','auth','unsupported','unverified','service-error']);
+function create(input,options={},now=new Date().toISOString()){
+ const sections=[];
+ const add=(id,title,source,timestamp,rows,notes=[])=>sections.push({id,title,source:text(source),timestamp:text(timestamp,40)||null,rows,notes});
+ const h=input.health;
+ if(options.health&&h&&Array.isArray(h.checks)){
+  const rows=h.checks.slice(0,320).filter(c=>c&&status.has(c.status)).map(c=>({name:text(c.name,160),status:c.status,value:text(c.value),advice:text(input.advice?.(c))}));
+  add('health','Diagnostika Miniservera','Lokálny API scan',h.timestamp,rows,['Načítané údaje nie sú dôkazom bezchybného hardvéru.',text(h.note)]);
+ }
+ const a=input.audit;
+ if(options.audit&&a&&Array.isArray(a.findings)){
+  const rows=a.findings.slice(0,500).map(x=>({name:text(x.title,160),status:text(x.severity,20),value:text(x.detail,1000),advice:options.names&&Array.isArray(x.items)?x.items.slice(0,50).map(y=>text(y,100)).join(' · '):''}));
+  add('audit','Audit konfigurácie',input.auditSource||'Import vizualizácie',input.auditTimestamp,rows,[Object.entries(a.summary||{}).filter(([k,v])=>Number.isFinite(v)).map(([k,v])=>k+': '+v).join(' · '),'LoxAPP3.json nie je kompletný projekt ani dôkaz poruchy.']);
+ }
+ const m=input.monitor;
+ if(options.monitor&&m&&m.summary&&m.summary.count){
+  const rows=[];for(const [k,n,unit] of [['cpu','CPU','%'],['heap','Heap – pomer','%'],['latency','Odozva API','ms']]){const v=m.summary[k];if(v&&Number.isFinite(v.avg))rows.push({name:n,status:'measured',value:'Min. '+v.min.toFixed(1)+' / priemer '+v.avg.toFixed(1)+' / max. '+v.max.toFixed(1)+' '+unit+'; '+v.n+' vzoriek',advice:''});}
+  add('monitor','Meranie výkonu','Lokálne vzorkovanie; '+m.summary.count+' vzoriek',m.timestamp,rows,[text(m.summary.note),m.summary.highCpu?'Opakovane vysoké CPU podľa pracovného prahu.':'','Heap pomer nie je potvrdená obsadenosť pamäte.']);
+ }
+ const l=input.log;
+ if(options.log&&l&&Array.isArray(l.groups)){
+  const rows=l.groups.slice(0,100).map(g=>({name:text(g.protocol)+' · '+text(g.label),status:'review',value:String(g.count)+' riadkov; '+(g.lines||[]).slice(0,12).join(', '),advice:text(g.advice)}));
+  add('log','Komunikačné udalosti',input.logSource||'Textový log',input.logTimestamp,rows,[text(l.note)]);
+ }
+ const e=input.energy;
+ if(options.energy&&e&&e.power){
+  const rows=Object.entries(e.power).map(([k,v])=>({name:({pv:'FVE',load:'Domácnosť',grid:'Sieť',battery:'Batéria'})[k]||k,status:'manual',value:finite(v)===null?'Neznáme':v+' kW',advice:''}));
+  rows.push({name:'Rozdiel bilancie',status:e.complete?'manual':'unverified',value:finite(e.delta)===null?'Neznáme':e.delta.toFixed(3)+' kW',advice:''});
+  for(const x of e.issues||[])rows.push({name:text(x.title),status:'review',value:text(x.detail),advice:''});
+  add('energy','Energetická bilancia','Ručné odpočty',e.timestamp,rows,[text(e.note)]);
+ }
+ const sd=input.sd;
+ if(options.sd&&sd){add('sd','SD karta','Manuálny výsledok kontroly',input.sdTimestamp,[{name:'Obsadenosť podľa textu',status:'manual',value:finite(sd.usage)===null?'Neznáme':sd.usage+' %',advice:'Obsadenosť sama neurčuje kondíciu karty.'},...(sd.flags||[]).map(x=>({name:text(x),status:'review',value:'Textová indikácia',advice:'Overte v Loxone Config.'}))],['Test SD karty aplikácia nespúšťa.']);}
+ return {schema:1,version:'0.11.0',createdAt:now,title:'Servisný protokol – LOXONE DIAGNOSTIC',sections,notice:'Sekcie môžu pochádzať z rôznych časov, importov alebo zariadení. Pred odovzdaním overte ich príslušnosť. Nejde o revíziu ani potvrdenie bezpečnosti.'};
+}
+const api={create};if(typeof module!=='undefined')module.exports=api;else root.LoxReport=api;
+})(typeof globalThis!=='undefined'?globalThis:this);
