@@ -29,26 +29,34 @@ jobs:
         run: python3 tests/capture_ui.py
       - uses: actions/upload-artifact@v4
         with:
-          name: LOXONE-DIAGNOSTIC-0.650-ui-preview
+          name: LOXONE-DIAGNOSTIC-0.660-ui-preview
           path: ui-preview/*.png
           if-no-files-found: error
       - run: gradle :app:assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: LOXONE-DIAGNOSTIC-0.650-alpha-debug
+          name: LOXONE-DIAGNOSTIC-0.660-alpha-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
       - name: Publish direct debug APK (test prerelease)
+        id: publish_apk
+        continue-on-error: true
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           VERSION=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle)
-          test "$VERSION" = "0.650.0-alpha"
+          test "$VERSION" = "0.660.0-alpha"
           APK="LOXONE-DIAGNOSTIC-$VERSION.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$APK"
           sha256sum "$APK" > "$APK.sha256"
           TAG="v$VERSION-build${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" "$APK" "$APK.sha256" --target "$GITHUB_SHA" --prerelease --title "LOXONE DIAGNOSTIC $VERSION — test build ${GITHUB_RUN_NUMBER}" --notes "Unofficial read-only diagnostic test build. Debug signed; not a production or commercial release. Actual Miniserver/firmware and Android TV compatibility remain unverified. Debug keys may vary by build, so Android may require removing an older test APK. Export local data before uninstalling."
+
+      - name: Report release publication status
+        if: always() && steps.publish_apk.outcome == 'failure'
+        run: |
+          echo '::warning::Direct release publication failed. Use the uploaded debug APK artifact; see the publication step for the error.'
+          echo '### APK publication failed — use the build artifact' >> "$GITHUB_STEP_SUMMARY"

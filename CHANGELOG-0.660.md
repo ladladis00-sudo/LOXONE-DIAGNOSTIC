@@ -1,0 +1,2 @@
+# 0.660 Alpha — evidence and release hardening
+Observed capability matrix, selected-job before/after evidence and counts-only export, browser smoke tests for manual agent import, publication failure explicitly reported separately from successful APK artifact. Hardware and production gates remain open.
