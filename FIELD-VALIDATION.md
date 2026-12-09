@@ -1,0 +1,28 @@
+# Field validation — reported communication issues
+
+## Known field observation
+User screenshot: log could not be read; Extensions XML status could not be verified. No raw device response or firmware was provided. The actual cause remains unknown.
+
+## Test matrix (not yet executed on physical devices)
+
+| Scenario | Expected observation |
+|---|---|
+| Gen.1 and Gen.2 trusted LAN, local scan | Verified identity; valid XML parsed or explicit endpoint/HTTP/format explanation |
+| Valid /status, missing /data/status | Use first valid response; no fallback needed |
+| Malformed or empty /status, valid /data/status | Try documented second endpoint; preserve attempt details |
+| HTTP/API 401 or 403 | Access issue; no hardware fault or guessed device counts |
+| HTML/JSON/non-XML response | Explicit response-format label; no invented Extensions |
+| UTF-16/BOM XML | Supported decoder; no raw identifiers in support summary |
+| Valid log under 512 KiB | Text analysis and system timeline |
+| Large log up to 8 MiB | Last bounded complete-line window; older events omitted |
+| Above transfer cap or timeout | Specific safe diagnostic error |
+| Semicolon clock without timezone | Original Miniserver time; no UTC correlation |
+| HTTPS/VPN verified target | Separate remote result; no public HTTP fallback |
+| WSS drop after streaming, saved login, opt-in | At most two attempts; same target/network; total ten minutes |
+| Stop or app pause during retry | Retry canceled |
+| Wrong TLS/auth/protocol | No automatic retry |
+| Backup into empty category | Explicit selective restore; validated content |
+| Backup into occupied category | Refuse overwrite |
+| Export support summary | No raw messages, IPs, serials, passwords or names |
+
+Record results independently for each firmware/transport. Do not send raw logs or credentials. If necessary use the redacted support export in Communication Doctor. Unknown results must stay unknown.

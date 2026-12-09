@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.700 Alpha
+# LOXONE DIAGNOSTIC — 0.750 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -172,3 +172,7 @@ See [CHANGELOG-0.660.md](CHANGELOG-0.660.md), [CHANGELOG-0.670.md](CHANGELOG-0.6
 
 # 0.700 Alpha — live feedback fixes
 Field screenshots revealed generic log and XML failures. Fixed bounded log tail reading (up to 8 MiB transfer, last 512 KiB and at most 20,000 lines), explicit transport/API/identity errors, BOM handling, /status to /data/status fallback for unsupported or malformed responses, separate status-source check from device counts, and Java regression tests. Does not bypass authentication, infer physical devices from missing data or claim actual field validation. Source: https://www.loxone.com/enen/kb/web-services/ .
+
+
+## 0.750 Alpha — field feedback checkpoint
+See [0.710 remote diagnostics](CHANGELOG-0.710.md), [0.720 WSS reconnect](CHANGELOG-0.720.md), [0.730 communication details](CHANGELOG-0.730.md), [0.740 selective restore](CHANGELOG-0.740.md), [0.750 def.log timeline](CHANGELOG-0.750.md) and [field validation](FIELD-VALIDATION.md). These are alpha changes, not completed production approval.

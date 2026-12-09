@@ -1,16 +1,17 @@
-# Production gate status — 0.690 Alpha
+# Production gate status — 0.750 Alpha
 
-This is not 1.0 or a closed beta. The remaining gates require actual evidence; no simulated fixture can substitute for physical compatibility or independent review.
+Not a production 1.0 release. Automated fixtures and successful compilation do not demonstrate hardware compatibility.
 
 | Gate | State |
 |---|---|
-| Java, JavaScript, Python, offline UI and Android debug assembly | CI; check individual run |
-| Gen 1 / Gen 2 physical scans and firmware matrix | Open |
-| Verified Tree/Air/Link physical topology and proprietary file formats | Open; existing observation-only coverage |
-| WSS reconnect, OS background service and Android TV physical testing | Open; foreground station and independent local agent available |
-| Encrypted export and decryption preview | Implemented; platform and independent security review open; no restore |
-| Complete SK/CS/EN/DE localization and accessibility | Partial |
-| Security review, privacy documentation, trademark/legal review | Open |
+| Java, JavaScript, Python, offline UI, Android debug assembly | Builds 90–94 successful; check subsequent run |
+| Actual Gen.1/Gen.2 local status and log scan | Open; 0.700–0.750 target reported field failures |
+| HTTPS/VPN status and log, WSS reconnect | Implemented with bounded retries; physical tests open |
+| Native long-term Android background service | Open; foreground station and independent local agent available |
+| Tree/Air/Link physical topology and complete proprietary formats | Open; only explicit observations and supported formats |
+| Encrypted export and selective restore | Implemented; no overwrite, no native history restore; physical tests and independent review open |
+| Complete SK/CS/EN/DE localization, accessibility | Partial |
+| Independent security review, privacy documentation, trademark/legal review | Open |
 | Production signing, licensing, Google Play listing and billing | Open |
 
-Required pilot: at least 30 representative sanitized scenarios; real devices, failure and recovery, lost Wi-Fi, permissions, unknown endpoints, app restart, station battery/power, export and redaction, wrong backup password, tampered backup, compare before/after, local-only data handling. Record exact device/firmware and actual observed outcomes. Do not mark an unavailable check as passed. No actuator commands, writes, safety bypasses, reboots or firmware changes.
+Required pilot: at least 30 representative sanitized scenarios; record firmware, transport and actual results. See FIELD-VALIDATION.md. No actuator commands, writes, safety bypasses, reboots or firmware changes.
