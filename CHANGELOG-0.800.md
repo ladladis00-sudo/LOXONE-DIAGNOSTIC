@@ -1,0 +1,2 @@
+# 0.800 Alpha — Android background Black Box
+User-started connected-device foreground service with visible notification and stop action. 4/8/24 h sessions, 60 s sampling, fixed unauthenticated private LAN identity endpoint, pinned network and expected identity, no automatic boot/restart, no wake-lock or uptime guarantee. Independent SQLite archive with bounded retention, per-installation export and deletion, no mixing with native diagnostic scans. Gap handling; no assumed outage. Android version/Doze/TV tests and Play foreground service declaration remain open.
