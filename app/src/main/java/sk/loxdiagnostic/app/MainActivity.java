@@ -27,6 +27,14 @@ public class MainActivity extends Activity {
  private final java.util.concurrent.atomic.AtomicBoolean monitoring=new java.util.concurrent.atomic.AtomicBoolean(false);
  private volatile boolean foreground=false;
  private CredentialVault credentialVault;
+ private volatile SmartWatch smartWatch;
+ private final android.os.Handler smartHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+ private static final class SmartWatch {final Network network;final String ip,device;final int port;int count;SmartWatch(Network n,String a,int p,String d){network=n;ip=a;port=p;device=d;}}
+ private void smartWatchState(boolean active,String message){js("window.receiveSmartWatchState&&window.receiveSmartWatchState("+active+","+JSONObject.quote(message)+")");}
+ private void stopSmartWatch(String message){smartWatch=null;smartWatchState(false,message);}
+ private void startSmartWatch(String ip,int port,String expected){if(!foreground||liveSession!=null||monitoring.get()||smartWatch!=null||expected==null||!expected.matches("[a-f0-9]{64}")){smartWatchState(false,"Sledovanie vyžaduje overený lokálny cieľ a voľnú aplikáciu.");return;}Lan l=lan();if(l==null||!LanDiscovery.sameSubnet(l.ip,ip,l.prefix)||port<1||port>65535){smartWatchState(false,"Lokálna sieť neoverená.");return;}SmartWatch w=new SmartWatch(l.network,ip,port,expected);smartWatch=w;smartWatchState(true,"Sledovanie v popredí · najviac 20 kontrol po 30 sekundách.");pollSmartWatch(w);}
+ private void pollSmartWatch(SmartWatch w){if(smartWatch!=w)return;if(!foreground||liveSession!=null||monitoring.get()||w.count>=20){stopSmartWatch("Sledovanie ukončené.");return;}worker.execute(()->{if(smartWatch!=w||!foreground)return;boolean ok=false,changed=false;long latency=-1;try{Lan l=lan();if(l==null||!w.network.equals(l.network))changed=true;else{JSONObject id=identity(l,w.ip,w.port,2500);if(id!=null){if(!w.device.equals(localId(id.optString("serial"))))changed=true;else{ok=true;latency=id.optLong("latency",-1);}}}}catch(Exception ignored){}final boolean same=!changed,success=ok;final long measured=latency;runOnUiThread(()->{if(smartWatch!=w||!foreground)return;if(!same){stopSmartWatch("Sieť alebo identita sa zmenila; sledovanie zastavené.");return;}w.count++;js("window.receiveSmartWatchSample&&window.receiveSmartWatchSample("+success+","+JSONObject.quote(w.device)+","+measured+","+w.count+")");if(w.count>=20)stopSmartWatch("20 kontrol dokončených.");else smartHandler.postDelayed(()->pollSmartWatch(w),30000);});});}
+
  private volatile LanLogin lanLogin;
  private volatile long credentialGeneration=0;
  private static final class LanLogin {final Network network;final String ip,serial,user,pass;final int port;final long expires;LanLogin(Network n,String i,int p,String s,String u,String secret){network=n;ip=i;port=p;serial=s;user=u;pass=secret;expires=android.os.SystemClock.elapsedRealtime()+30*60*1000L;}}
@@ -118,9 +126,9 @@ public class MainActivity extends Activity {
     return getSharedPreferences("diagnostic_energy_presets",MODE_PRIVATE).edit().putString("presets",clean.toString()).commit();
    }catch(JSONException e){return false;}
   }
-  private String categoryPref(String k){switch(k){case "history":return "diagnostic_history";case "energy":return "diagnostic_energy_archive";case "presets":return "diagnostic_energy_presets";case "channels":return "diagnostic_channel_presets";case "sd":return "diagnostic_sd_archive";case "jobs":return "diagnostic_service_jobs";case "profiles":return "diagnostic_profiles";default:return null;}}
-  private String categoryKey(String k){switch(k){case "history":return "scans";case "energy":return "readings";case "presets":return "presets";case "channels":return "rows";case "sd":return "observations";case "jobs":return "jobs";case "profiles":return "profiles";default:return null;}}
-  @JavascriptInterface public String localStorageCounts(){JSONObject out=new JSONObject();for(String k:Arrays.asList("history","energy","presets","channels","sd","jobs","profiles")){try{out.put(k,new JSONArray(getSharedPreferences(categoryPref(k),MODE_PRIVATE).getString(categoryKey(k),"[]")).length());}catch(Exception ignored){}}return out.toString();}
+  private String categoryPref(String k){switch(k){case "history":return "diagnostic_history";case "energy":return "diagnostic_energy_archive";case "presets":return "diagnostic_energy_presets";case "channels":return "diagnostic_channel_presets";case "smart-events":return "diagnostic_smart_events";case "sd":return "diagnostic_sd_archive";case "jobs":return "diagnostic_service_jobs";case "profiles":return "diagnostic_profiles";default:return null;}}
+  private String categoryKey(String k){switch(k){case "history":return "scans";case "energy":return "readings";case "presets":return "presets";case "channels":return "rows";case "smart-events":return "events";case "sd":return "observations";case "jobs":return "jobs";case "profiles":return "profiles";default:return null;}}
+  @JavascriptInterface public String localStorageCounts(){JSONObject out=new JSONObject();for(String k:Arrays.asList("history","energy","presets","channels","sd","jobs","profiles","smart-events")){try{out.put(k,new JSONArray(getSharedPreferences(categoryPref(k),MODE_PRIVATE).getString(categoryKey(k),"[]")).length());}catch(Exception ignored){}}return out.toString();}
   @JavascriptInterface public boolean eraseLocalCategory(String k){String p=categoryPref(k),key=categoryKey(k);if(p==null||key==null||liveSession!=null||monitoring.get())return false;return getSharedPreferences(p,MODE_PRIVATE).edit().remove(key).commit();}
   @JavascriptInterface public String readWorkspace(){return getSharedPreferences("ui_settings",MODE_PRIVATE).getString("workspace","{}");}
   @JavascriptInterface public boolean writeWorkspace(String raw){if(raw==null||raw.length()>3000)return false;try{JSONObject x=new JSONObject(raw),out=new JSONObject();for(String k:Arrays.asList("favorites","recent")){JSONArray a=x.getJSONArray(k);int max="favorites".equals(k)?9:5;if(a.length()>max||("favorites".equals(k)&&a.length()==0))return false;JSONArray clean=new JSONArray();java.util.HashSet<String> seen=new java.util.HashSet<>();for(int i=0;i<a.length();i++){String v=a.getString(i);if(!Arrays.asList("sensors","communication","energy","triage","sd","history","monitor","audit","report","inventory","profiles","remote","tasks","compare","connection").contains(v)||!seen.add(v))return false;clean.put(v);}out.put(k,clean);}return getSharedPreferences("ui_settings",MODE_PRIVATE).edit().putString("workspace",out.toString()).commit();}catch(JSONException e){return false;}}
@@ -162,10 +170,12 @@ public class MainActivity extends Activity {
   }
   @JavascriptInterface public String readChannelPresets(){return getSharedPreferences("diagnostic_channel_presets",MODE_PRIVATE).getString("rows","[]");}
   @JavascriptInterface public boolean writeChannelPresets(String raw){if(raw==null||raw.length()>24000)return false;try{JSONArray a=new JSONArray(raw),clean=new JSONArray();if(a.length()>20)return false;java.util.HashSet<String> seen=new java.util.HashSet<>();for(int i=0;i<a.length();i++){JSONObject x=a.getJSONObject(i);String id=x.getString("device");JSONArray ch=x.getJSONArray("channels"),out=new JSONArray();if(!id.matches("[a-f0-9]{64}")||!seen.add(id)||ch.length()!=6)return false;boolean any=false;for(int k=0;k<6;k++){String v=ch.getString(k);if(!v.isEmpty()&&!v.matches("[a-fA-F0-9-]{16,64}"))return false;any|=!v.isEmpty();out.put(v);}if(!any)return false;JSONObject row=new JSONObject();row.put("device",id);row.put("channels",out);clean.put(row);}return getSharedPreferences("diagnostic_channel_presets",MODE_PRIVATE).edit().putString("rows",clean.toString()).commit();}catch(Exception e){return false;}}
+  @JavascriptInterface public void startSmartWatch(String ip,int port,String device){runOnUiThread(()->MainActivity.this.startSmartWatch(ip,port,device));}
+  @JavascriptInterface public void stopSmartWatch(){runOnUiThread(()->MainActivity.this.stopSmartWatch("Sledovanie zastavené používateľom."));}
   @JavascriptInterface public boolean smartEventsEnabled(){return getSharedPreferences("diagnostic_smart_events",MODE_PRIVATE).getBoolean("enabled",false);}
   @JavascriptInterface public void setSmartEventsEnabled(boolean enabled){getSharedPreferences("diagnostic_smart_events",MODE_PRIVATE).edit().putBoolean("enabled",enabled).apply();}
   @JavascriptInterface public String readSmartEvents(){return getSharedPreferences("diagnostic_smart_events",MODE_PRIVATE).getString("events","[]");}
-  @JavascriptInterface public boolean writeSmartEvents(String raw){if(raw==null||raw.length()>100000)return false;try{JSONArray a=new JSONArray(raw),clean=new JSONArray();if(a.length()>300)return false;long now=System.currentTimeMillis();for(int i=0;i<a.length();i++){JSONObject x=a.getJSONObject(i),out=new JSONObject();String kind=x.getString("kind"),device=x.getString("device");long t=x.getLong("t");int count=x.getInt("count");if(!Arrays.asList("scan-ok","scan-unknown","scan-reported","wss-start","wss-stop","wss-error","log-read","log-unavailable","watch-ok","watch-unknown").contains(kind)||(!device.isEmpty()&&!device.matches("[a-f0-9]{64}"))||t<0||t>now+60000||count<0||count>20000)return false;out.put("kind",kind);out.put("device",device);out.put("t",t);out.put("count",count);clean.put(out);}return getSharedPreferences("diagnostic_smart_events",MODE_PRIVATE).edit().putString("events",clean.toString()).commit();}catch(Exception e){return false;}}
+  @JavascriptInterface public boolean writeSmartEvents(String raw){if(raw==null||raw.length()>100000)return false;try{JSONArray a=new JSONArray(raw),clean=new JSONArray();if(a.length()>300)return false;long now=System.currentTimeMillis();for(int i=0;i<a.length();i++){JSONObject x=a.getJSONObject(i),out=new JSONObject();String kind=x.getString("kind"),device=x.getString("device");long t=x.getLong("t");int count=x.getInt("count");if(!Arrays.asList("scan-ok","scan-unknown","scan-reported","wss-start","wss-stop","wss-error","log-read","log-unavailable","watch-ok","watch-unknown").contains(kind)||(!device.isEmpty()&&!device.matches("[a-f0-9]{64}"))||t<0||t>now+60000||count<0||count>20000)return false;out.put("kind",kind);out.put("device",device);out.put("t",t);out.put("count",count);if(x.has("latency")){long v=x.getLong("latency");if(v<0||v>60000)return false;out.put("latency",v);}clean.put(out);}return getSharedPreferences("diagnostic_smart_events",MODE_PRIVATE).edit().putString("events",clean.toString()).commit();}catch(Exception e){return false;}}
   @JavascriptInterface public String readLastProfile(){return getSharedPreferences("ui_settings",MODE_PRIVATE).getString("last_profile","");}
   @JavascriptInterface public boolean writeLastProfile(String raw){if(raw==null||raw.length()>1500)return false;try{if(!raw.isEmpty()){JSONArray a=new JSONArray(raw);if(a.length()!=4)return false;JSONArray profiles=new JSONArray(readProfiles());boolean found=false;for(int i=0;i<profiles.length();i++){JSONObject p=profiles.getJSONObject(i);if(p.optString("mode").equals(a.getString(0))&&p.optString("address").equals(a.getString(1))&&p.optInt("port")==a.getInt(2)&&p.optString("name").equals(a.getString(3)))found=true;}if(!found)return false;}return getSharedPreferences("ui_settings",MODE_PRIVATE).edit().putString("last_profile",raw).commit();}catch(Exception e){return false;}}
   @JavascriptInterface public boolean forgetCurrentLogin(){if(liveSession!=null||monitoring.get())return false;String id=vaultId(remoteTarget);if(id==null)return false;synchronized(MainActivity.this){credentialGeneration++;credentialVault.remove(id);}return true;}
@@ -175,6 +185,7 @@ public class MainActivity extends Activity {
   @JavascriptInterface public void discover(){worker.execute(()->discoverLocal());}
   @JavascriptInterface public void inspect(String ip,int port){runOnUiThread(()->{if(liveSession!=null){js("window.authCancelled()");return;}if(!tryCachedLocal(ip,port,0,0,null,"window.authCancelled()"))worker.execute(()->inspectLocal(ip,port,null));});}
   @JavascriptInterface public void fetchLog(String ip,int port){runOnUiThread(()->{if(liveSession!=null){js("window.logCancelled()");return;}if(!tryCachedLocal(ip,port,1,0,null,"window.logCancelled()"))worker.execute(()->readSystemLog(ip,port,null));});}
+  @JavascriptInterface public void fetchSmartLog(String ip,int port,String expected){worker.execute(()->{try{if(!foreground||liveSession!=null||expected==null||!expected.matches("[a-f0-9]{64}"))throw new IOException();Lan l=lan();JSONObject id=identity(l,ip,port,2500);if(id==null||!expected.equals(localId(id.optString("serial"))))throw new IOException();LanLogin cached=lanLogin;Credentials c=null;if(cached!=null&&LoginPolicy.validLocal(cached.expires,android.os.SystemClock.elapsedRealtime(),l.network.equals(cached.network),cached.ip.equals(ip)&&cached.port==port,cached.serial.equals(id.optString("serial")))){c=new Credentials(cached.user,cached.pass);c.boundNetwork=l.network;c.boundIp=ip;c.boundPort=port;c.boundSerial=cached.serial;c.generation=credentialGeneration;}readSystemLog(ip,port,c,expected);if(c!=null&&(c.rejected||c.invalidBinding))lanLogin=null;}catch(Exception e){logResult("error","Log preskočený: identita alebo sieť sa zmenila.","");}});}
   @JavascriptInterface public void authenticateLog(String ip,int port){promptCredentials(ip,port,1);}
   @JavascriptInterface public void authenticate(String ip,int port){promptCredentials(ip,port,0);}
   @JavascriptInterface public void monitor(String ip,int port){promptCredentials(ip,port,2);}
@@ -234,7 +245,7 @@ public class MainActivity extends Activity {
  private static String clientUuid(){String s=java.util.UUID.randomUUID().toString();return s.substring(0,23)+s.substring(24);}
  private void legacyScan(RemoteTarget target,Credentials c){
   JSONArray checks=new JSONArray();String token=null,user=null;String note="Šifrovaná diagnostika ukončená.";boolean verified=false;
-  try{JSONObject id=remoteIdentity(target);verified=true;checks.put(makeCheck("Identita API","ok","Spárovaný kľúč · firmvér "+id.optString("version")+" · "+id.optLong("latency")+" ms"));
+  try{JSONObject id=remoteIdentity(target);verified=true;JSONObject identityCheck=makeCheck("Identita API","ok","Spárovaný kľúč · firmvér "+id.optString("version")+" · "+id.optLong("latency")+" ms");identityCheck.put("key","identity");checks.put(identityCheck);
    user=LegacyCrypto.component(c.user);
    JSONObject challenge=legacyValue(legacyEncrypted(target,"jdev/sys/getkey2/"+user));
    String hash=LegacyCrypto.passwordHash(c.user,c.pass,challenge.optString("salt"),challenge.optString("key"),challenge.optString("hashAlg"));
@@ -249,11 +260,12 @@ public class MainActivity extends Activity {
    note="Šifrované príkazy Loxone (Gen. 1), jednorazová tokenová diagnostika. Nie TLS. Chýbajúce údaje nie sú porucha.";
   }catch(Exception e){note="Experimentálne šifrované prihlásenie alebo čítanie neprešlo. Žiadny prechod na verejné HTTP Basic. Overte firmware, účet a kľúč.";}
   finally{if(token!=null&&user!=null){try{JSONObject end=legacyEncrypted(target,"jdev/sys/killtoken/"+LegacyCrypto.component(token)+"/"+user);if(!"200".equals(end.optString("Code",end.optString("code"))))note+=" Ukončenie krátkodobého tokenu nebolo potvrdené.";}catch(Exception e){note+=" Ukončenie krátkodobého tokenu nebolo potvrdené.";}}}
-  if(verified)completeRemoteChecks(checks);else remoteTarget=null;remoteResult(verified?"done":"blocked",note,verified,checks);
+  String device="";try{if(verified&&remoteTarget==target){remoteIdentity(target);device=localId(target.serial);}else verified=false;}catch(Exception e){verified=false;}if(verified)completeRemoteChecks(checks);else{remoteTarget=null;checks=new JSONArray();}remoteResult(verified?"done":"blocked",note,verified,checks,device);
  }
  private static void completeRemoteChecks(JSONArray checks){try{Set<String> seen=new HashSet<>();for(int i=0;i<checks.length();i++)seen.add(checks.getJSONObject(i).optString("key"));for(String path:DiagnosticPolicy.PATHS)if(!seen.contains(path)){JSONObject row=makeCheck(path,"unverified","Kontrola nebola vykonaná.");row.put("key",path);checks.put(row);}}catch(JSONException ignored){}}
- private void remoteResult(String state,String message,boolean ready,JSONArray checks){
-  String device="";try{RemoteTarget t=remoteTarget;if("done".equals(state)&&ready&&t!=null&&t.serial!=null)device=localId(t.serial);}catch(Exception ignored){}js("window.receiveRemote("+JSONObject.quote(state)+","+JSONObject.quote(message)+","+ready+","+checks.toString()+","+JSONObject.quote(device)+")");
+ private void remoteResult(String state,String message,boolean ready,JSONArray checks){remoteResult(state,message,ready,checks,"");}
+ private void remoteResult(String state,String message,boolean ready,JSONArray checks,String device){
+  js("window.receiveRemote("+JSONObject.quote(state)+","+JSONObject.quote(message)+","+ready+","+checks.toString()+","+JSONObject.quote(device)+")");
  }
  private JSONObject remoteRequest(RemoteTarget target,String path,Credentials c,int max)throws Exception{
   if(target==null||(!path.equals("/jdev/cfg/api")&&!DiagnosticPolicy.PATHS.contains(path)&&!path.equals("/status")))throw new IOException("Read-only paths");
@@ -352,8 +364,8 @@ public class MainActivity extends Activity {
     }catch(Exception e){row.put("value","Odpoveď nedostupná alebo nerozpoznaná.");}checks.put(row);
     if(c.rejected)break;
    }
-   completeRemoteChecks(checks);
-   remoteResult("done","Vzdialená jednorazová diagnostika · "+DiagnosticPolicy.authMessage(c.attempted,c.accepted,c.rejected,c.unsupportedChallenge),true,checks);
+   completeRemoteChecks(checks);if(remoteTarget!=target)throw new IOException("Target changed");remoteIdentity(target);
+   remoteResult("done","Vzdialená jednorazová diagnostika · "+DiagnosticPolicy.authMessage(c.attempted,c.accepted,c.rejected,c.unsupportedChallenge),true,checks,localId(id.optString("serial")));
   }catch(Exception e){remoteTarget=null;remoteResult("blocked","Spojenie alebo identita sa zmenili. Znova overte adresu.",false,new JSONArray());}
  }
  private static final class Lan{Network network;String ip;int prefix;Lan(Network n,String i,int p){network=n;ip=i;prefix=p;}}
@@ -404,9 +416,10 @@ public class MainActivity extends Activity {
  }
  private void logResult(String status,String message,String body){logResult(status,message,body,"");}
  private void logResult(String status,String message,String body,String device){js("window.receiveLog("+JSONObject.quote(status)+","+JSONObject.quote(message)+","+JSONObject.quote(body)+","+JSONObject.quote(device)+")");}
- private void readSystemLog(String ip,int port,Credentials credentials){
+ private void readSystemLog(String ip,int port,Credentials credentials){readSystemLog(ip,port,credentials,null);}
+ private void readSystemLog(String ip,int port,Credentials credentials,String expected){
   Lan l=lan();try{
-   JSONObject id=identity(l,ip,port,2500);if(id==null)throw new IOException("Unverified identity");
+   JSONObject id=identity(l,ip,port,2500);if(id==null||(expected!=null&&!expected.equals(localId(id.optString("serial")))))throw new IOException("Unverified identity");
    JSONObject r=http(l,ip,port,"/dev/fsget/log/def.log",5000,MAX_LOG,credentials);
    int status=r.optInt("http");
    if(status==401||status==403){logResult("auth","Log vyžaduje oprávnenie. Použite lokálny účet s minimálnymi potrebnými právami alebo importujte export z Configu.","");return;}
@@ -503,7 +516,7 @@ public class MainActivity extends Activity {
     else{config.put("status",DiagnosticPolicy.classify(status,""));config.put("value","HTTP "+status+" – môžete použiť manuálny import.");}
    }catch(Exception ignored){}
    checks.put(config);
-   js("window.receiveHealth("+checks.toString()+","+JSONObject.quote("Iba čítanie. Hodnoty bez overených jednotiek sa nehodnotia ako porucha."+configNote+(credentials!=null?" "+DiagnosticPolicy.authMessage(credentials.attempted,credentials.accepted,credentials.rejected,credentials.unsupportedChallenge):""))+","+JSONObject.quote(localId(id.optString("serial")))+","+id.optLong("latency")+")");
+   js("window.receiveHealth("+checks.toString()+","+JSONObject.quote("Iba čítanie. Hodnoty bez overených jednotiek sa nehodnotia ako porucha."+configNote+(credentials!=null?" "+DiagnosticPolicy.authMessage(credentials.attempted,credentials.accepted,credentials.rejected,credentials.unsupportedChallenge):""))+","+JSONObject.quote(localId(id.optString("serial")))+","+id.optLong("latency")+","+JSONObject.quote(ip)+","+port+")");
   }catch(Exception e){js("window.receiveHealth([],"+JSONObject.quote("Miniserver sa nepodarilo overiť. Stav hardvéru neznámy.")+")");}
  }
  private static String localId(String serial)throws Exception{
@@ -532,6 +545,6 @@ public class MainActivity extends Activity {
   else if(request==EXPORT){String text=pendingReport;pendingReport=null;if(text==null)return;worker.execute(()->{try(OutputStream out=getContentResolver().openOutputStream(uri)){if(out==null)throw new IOException();out.write(text.getBytes(StandardCharsets.UTF_8));runOnUiThread(()->android.widget.Toast.makeText(this,"Report uložený",android.widget.Toast.LENGTH_SHORT).show());}catch(Exception e){error("Export sa nepodaril.");}});}
  }
  @Override protected void onResume(){super.onResume();foreground=true;}
- @Override protected void onPause(){foreground=false;monitoring.set(false);LiveSocket s=liveSession;if(s!=null)s.stop();super.onPause();}
- @Override protected void onDestroy(){lanLogin=null;monitoring.set(false);LiveSocket s=liveSession;if(s!=null)s.stop();worker.shutdownNow();if(web!=null){web.removeJavascriptInterface("NativeDiagnostic");web.destroy();web=null;}super.onDestroy();}
+ @Override protected void onPause(){foreground=false;if(smartWatch!=null)stopSmartWatch("Aplikácia prešla na pozadie; sledovanie zastavené.");monitoring.set(false);LiveSocket s=liveSession;if(s!=null)s.stop();super.onPause();}
+ @Override protected void onDestroy(){smartWatch=null;smartHandler.removeCallbacksAndMessages(null);lanLogin=null;monitoring.set(false);LiveSocket s=liveSession;if(s!=null)s.stop();worker.shutdownNow();if(web!=null){web.removeJavascriptInterface("NativeDiagnostic");web.destroy();web=null;}super.onDestroy();}
 }
