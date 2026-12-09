@@ -122,7 +122,7 @@ probe=r"""
  window.receiveLiveInventory(ids.map(k=>({uuid:k,name:'Fixture '+k,state:'value',type:'InfoOnlyAnalog',ambiguous:false})));
  const now=Date.now();window.receiveLiveValues([{uuid:'pv',value:3800,receivedAt:now},{uuid:'load',value:2400,receivedAt:now},{uuid:'grid',value:-400,receivedAt:now},{uuid:'battery',value:-1000,receivedAt:now},{uuid:'soc',value:70,receivedAt:now}]);
  check(get('liveCards').textContent.includes('3800'),'WSS value UI');get('nextLiveFilter').value='fresh';get('nextLiveFilter').dispatchEvent(new Event('change'));check(get('liveCards').querySelectorAll('[data-quality=fresh]').length===5,'Fresh state filter');get('nextLiveFilter').value='all';get('nextLiveFilter').dispatchEvent(new Event('change'));
- get('proLiveSelect').value='pv';get('proLiveSelect').dispatchEvent(new Event('change'));get('multiLivePanel').open=true;get('multiSelect0').value='pv';get('multiSelect0').dispatchEvent(new Event('change'));
+ get('proLiveSelect').value='pv';get('proLiveSelect').dispatchEvent(new Event('change'));get('multiLivePanel').open=true;check(get('multiLiveSlots').children.length===6,'Six live channels');get('multiSelect0').value='pv';get('multiSelect0').dispatchEvent(new Event('change'));
  window.receiveLiveValues([{uuid:'pv',value:3900,receivedAt:now}]);
  document.querySelector('[data-tab=overview]').click();
  check(get('proModules').children.length===9&&get('studioAllModules').children.length===15,'Studio module launcher');
@@ -162,7 +162,7 @@ html=html.replace("</body></html>",probe+"</body></html>")
 with tempfile.TemporaryDirectory() as tmp:
     path=Path(tmp)/"smoke.html"
     path.write_text(html,encoding="utf-8")
-    for width,height in ((320,700),(390,844),(430,932),(1280,720),(1920,1080)):
+    for width,height in ((320,700),(390,844),(430,932),(768,1024),(1280,720),(1920,1080)):
         profile=Path(tmp)/f"profile-{width}"
         args=[browser,"--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--disable-background-networking","--no-first-run","--no-default-browser-check",f"--user-data-dir={profile}",f"--window-size={width},{height}","--virtual-time-budget=3000","--dump-dom",path.as_uri()]
         result=subprocess.run(args,capture_output=True,text=True,timeout=60)
