@@ -36,3 +36,7 @@ The new emulator workflow uses a synthetic Miniserver identity endpoint on the r
 - Nearby background responses are same-installation historical observations in a ±2 minute window, not cause.
 - Home summary: no scan shows unknown, not zero; historical scan shows a timestamp.
 - Native service: disable notification channel during monitoring, expect stop on next check. Android emulator #1 was blocked before execution at KVM setup. No native runtime pass is claimed.
+
+
+## 10 December 2026 field observation (0.950)
+Screenshot confirms /status HTTP 404, /data/status HTTP 200, one recognized Extension row, 58 visualization objects, 2,019,188 bytes transferred. It confirms successful retrieval, not actual log content, complete inventory or hardware health. 0.960 adds full accepted input processing; verify on device.

@@ -28,3 +28,6 @@ java -cp "$tmp" sk.loxdiagnostic.app.RestorePolicyTest
 
 javac -d "$tmp" app/src/main/java/sk/loxdiagnostic/app/{LanDiscovery,BackgroundPolicy}.java tests/BackgroundPolicyTest.java
 java -cp "$tmp" sk.loxdiagnostic.app.BackgroundPolicyTest
+
+javac -d "$tmp" app/src/main/java/sk/loxdiagnostic/app/LogTransfer.java tests/LogTransferTest.java
+java -cp "$tmp" sk.loxdiagnostic.app.LogTransferTest
