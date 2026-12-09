@@ -22,7 +22,7 @@ probe=r"""
  const get=id=>document.getElementById(id);
  check(document.querySelector('nav .ui-icon'),'Navigation icon initialization');
  check(get('studioBottom').children.length===5,'Five destination navigation');check(get('projectDiffFilter')&&get('logProtocolFilter'),'Inspection controls exist');get('nextCustomize').click();check(!get('nextFavoriteEditor').hidden,'Customize workspace');const fav=get('nextFavoriteOptions').querySelector('input:checked');fav.click();check(get('proModules').children.length===8,'Remove favorite');get('nextFavoriteReset').click();check(get('proModules').children.length===9,'Restore favorites');get('nextCustomize').click();
- check(get('studioCpuValue').textContent==='—','No fabricated dashboard data');
+ check(get('studioCpuValue').textContent==='—','No fabricated dashboard data');check(get('v230HomeTrend').textContent.includes('Bez uložených'),'No invented historical samples');
  get('studioCatalogToggle').click();check(!get('studioCatalog').hidden,'All modules accessible');get('studioSearch').value='Audit';get('studioSearch').dispatchEvent(new Event('input'));check([...get('studioAllModules').children].filter(x=>!x.hidden).length===1,'Module search');get('studioSearch').value='';get('studioSearch').dispatchEvent(new Event('input'));get('studioCatalogToggle').click();
  get('demoBtn').click();
  check(get('metrics').children.length>=5,'Demo audit metrics');
@@ -149,7 +149,7 @@ probe=r"""
  check(!get('connectionStrip').classList.contains('streaming'),'Closed WSS strip');
  check(!get('liveEnergyResult').textContent.includes('0.000 kW'),'Disconnected balance invalidated');
  document.querySelector('[data-tab=profiles]').click();
- get('proJob').value='TEST-JOB';get('proInstallation').value='Fixture site';get('proJobOpen').click();
+ get('proJob').value='TEST-JOB';get('proInstallation').value='Fixture site';get('v230JobFindings').value='Fixture findings';get('v230JobCheck-backup').value='done';get('proJobOpen').click();check(get('reportNotes').value.includes('Fixture findings')&&get('serviceCheck-backup').value==='done','Job detail and checklist handoff');
  check(get('reportReference').value==='TEST-JOB'&&get('reportInstallation').value==='Fixture site','Service job handoff');
 
  document.querySelector('[data-tab=report]').click();get('reportGenerate').click();check(!get('reportCsv').disabled,'CSV available');
