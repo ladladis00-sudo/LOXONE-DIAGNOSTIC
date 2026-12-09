@@ -1,0 +1,17 @@
+/* Documented semicolon-delimited def.log timestamps and bounded status summaries.
+   No assumed timezone, no raw message, UUID, path, IP or account in output. */
+(function(root){'use strict';
+function wallTime(line){const m=String(line||'').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?\s*;/);if(!m)return null;const [,y,mo,d,h,mi,s,f='']=m,Y=+y,M=+mo,D=+d;if(Y<1970||Y>9999||M<1||M>12||D<1||D>new Date(Date.UTC(Y,M,0)).getUTCDate()||+h>23||+mi>59||+s>59)return null;return y+'-'+mo+'-'+d+' '+h+':'+mi+':'+s+(f?'.'+f.padEnd(3,'0'):'');}
+const known=[
+ ['restart','system','Reštart Miniservera',/\b(?:reboot loxone miniserver|neustart des systems|miniserver restart)\b/i],
+ ['program-start','system','Spustenie programu',/^(?:PRG Start \d+(?:\.\d+){1,4}|PRG start program)\s*$/i],
+ ['program-change','system','Zmena programu',/^(?:Program send:|Loading sps_new\.zip\b)/i],
+ ['internet','network','Hlásená nedostupnosť internetu',/\b(?:keine internetverbindung|no internet connection)\b/i],
+ ['remote-register','network','Chyba registrácie Remote Connect',/\bremote connect register error\b/i],
+ ['insecure','security','Hlásené nezabezpečené prihlásenie',/\b(?:unsichere zugangsdaten|insecure (?:user|admin|credentials))\b/i],
+ ['shade','shading','Hlásená prekážka alebo blokovanie pohonu',/\b(?:obstacle detected|motor blocked)\b/i],
+ ['valve','heating','Hlásený problém ventilu',/\b(?:valve stuck|no valve detected|mechanical defect)\b/i],
+ ['ventilation','ventilation','Hlásenie ventilácie',/\b(?:filter change due|ventilation error)\b/i]
+];
+function analyze(raw){if(typeof raw!=='string'||raw.length>524288)throw Error('Nepovolená veľkosť logu.');const lines=raw.split(/\r\n|\n|\r/);if(lines.length>20000)throw Error('Maximálne 20 000 riadkov.');const events=[],counts={},messages={};let wallCount=0,unclassified=0,backward=0,last=null;for(let i=0;i<lines.length;i++){const line=lines[i].slice(0,3000),t=wallTime(line);if(!t)continue;wallCount++;if(last&&t.slice(0,19)<last.slice(0,19))backward++;last=t;const body=line.slice(line.indexOf(';')+1).trim();const status=body.match(/^(Information|Info|Warning|Important|Critical)\s+(\d{1,6})\b(?:\s+(QUITTED|CLEARED|ACKNOWLEDGED|RESOLVED))?\s*,/i);const rule=known.find(x=>x[3].test(body));if(!status&&!rule){unclassified++;continue;}const code=status?Number(status[2]):null,level=status?status[1].toLowerCase():'event',ack=!!status?.[3],type=rule?.[0]||'status-message',category=rule?.[1]||'system',label=rule?.[2]||'Systémové hlásenie';const key=type+(code===null?'':':'+code);counts[key]=(counts[key]||0)+1;messages[key]={type,category,label,code,count:counts[key]};events.push({line:i+1,wall:t,type,category,label,level,code,ack});if(events.length>1000)events.shift();}return {wallCount,unclassified,backward,groups:Object.values(messages).sort((a,b)=>b.count-a.count).slice(0,100),events:events.reverse(),note:'Čas podľa hodín Miniservera, bez známeho časového pásma. Zmeny času a reštarty môžu ovplyvniť poradie; historické hlásenie nie je aktuálna porucha. Potvrdenie hlásenia nie je dôkaz opravy.'};}
+const api={wallTime,analyze};if(typeof module!=='undefined')module.exports=api;else root.LoxDefLog=api;})(typeof globalThis!=='undefined'?globalThis:this);
