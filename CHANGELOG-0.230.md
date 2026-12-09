@@ -19,3 +19,5 @@ Existing read-only Miniserver operations unchanged. No cloud uploads, background
 Visual QA after build #67: actual preview review revealed poor contrast on several light-theme buttons and an incorrectly captured live-monitor scene. This revision explicitly fixes light-theme controls, compacts the phone dashboard, moves optional history below tool cards, and validates active modules in isolated preview fixtures. Shared-state detection now also covers separate objects with the same name.
 
 Wide-layout visual QA: actual tablet and TV previews showed empty grid cells. Explicit dashboard grid rows now keep the Miniserver and telemetry panels side by side, with a browser geometry assertion at wide viewports.
+
+Follow-up visual QA: light mode explicitly sets native web color-scheme and fixed control colors, then removes overrides in dark mode. Browser test measures a 4.5:1 text/background contrast ratio rather than comparing one exact serialized RGB string.
