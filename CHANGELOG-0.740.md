@@ -1,0 +1,2 @@
+# 0.740 Alpha — non-destructive selective backup restore
+Encrypted backup preview supports explicit per-category restore only into empty profiles, energy mappings, channel presets, manual SD observations or service jobs. Existing native validators reused. Restored jobs are detached from scan references; historical measurements remain separate and not restored as verified live evidence. No credentials, automatic connection or overwrite. Explicit local/remote retry buttons; terminal WSS errors preserved.

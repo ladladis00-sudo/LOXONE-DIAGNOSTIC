@@ -22,3 +22,6 @@ java -cp "$tmp" sk.loxdiagnostic.app.DiagnosticBodyTest
 
 javac -d "$tmp" app/src/main/java/sk/loxdiagnostic/app/ReconnectPolicy.java tests/ReconnectPolicyTest.java
 java -cp "$tmp" sk.loxdiagnostic.app.ReconnectPolicyTest
+
+javac -d "$tmp" app/src/main/java/sk/loxdiagnostic/app/RestorePolicy.java tests/RestorePolicyTest.java
+java -cp "$tmp" sk.loxdiagnostic.app.RestorePolicyTest
