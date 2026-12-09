@@ -122,11 +122,15 @@ public class MainActivity extends Activity {
   }
   @JavascriptInterface public String readServiceJobs(){return getSharedPreferences("diagnostic_service_jobs",MODE_PRIVATE).getString("jobs","[]");}
   @JavascriptInterface public boolean writeServiceJobs(String raw){
-   if(raw==null||raw.length()>18000)return false;
-   try{JSONArray a=new JSONArray(raw);if(a.length()>30)return false;JSONArray clean=new JSONArray();long now=System.currentTimeMillis();
-    for(int i=0;i<a.length();i++){JSONObject p=a.getJSONObject(i);String ref=p.optString("reference","").trim(),name=p.optString("installation","").trim();long stamp=p.optLong("timestamp",-1);
-     if(ref.isEmpty()||ref.length()>80||name.isEmpty()||name.length()>120||stamp<0||stamp>now+60000)return false;
-     JSONObject j=new JSONObject();String status=p.optString("status","open");if(!Arrays.asList("open","working","closed").contains(status))return false;j.put("reference",ref);j.put("installation",name);j.put("timestamp",stamp);j.put("status",status);clean.put(j);}
+   if(raw==null||raw.length()>180000)return false;
+   try{JSONArray a=new JSONArray(raw);if(a.length()>30)return false;JSONArray clean=new JSONArray();long now=System.currentTimeMillis();java.util.HashSet<String> ids=new java.util.HashSet<>();
+    for(int i=0;i<a.length();i++){JSONObject p=a.getJSONObject(i);String ref=p.optString("reference","").trim(),name=p.optString("installation","").trim(),device=p.optString("device",""),before=p.optString("before",""),after=p.optString("after",""),findings=p.optString("findings",""),status=p.optString("status","open");long stamp=p.optLong("timestamp",-1);
+     if(ref.isEmpty()||ref.length()>80||name.isEmpty()||name.length()>120||stamp<0||stamp>now+60000||findings.length()>1000||!Arrays.asList("open","working","closed").contains(status)||(!device.isEmpty()&&!device.matches("[a-f0-9]{64}")))return false;
+     JSONArray key=new JSONArray();key.put(ref);key.put(name);key.put(device);if(!ids.add(key.toString()))return false;
+     if(device.isEmpty()&&(!before.isEmpty()||!after.isEmpty()))return false;
+     long bt=-1,at=-1;try{if(!before.isEmpty())bt=java.time.Instant.parse(before).toEpochMilli();if(!after.isEmpty())at=java.time.Instant.parse(after).toEpochMilli();}catch(Exception e){return false;}if(bt>now+60000||at>now+60000||(!after.isEmpty()&&(before.isEmpty()||at<=bt))||before.length()>40||after.length()>40)return false;
+     JSONArray checklist=p.optJSONArray("checklist"),out=new JSONArray();java.util.HashSet<String> seen=new java.util.HashSet<>();if(checklist!=null){if(checklist.length()>7)return false;for(int z=0;z<checklist.length();z++){JSONObject item=checklist.getJSONObject(z);String id=item.getString("id"),state=item.getString("state");if(!Arrays.asList("backup","identity","network","logs","storage","comparison","handover").contains(id)||!Arrays.asList("pending","done","na").contains(state)||!seen.add(id))return false;JSONObject q=new JSONObject();q.put("id",id);q.put("state",state);out.put(q);}}
+     JSONObject j=new JSONObject();j.put("reference",ref);j.put("installation",name);j.put("timestamp",stamp);j.put("status",status);j.put("device",device);j.put("before",before);j.put("after",after);j.put("findings",findings);j.put("checklist",out);clean.put(j);}
     return getSharedPreferences("diagnostic_service_jobs",MODE_PRIVATE).edit().putString("jobs",clean.toString()).commit();
    }catch(JSONException e){return false;}
   }

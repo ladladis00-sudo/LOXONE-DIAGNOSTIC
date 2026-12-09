@@ -17,3 +17,5 @@ test('protocol counts aggregate only recognized groups',()=>{a.deepEqual(P.proto
 
 test('six channel shared window and safe CSV',()=>{a.deepEqual(P.sharedWindow([{points:[{t:1000,v:1}]},{points:[{t:4000,v:2}]}],2),{start:2000,end:4000});a.ok(P.channelCsv([{uuid:'=formula',points:[{t:0,v:2}]}]).includes("'=formula"));});
 test('paired daily archive rejects different identities and preserves missing values',()=>{const now=new Date(2026,11,9,12).getTime(),device='a'.repeat(64),pv={device,role:'dailyPv',rows:[{device,role:'dailyPv',uuid:'1234567890abcdef',sign:1,t:now,v:3}]},load={device,role:'dailyLoad',rows:[]};a.equal(P.pairDays(pv,load,7,now).at(-1).pv,3);a.equal(P.pairDays(pv,load,7,now).at(-1).load,null);a.equal(P.pairDays(pv,{...load,device:'b'},7,now).length,0);});
+
+test('heap comparison remains ratio and rejects unknown values',()=>{const a1={device:'a',timestamp:'2026-01-01',checks:[{key:'/jdev/sys/heap',status:'ok',value:'20/100 kB'}]},b={...a1,timestamp:'2026-01-02',checks:[{key:'/jdev/sys/heap',status:'ok',value:'30/100 kB'}]};a.equal(P.compareMeasurements(a1,b).heap.delta,10);a.equal(P.compareMeasurements(a1,{...b,checks:[]}).heap,null);});
