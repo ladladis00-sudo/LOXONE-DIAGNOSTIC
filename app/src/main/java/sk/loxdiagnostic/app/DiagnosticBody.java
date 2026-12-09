@@ -7,6 +7,9 @@ public final class DiagnosticBody {
  public static final class Log {public final String text;public final int bytes;public final boolean partial;Log(String t,int b,boolean p){text=t;bytes=b;partial=p;}}
  public static String xml(byte[] bytes){if(bytes.length>=2){int a=bytes[0]&255,b=bytes[1]&255;if(a==255&&b==254)return stripBom(new String(bytes,StandardCharsets.UTF_16LE));if(a==254&&b==255)return stripBom(new String(bytes,StandardCharsets.UTF_16BE));if(a==0&&b==60)return new String(bytes,StandardCharsets.UTF_16BE);if(a==60&&b==0)return new String(bytes,StandardCharsets.UTF_16LE);}String header=new String(bytes,0,Math.min(bytes.length,256),StandardCharsets.ISO_8859_1);java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)^\\s*<\\?xml[^>]{0,180}\\bencoding\\s*=\\s*[\"'](ISO-8859-1|windows-1252)[\"']").matcher(header);if(m.find())return new String(bytes,java.nio.charset.Charset.forName(m.group(1)));return stripBom(new String(bytes,StandardCharsets.UTF_8));}
  public static String stripBom(String s){return s!=null&&s.startsWith("\uFEFF")?s.substring(1):s==null?"":s;}
+ public static Log completeLog(InputStream input)throws IOException{
+  long start=System.nanoTime();try(InputStream in=input;ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[8192];for(int n;(n=in.read(b))!=-1;){if(n==0)continue;if(n>MAX_TRANSFER-out.size()||System.nanoTime()-start>20_000_000_000L)throw new TooLarge();out.write(b,0,n);}byte[] raw=out.toByteArray();return new Log(stripBom(new String(raw,StandardCharsets.UTF_8)),raw.length,false);}
+ }
  public static Log log(InputStream input,int window,int limit)throws IOException{
   if(window<=0||limit<window||limit>MAX_TRANSFER)throw new IllegalArgumentException("limits");
   byte[] ring=new byte[window],b=new byte[8192];ByteArrayOutputStream prefix=new ByteArrayOutputStream();boolean binary=false;int total=0,pos=0;long start=System.nanoTime();

@@ -16,19 +16,19 @@ const protocols=[
 // Only accept unambiguous ISO-8601 timestamps with an explicit zone at line start.
 function timestamp(line){const m=String(line).match(/^\s*\[?(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})(?=\s|\]|$)/);if(!m)return null;const [,y,mo,d,hh,mm,ss,ms='',zone]=m;if(+mo<1||+mo>12||+d<1||+d>new Date(Date.UTC(+y,+mo,0)).getUTCDate()||+hh>23||+mm>59||+ss>59)return null;if(zone!=='Z'&&(+zone.slice(1,3)>14||+zone.slice(4)>59||(+zone.slice(1,3)===14&&+zone.slice(4)!==0)))return null;const t=Date.parse(y+'-'+mo+'-'+d+'T'+hh+':'+mm+':'+ss+ms+zone);return Number.isFinite(t)?t:null;}
 function compareGroups(a,b){const map=new Map();for(const [side,r] of [['before',a],['after',b]])for(const x of r?.groups||[]){const key=x.protocol+'|'+x.rule,item=map.get(key)||{protocol:x.protocol,rule:x.rule,label:x.label,before:0,after:0};item[side]=x.count;map.set(key,item);}return [...map.values()].map(x=>({...x,delta:x.after-x.before})).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));}
-function analyze(raw){
+function analyze(raw,options={}){const limit=options.full===true?8*1024*1024:LIMIT,maxLines=options.full===true?200000:MAX_LINES;
  if(typeof raw!=='string')throw Error('Očakáva sa textový log.');
- if(raw.length>LIMIT)throw Error('Log je príliš veľký (max. 512 KiB / 524288 znakov).');
+ if(raw.length>limit)throw Error('Log je príliš veľký pre zvolený režim analýzy.');
  if(raw.indexOf('\0')>=0||/^\s*[<{]/.test(raw))throw Error('Očakáva sa obyčajný textový log, nie XML, JSON alebo binárny súbor.');
- const lines=raw.split(/\r\n|\n|\r/);if(lines.length>MAX_LINES)throw Error('Maximálne 20 000 riadkov; vyberte kratší úsek logu.');
+ const lines=raw.split(/\r\n|\n|\r/);if(lines.length>maxLines)throw Error('Maximálne '+maxLines+' riadkov; vyberte kratší úsek logu.');
  const groups=new Map(),events=[];let matched=0,protocolLines=0,unparsedTime=0,timedCount=0;
  for(let i=0;i<lines.length;i++){
   const line=lines[i].slice(0,2000);
   const p=protocols.find(([,re])=>re.test(line));if(!p)continue;protocolLines++;
-  if(/\b(?:no\s+(?:errors?|failures?|timeouts?|crc\s+errors?)|without\s+errors?|0\s+errors?|errors?\s*[:=]\s*0|kein(?:e|en)?\s+fehler|bez\s+ch[ýy]b|recovered|reconnected|restored|resolved|online again)\b/i.test(line))continue;
+  if(/\b(?:QUITTED|CLEARED|ACKNOWLEDGED|no\s+(?:errors?|failures?|timeouts?|crc\s+errors?)|without\s+errors?|0\s+errors?|errors?\s*[:=]\s*0|kein(?:e|en)?\s+fehler|bez\s+ch[ýy]b|recovered|reconnected|restored|resolved|online again)\b/i.test(line))continue;
   const r=rules.find(x=>x.pattern.test(line));if(!r)continue;matched++;
   const key=p[0]+'|'+r.id;const g=groups.get(key)||{protocol:p[0],rule:r.id,label:r.label,advice:r.advice,count:0,lines:[]};
-  g.count++;if(g.lines.length<12)g.lines.push(i+1);groups.set(key,g);const t=timestamp(line);if(t===null)unparsedTime++;else timedCount++;if(events.length<1000)events.push({t,line:i+1,protocol:p[0],rule:r.id,label:r.label});
+  g.count++;if(g.lines.length<12)g.lines.push(i+1);groups.set(key,g);const t=timestamp(line);if(t===null)unparsedTime++;else timedCount++;events.push({t,line:i+1,protocol:p[0],rule:r.id,label:r.label});if(events.length>1000)events.shift();
  }
  return {source:'text-log',lineCount:lines.length,protocolLines,matched,events,unparsedTime,timedCount,groups:[...groups.values()].sort((a,b)=>b.count-a.count),note:'Historické textové indikácie. Nejde o potvrdené aktuálne poruchy ani počet unikátnych incidentov. Nulový počet nezaručuje bezchybnú komunikáciu.'};
 }
