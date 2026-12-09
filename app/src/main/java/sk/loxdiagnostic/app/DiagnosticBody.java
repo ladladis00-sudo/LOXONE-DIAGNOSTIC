@@ -8,10 +8,10 @@ public final class DiagnosticBody {
  public static String stripBom(String s){return s!=null&&s.startsWith("\uFEFF")?s.substring(1):s==null?"":s;}
  public static Log log(InputStream input,int window,int limit)throws IOException{
   if(window<=0||limit<window||limit>MAX_TRANSFER)throw new IllegalArgumentException("limits");
-  byte[] ring=new byte[window],b=new byte[8192];int total=0,pos=0;long start=System.nanoTime();
-  try(InputStream in=input){for(int n;(n=in.read(b))!=-1;){if(n==0)continue;if(n>limit-total||System.nanoTime()-start>20_000_000_000L)throw new TooLarge();for(int i=0;i<n;i++){ring[pos]=b[i];pos=(pos+1)%window;}total+=n;}}
+  byte[] ring=new byte[window],b=new byte[8192];ByteArrayOutputStream prefix=new ByteArrayOutputStream();boolean binary=false;int total=0,pos=0;long start=System.nanoTime();
+  try(InputStream in=input){for(int n;(n=in.read(b))!=-1;){if(n==0)continue;if(n>limit-total||System.nanoTime()-start>20_000_000_000L)throw new TooLarge();if(prefix.size()<4096)prefix.write(b,0,Math.min(n,4096-prefix.size()));for(int i=0;i<n;i++){if(b[i]==0)binary=true;ring[pos]=b[i];pos=(pos+1)%window;}total+=n;}}
   int len=Math.min(total,window),off=total>=window?pos:0;byte[] out=new byte[len];for(int i=0;i<len;i++)out[i]=ring[(off+i)%window];
-  boolean partial=total>window;int first=0;if(partial){while(first<len&&out[first]!='\n'&&out[first]!='\r')first++;while(first<len&&(out[first]=='\n'||out[first]=='\r'))first++;}
+  boolean partial=total>window;String startText=stripBom(prefix.toString(StandardCharsets.UTF_8.name())).trim();if(binary||(partial&&(startText.startsWith("<")||startText.startsWith("{"))))return new Log("",total,true);int first=0;if(partial){while(first<len&&out[first]!='\n'&&out[first]!='\r')first++;while(first<len&&(out[first]=='\n'||out[first]=='\r'))first++;}
   String text=stripBom(new String(out,first,len-first,StandardCharsets.UTF_8));
   String[] lines=text.split("\\r\\n|\\n|\\r",-1);if(lines.length>MAX_LINES){text=String.join("\n",java.util.Arrays.copyOfRange(lines,lines.length-MAX_LINES,lines.length));partial=true;}
   return new Log(text,total,partial);

@@ -1,0 +1,2 @@
+# 0.710 Alpha — verified remote diagnostic paths
+Adds read-only status endpoint fallback for verified HTTPS/VPN remote scans and explicit remote log retrieval with saved HTTPS credentials or a one-time native prompt. No legacy public HTTP fallback, no TLS bypass. Distinct local/remote UI, unknown topology counts shown as unknown. Bounded log tail rejects truncated markup and binary input. Hardware compatibility remains unverified.
