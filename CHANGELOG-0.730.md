@@ -1,0 +1,2 @@
+# 0.730 Alpha — actionable communication diagnostics
+Status XML encoding compatibility (UTF-8/UTF-16 and declared ISO-8859-1/Windows-1252), bounded status wrapper support, alternate endpoint also when no Extensions recognized, response-format labels, communication summary, retry and redacted support export. Native and JS regression fixtures. The actual field response format and hardware behavior still need verification.
