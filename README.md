@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.500 Alpha
+# LOXONE DIAGNOSTIC — 0.650 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -160,3 +160,7 @@ See [CHANGELOG-0.350.md](CHANGELOG-0.350.md) and [ROADMAP-1.0.md](ROADMAP-1.0.md
 
 # 0.500 Alpha — field-service evidence checkpoint
 Adds explicit before/after comparison of the last two verified scans per installation, conservative trend detection (three recent observations vs five or more baseline observations), installation portfolio, timestamped log windows and tests. Existing diagnostic, job and report workflows retained. No physical topology or verified hardware compatibility, no automatic repair, no full proprietary project parser, no 24/7 Android service, no production approval. Version is a development checkpoint, not completion of every roadmap item.
+
+
+# 0.650 Alpha — local monitoring import and portfolio checkpoint
+Adds standalone private LAN monitoring agent (Python, SQLite, no credentials), separately labelled manual JSON import in Android/browser, session-aware response sequences, validation and tests. Retains 0.500 portfolio and maintenance. Does not implement Android 24/7 background service, automatic reconnect, authenticated agent imports, encrypted backup, full localization or commercial release. File picker support in native WebView requires device validation; paste is a fallback. Agent is experimental, not physically validated.
