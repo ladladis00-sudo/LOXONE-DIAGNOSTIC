@@ -29,3 +29,10 @@ Record results independently for each firmware/transport. Do not send raw logs o
 
 ## Android native lifecycle fixture
 The new emulator workflow uses a synthetic Miniserver identity endpoint on the runner loopback. It verifies only Android service lifecycle, local archive behavior, notification, and rejection of the wrong identity. Physical devices, production firmware, battery optimization, Android TV and real LAN behavior remain open.
+
+
+## 0.950 additional cases
+- Compare simultaneous reported faults only within the same verified scan and unique Extension identity; test duplicate keys and mixed installations.
+- Nearby background responses are same-installation historical observations in a ±2 minute window, not cause.
+- Home summary: no scan shows unknown, not zero; historical scan shows a timestamp.
+- Native service: disable notification channel during monitoring, expect stop on next check. Android emulator #1 was blocked before execution at KVM setup. No native runtime pass is claimed.

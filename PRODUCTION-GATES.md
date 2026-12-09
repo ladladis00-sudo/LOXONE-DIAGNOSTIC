@@ -1,17 +1,19 @@
-# Production gate status — 0.840 Alpha
+# Production gate status — 0.950 Alpha
 
-Not a production 1.0 release. Automated fixtures and successful compilation do not demonstrate hardware compatibility.
+This is a pre-release test checkpoint, not a production 1.0 or a paid app.
 
 | Gate | State |
 |---|---|
-| Java, JavaScript, Python, offline UI, Android debug assembly | Builds 90–96 and 99–100 successful; check subsequent run |
+| Java, JavaScript, Python, offline UI, Android debug assembly | 0.840 build #102 passed; check 0.950 run separately |
+| Native Android instrumentation tests | Compilation added to normal CI; emulator #1 blocked by KVM setup, no device tests executed |
 | Actual Gen.1/Gen.2 local status and log scan | Open; 0.700–0.750 target reported field failures |
 | HTTPS/VPN status and log, WSS reconnect | Implemented with bounded retries; physical tests open |
-| Native long-term Android background service | Experimental connected-device foreground service implemented; synthetic emulator lifecycle test added, result pending; actual device/Doze/TV tests and Play declaration open |
-| Tree/Air/Link physical topology and complete proprietary formats | Open; only explicit observations and supported formats |
-| Encrypted export and selective restore | Implemented; no overwrite, no native history restore; physical tests and independent review open |
-| Complete SK/CS/EN/DE localization, accessibility | Partial |
-| Independent security review, privacy documentation, trademark/legal review | Open |
-| Production signing, licensing, Google Play listing and billing | Open |
+| Android background service / TV | 4/8/24 h connected-device service; real device/Doze/TV tests and Play declaration open |
+| Tree/Air/Link topology | Explicit project-state mappings and presets; no verified physical topology or complete proprietary parser |
+| Service evidence | Observed summaries, paired scans, co-occurring extension faults, native background observation comparison; no confirmed root-cause inference |
+| Backup | Encrypted export and selective non-destructive restore; native history restore and independent review open |
+| Localization | Navigation and major controls in SK/CS/EN/DE; dynamic diagnostics and native dialogs partly Slovak |
+| Security | Targeted guard review; independent security review open |
+| Commercial release | Draft privacy/distribution documents; developer identity, signing, AAB, billing, legal/trademark review, store approval open |
 
-Required pilot: at least 30 representative sanitized scenarios; record firmware, transport and actual results. See FIELD-VALIDATION.md. No actuator commands, writes, safety bypasses, reboots or firmware changes.
+No actuator commands, writes, safety bypasses, reboots or firmware changes. Verify actual firmware and hardware independently. Test results are evidence, not release approval.

@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.840 Alpha
+# LOXONE DIAGNOSTIC — 0.950 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -184,3 +184,7 @@ See [0.800](CHANGELOG-0.800.md), [0.810](CHANGELOG-0.810.md) and [0.820](CHANGEL
 
 ## Native test suite
 [Android emulator workflow](.github/workflows/emulator.yml) exercises the notification-visible background observer using an isolated synthetic HTTP identity endpoint. It checks refusal of the wrong identity, persistent samples while the activity is stopped, notification presence, and explicit shutdown. This is not a real Miniserver or Android TV validation. Check CI results separately.
+
+
+## 0.950 integrated pre-release checkpoint
+See [changelog](CHANGELOG-0.950.md), [release preparation](RELEASE-0.950.md), [draft privacy statement](PRIVACY-DRAFT.md), [production gates](PRODUCTION-GATES.md) and [field validation](FIELD-VALIDATION.md). Latest test artifacts are in GitHub Releases and Actions; no claim of production readiness. Android emulator run #1 was blocked by unavailable KVM before executing any device test.
