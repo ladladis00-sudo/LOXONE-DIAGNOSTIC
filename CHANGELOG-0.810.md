@@ -1,0 +1,2 @@
+# 0.810 Alpha — background lifecycle and time guards
+Serializes archive writes and shutdown, rejects duplicate starts while ending, avoids orphan stop records after a failed first identity check, stops when monitoring notifications are disabled, splits observation sessions when wall-clock time changes or samples are delayed, and preserves local start error messages. Clock policy tests. Hardware and Android lifecycle tests remain open.

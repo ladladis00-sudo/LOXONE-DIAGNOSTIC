@@ -23,7 +23,7 @@ public final class BackgroundWatch extends Service {
  private static volatile String current="",message="Monitorovanie nie je aktívne.";
  private final ScheduledExecutorService executor=Executors.newSingleThreadScheduledExecutor();
  private volatile boolean ending=false;
- private long started,networkHandle,previous=-1;private int hours,port,misses;private String ip,id,session;private Store store;
+ private long started,networkHandle,previous=-1,previousWall=-1;private boolean sessionOpen=false;private int hours,port,misses;private String ip,id,session;private Store store;
  public static boolean active(){return running;}
  public static String state(){try{return new JSONObject().put("running",running).put("device",current).put("message",message).toString();}catch(Exception e){return "{}";}}
  public static Intent intent(Context c,String ip,int port,String id,long network,int hours){return new Intent(c,BackgroundWatch.class).setAction(START).putExtra("ip",ip).putExtra("port",port).putExtra("id",id).putExtra("network",network).putExtra("hours",hours);}
@@ -31,10 +31,10 @@ public final class BackgroundWatch extends Service {
  @Override public IBinder onBind(Intent i){return null;}
  @Override public int onStartCommand(Intent i,int flags,int startId){
   if(i==null||!START.equals(i.getAction())){if(i!=null&&STOP.equals(i.getAction()))finish("Sledovanie zastavené.");else stopSelf();return START_NOT_STICKY;}
-  if(running)return START_NOT_STICKY;
+  if(running||ending)return START_NOT_STICKY;
   ip=i.getStringExtra("ip");port=i.getIntExtra("port",0);id=i.getStringExtra("id");hours=i.getIntExtra("hours",0);networkHandle=i.getLongExtra("network",-1);
   if(!BackgroundPolicy.target(ip,port,id,hours)||networkHandle<0){stopSelf();return START_NOT_STICKY;}
-  try{NotificationManager manager=getSystemService(NotificationManager.class);manager.createNotificationChannel(new NotificationChannel(CHANNEL,"LOXONE diagnostický monitoring",NotificationManager.IMPORTANCE_LOW));message="Overujem vybraný Miniserver.";
+  try{NotificationManager manager=getSystemService(NotificationManager.class);manager.createNotificationChannel(new NotificationChannel(CHANNEL,"LOXONE diagnostický monitoring",NotificationManager.IMPORTANCE_LOW));if(!manager.areNotificationsEnabled()||manager.getNotificationChannel(CHANNEL).getImportance()==NotificationManager.IMPORTANCE_NONE){finish("Povoľte notifikácie Black Box.");return START_NOT_STICKY;}message="Overujem vybraný Miniserver.";
    if(Build.VERSION.SDK_INT>=29)startForeground(NOTICE,notification(),ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);else startForeground(NOTICE,notification());
    store=new Store(this);running=true;current=id;started=SystemClock.elapsedRealtime();session=UUID.randomUUID().toString().replace("-","");
    executor.execute(()->{try{Sample first=probe();if(!"response".equals(first.kind)){finish("Prvá odpoveď nepotvrdila identitu; monitoring nezačal.");return;}record("start",null);sample(first);schedule();}catch(Exception e){finish("Monitoring sa nepodarilo spustiť.");}});
@@ -46,7 +46,7 @@ public final class BackgroundWatch extends Service {
   PendingIntent stop=PendingIntent.getService(this,1,new Intent(this,BackgroundWatch.class).setAction(STOP),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
   return new Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_menu_info_details).setContentTitle("LOXONE · Black Box").setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message)).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true).addAction(new Notification.Action.Builder(null,"Zastaviť",stop).build()).build();
  }
- private void notice(String text){message=text;if(running&&!ending){try{getSystemService(NotificationManager.class).notify(NOTICE,notification());}catch(Exception ignored){}}}
+ private synchronized void notice(String text){if(ending)return;message=text;if(running){try{getSystemService(NotificationManager.class).notify(NOTICE,notification());}catch(Exception ignored){}}}
  private Network network(){ConnectivityManager cm=getSystemService(ConnectivityManager.class);if(cm==null)return null;for(Network n:cm.getAllNetworks()){if(n.getNetworkHandle()!=networkHandle)continue;NetworkCapabilities cap=cm.getNetworkCapabilities(n);LinkProperties lp=cm.getLinkProperties(n);if(cap==null||lp==null||cap.hasTransport(NetworkCapabilities.TRANSPORT_VPN)||!(cap.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)||cap.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)))return null;for(LinkAddress a:lp.getLinkAddresses())if(LanDiscovery.sameSubnet(a.getAddress().getHostAddress(),ip,a.getPrefixLength()))return n;}return null;}
  private static final class Sample{final String kind;final Integer latency;Sample(String k,Integer l){kind=k;latency=l;}}
  private Sample probe(){
@@ -61,12 +61,13 @@ public final class BackgroundWatch extends Service {
    if(network()==null)return new Sample("route-lost",null);return hex.toString().equals(id)?new Sample("response",(int)Math.min(60000,SystemClock.elapsedRealtime()-start)):new Sample("identity-mismatch",null);
   }catch(Exception e){return new Sample("unverified",null);}finally{if(c!=null)c.disconnect();}
  }
- private void record(String kind,Integer latency){if(store!=null&&!ending)store.add(id,session,kind,latency);}
- private void sample(Sample s){if(ending)return;if("route-lost".equals(s.kind)){finish("Lokálna sieť sa zmenila alebo odpojila. Sledovanie ukončené.");return;}record(s.kind,s.latency);previous=SystemClock.elapsedRealtime();
+ private synchronized void record(String kind,Integer latency){if(store==null||ending)return;store.add(id,session,kind,latency);if("start".equals(kind))sessionOpen=true;else if("stop".equals(kind))sessionOpen=false;}
+ private synchronized void splitSession(){if(ending)return;record("stop",null);session=UUID.randomUUID().toString().replace("-","");record("start",null);misses=0;}
+ private void sample(Sample s){if(ending)return;if("route-lost".equals(s.kind)){finish("Lokálna sieť sa zmenila alebo odpojila. Sledovanie ukončené.");return;}record(s.kind,s.latency);previous=SystemClock.elapsedRealtime();previousWall=System.currentTimeMillis();
   if("identity-mismatch".equals(s.kind)){finish("Odpovedalo iné zariadenie; sledovanie ukončené.");return;}
   if("response".equals(s.kind)){notice(misses>=3?"Odpoveď opäť pozorovaná po "+misses+" neoverených kontrolách.":"API odpovedá · "+s.latency+" ms");misses=0;}else{misses++;notice(misses>=3?"Preverte spojenie: "+misses+" neoverených kontrol. Nie potvrdený výpadok napájania.":"Odpoveď neoverená · "+misses+" kontrol.");}}
- private void schedule(){if(!ending)executor.schedule(()->{if(ending)return;try{long now=SystemClock.elapsedRealtime();if(BackgroundPolicy.expired(started,now,hours)){finish("Čas sledovania uplynul.");return;}if(BackgroundPolicy.gap(previous,now)){record("stop",null);session=UUID.randomUUID().toString().replace("-","");record("start",null);misses=0;}sample(probe());schedule();}catch(Exception e){finish("Lokálny záznam sa nepodarilo uložiť.");}},BackgroundPolicy.INTERVAL,TimeUnit.MILLISECONDS);}
- private synchronized void finish(String text){if(ending)return;ending=true;message=text;running=false;current="";executor.shutdownNow();if(store!=null&&session!=null){try{store.add(id,session,"stop",null);}catch(Exception ignored){}store.close();store=null;}stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();}
+ private void schedule(){if(!ending)executor.schedule(()->{if(ending)return;try{long now=SystemClock.elapsedRealtime();if(BackgroundPolicy.expired(started,now,hours)){finish("Čas sledovania uplynul.");return;}if(BackgroundPolicy.gap(previous,now)||BackgroundPolicy.clockChanged(previous,now,previousWall,System.currentTimeMillis()))splitSession();if(!ending)sample(probe());schedule();}catch(Exception e){finish("Lokálny záznam sa nepodarilo uložiť.");}},BackgroundPolicy.INTERVAL,TimeUnit.MILLISECONDS);}
+ private synchronized void finish(String text){if(ending)return;ending=true;message=text;executor.shutdownNow();if(store!=null){if(sessionOpen){try{store.add(id,session,"stop",null);}catch(Exception ignored){}}sessionOpen=false;try{store.close();}catch(Exception ignored){}store=null;}stopForeground(STOP_FOREGROUND_REMOVE);current="";running=false;stopSelf();}
  @Override public void onDestroy(){finish("Monitorovanie ukončené.");super.onDestroy();}
  public static String list(Context c){try(Store s=new Store(c)){return s.devices().toString();}catch(Exception e){return "[]";}}
  public static String report(Context c,String id){if(id==null||!id.matches("[a-f0-9]{64}"))return "{}";try(Store s=new Store(c)){return s.report(id).toString();}catch(Exception e){return "{}";}}
