@@ -4,3 +4,6 @@ test('unrelated errors and negative/recovery statements not flagged',()=>{let r=
 test('no raw sensitive line in results',()=>{const r=c.analyze('Modbus TCP timeout user=secret password=secret IP=192.168.10.1');a.equal(r.matched,1);a.ok(!JSON.stringify(r).includes('secret'));a.ok(!JSON.stringify(r).includes('192.168'));});
 test('limits and rejects non-text format',()=>{a.throws(()=>c.analyze('x'.repeat(524289)));a.throws(()=>c.analyze('a\n'.repeat(20001)));a.throws(()=>c.analyze('<html>error</html>'));a.throws(()=>c.analyze('a\0b'));});
 test('empty result not presented as healthy',()=>{const r=c.analyze('');a.equal(r.matched,0);a.ok(r.note.includes('nezaručuje'));});
+
+test('explicit timezone timestamps and invalid dates',()=>{const r=c.analyze('2026-12-09T08:00:00+01:00 Tree device timeout\n2026-02-31T08:00:00Z Modbus TCP timeout\nAir device offline');a.equal(r.timedCount,1);a.equal(r.unparsedTime,2);a.equal(r.events[0].t,Date.parse('2026-12-09T07:00:00Z'));a.equal(c.timestamp('2026-12-09 08:00:00 no zone'),null);});
+test('log comparison counts missing groups as zero',()=>{const a1=c.analyze('Tree device timeout'),b1=c.analyze('Air device offline');a.deepEqual(c.compareGroups(a1,b1).map(x=>x.delta).sort(),[-1,1]);});

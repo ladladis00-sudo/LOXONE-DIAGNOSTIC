@@ -96,7 +96,7 @@ probe=r"""
  get('telemetryDecode').click();
  check(get('telemetryResult').textContent.includes('21.5'),'Binary telemetry decoding');
  document.querySelector('[data-tab=communication]').click();
- logAnalyze('Tree device timeout\nModbus TCP timeout\nModbus TCP timeout','Synthetic log');check(get('logProtocolChart').children.length===2,'Protocol chart');get('logProtocolFilter').value='Tree';get('logProtocolFilter').dispatchEvent(new Event('change'));check(get('logResults').textContent.includes('Tree')&&!get('logResults').textContent.includes('Modbus TCP'),'Protocol filter');clearLog();check(!get('logProtocolChart').children.length,'Clear stale log chart');
+ logAnalyze('Tree device timeout\nModbus TCP timeout\nModbus TCP timeout','Synthetic log');check(get('logProtocolChart').children.length===2,'Protocol chart');get('v230LogPin').click();check(get('v230LogDiff').textContent.includes('Základ:'),'Log baseline');get('v230LogUnpin').click();get('logProtocolFilter').value='Tree';get('logProtocolFilter').dispatchEvent(new Event('change'));check(get('logResults').textContent.includes('Tree')&&!get('logResults').textContent.includes('Modbus TCP'),'Protocol filter');clearLog();check(!get('logProtocolChart').children.length,'Clear stale log chart');
  get('extensionXml').value='<Status><Miniserver><Extension Name="Fixture extension" Online="0" Version="1"/></Miniserver></Status>';
  get('extensionParse').click();
  check(get('extensionImported').textContent.includes('Fixture extension'),'Extension XML rendering');
