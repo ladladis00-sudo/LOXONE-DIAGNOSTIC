@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.650 Alpha
+# LOXONE DIAGNOSTIC — 0.690 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -164,3 +164,7 @@ Adds explicit before/after comparison of the last two verified scans per install
 
 # 0.650 Alpha — local monitoring import and portfolio checkpoint
 Adds standalone private LAN monitoring agent (Python, SQLite, no credentials), separately labelled manual JSON import in Android/browser, session-aware response sequences, validation and tests. Retains 0.500 portfolio and maintenance. Does not implement Android 24/7 background service, automatic reconnect, authenticated agent imports, encrypted backup, full localization or commercial release. File picker support in native WebView requires device validation; paste is a fallback. Agent is experimental, not physically validated.
+
+
+## Current checkpoint
+See [CHANGELOG-0.660.md](CHANGELOG-0.660.md), [CHANGELOG-0.670.md](CHANGELOG-0.670.md), [CHANGELOG-0.680.md](CHANGELOG-0.680.md), [CHANGELOG-0.690.md](CHANGELOG-0.690.md) and [PRODUCTION-GATES.md](PRODUCTION-GATES.md). APKs remain debug-signed test builds. The [local monitoring agent](LOCAL-AGENT.md) is optional and separate. The [1.0 roadmap](ROADMAP-1.0.md) is not complete.

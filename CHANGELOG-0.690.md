@@ -1,0 +1,2 @@
+# 0.690 Alpha — homeowner and technician views
+Quick symptom shortcuts, clear actionable advice first, expandable evidence in homeowner mode and expanded evidence in technician mode, persistent mode preference in Android. No production readiness claim. Earlier 0.660–0.680 additions retained.
