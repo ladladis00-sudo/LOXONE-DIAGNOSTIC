@@ -111,6 +111,26 @@ body,.light body{background:var(--studio-bg);color:var(--studio-text);font-famil
 :root.light .studio-overview button:focus-visible,:root.light .connection-strip button:focus-visible{outline:2px solid #08775c;outline-offset:2px}
 :root.light .studio-overview button[aria-pressed=true]{border-color:#08775c!important;background:#e5f4ee!important}
 @media(max-width:600px){.studio-hero.hero-panel,.light .studio-hero.hero-panel{padding:9px 10px}.studio-hero .hero-copy p{margin-bottom:3px}.studio-fastbar button,.light .studio-fastbar button{min-height:44px;padding:5px 8px}.studio-instruments .studio-sectionhead{margin-bottom:3px}.studio-instruments{padding:7px}.studio-dial{min-height:79px}.studio-dial>svg{max-width:83px}.studio-dial .dial-read b{font-size:20px}.studio-dial .dial-label{font-size:8px}.studio-footnote{margin-top:5px}.studio-statuscards button,.light .studio-statuscards button{min-height:48px}.v230-scanstrip{padding:6px 9px}.studio-pagehead h2{font-size:20px}.studio-mini-history{margin-top:0}}
+
+/* Explicit desktop grid placement prevents gaps when a full-width panel precedes a half-width panel. */
+@media(min-width:768px){
+ .studio-overview:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+ .studio-overview>.studio-pagehead{grid-row:1;grid-column:1/-1}
+ .studio-overview>.studio-hero.hero-panel{grid-row:2;grid-column:1;min-width:0;height:100%}
+ .studio-overview>.studio-instruments{grid-row:2;grid-column:2;min-width:0;height:100%}
+ .studio-overview>.studio-fastbar{grid-row:3;grid-column:1/-1}
+ .studio-overview>.v230-scanstrip{grid-row:4;grid-column:1/-1}
+ .studio-overview>.studio-statuscards{grid-row:5;grid-column:1/-1}
+ .studio-overview>.studio-workspace{grid-row:6;grid-column:1/-1}
+ .studio-overview>.v230-mini-history{grid-row:7;grid-column:1/-1}
+ .studio-overview>.studio-fold:not(.v230-mini-history){grid-column:1/-1}
+ .studio-overview .studio-hero .hero-copy h2{font-size:clamp(20px,2.4vw,32px)}
+ .studio-overview .studio-hero .hero-actions{gap:7px;flex-wrap:wrap}
+ .studio-overview .studio-dials{align-items:stretch}
+ .studio-overview .studio-modules{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+ .studio-overview .studio-hero-art{max-width:100%}
+}
+@media(min-width:1280px){.studio-overview .studio-modules{grid-template-columns:repeat(9,minmax(0,1fr))}}
 </style></head><body><main><header class="studio-header"><div class="logo" aria-hidden="true">∿</div><div><h1>LOXONE <span>DIAGNOSTIC</span></h1><p class="muted">SERVICE INSTRUMENTS</p></div><div class="header-tools"><button id="themeToggle" aria-pressed="false" aria-label="Svetlá téma" class="theme-toggle">☀</button><span class="chip">0.230 · ALPHA</span><select id="uiLanguage" aria-label="Jazyk navigácie"><option value="sk">SK</option><option value="cs">CZ</option><option value="en">EN</option><option value="de">DE</option></select></div></header><div class="actions no-print studio-legacy-scan"><button id="startScan" class="primary">Nájsť Miniserver a spustiť diagnostiku</button></div><div class="connection-strip no-print" id="connectionStrip"><span class="connection-led"></span><div><b id="sessionTitle">Bez aktívnej relácie</b><small id="sessionDetail">Posledná kontrola zatiaľ nie je k dispozícii.</small></div><button id="sessionJump">Pripojenie</button></div><div class="navigation-shell no-print studio-subnav"><div class="nav-caption"><span id="workspaceLabel">WORKSPACE</span><span id="activeModuleLabel">Prehľad</span></div><div class="group-tabs" role="group" aria-label="Skupiny modulov"><button data-group="main" class="active">Centrum</button><button data-group="diag">Diagnostika</button><button data-group="data">Údaje</button><button data-group="access">Prístup</button></div><nav aria-label="Sekcie"><button class="active" data-tab="overview">Prehľad</button><button data-tab="audit">Audit</button><button data-tab="energy">Energia</button><button data-tab="inventory">Inventár</button><button data-tab="compare">Porovnanie</button><button data-tab="connection">Pripojenie</button><button data-tab="history">História</button><button data-tab="sd">SD karta</button><button data-tab="communication">Komunikácia</button><button data-tab="monitor">Výkon</button><button data-tab="report">Protokol</button><button data-tab="tasks">Úlohy</button><button data-tab="remote">Vzdialene</button><button data-tab="sensors">Senzory</button><button data-tab="profiles">Profily</button><button data-tab="triage">Odporúčania</button></nav></div>
 <section class="section studio-overview" id="overview">
 <div class="studio-pagehead"><div><span class="studio-eyebrow">SYSTEM / CONTROL CENTER</span><h2>Diagnostický prehľad<span>.</span></h2></div><span class="studio-readonly"><i></i> IBA ČÍTANIE</span></div>

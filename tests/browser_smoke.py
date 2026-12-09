@@ -80,7 +80,7 @@ probe=r"""
  check(document.querySelector('[data-tab=remote]').hidden,'Inactive group hidden');
  document.querySelector('[data-tab=overview]').click();
  check(get('radarReading').textContent==='4/5','Actual scan coverage');
- check(document.documentElement.scrollWidth<=window.innerWidth+2,'Overview horizontal overflow at '+innerWidth);
+ check(document.documentElement.scrollWidth<=window.innerWidth+2,'Overview horizontal overflow at '+innerWidth);if(innerWidth>=768){const hero=document.querySelector('.studio-hero').getBoundingClientRect(),inst=document.querySelector('.studio-instruments').getBoundingClientRect();check(Math.abs(hero.top-inst.top)<2&&hero.right<=inst.left+2,'Wide layout aligns hero and instruments');}
  document.querySelector('[data-tab=inventory]').click();
  check(get('inventoryGroups').querySelector('.room-card'),'Room inventory cards');check(get('inventoryTypeChart').children.length>0&&!get('inventoryExport').disabled,'Inventory chart and export');
  get('inventoryTable').click();

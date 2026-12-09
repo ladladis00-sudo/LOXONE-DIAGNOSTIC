@@ -17,3 +17,5 @@ Integrated implementation of the roadmap, not a production or paid release.
 Existing read-only Miniserver operations unchanged. No cloud uploads, background reconnect, automatic repair, production signing or billing. Debug keys may vary. Do not uninstall old version without exporting local records. The planned roadmap remains in ROADMAP-0.230.md.
 
 Visual QA after build #67: actual preview review revealed poor contrast on several light-theme buttons and an incorrectly captured live-monitor scene. This revision explicitly fixes light-theme controls, compacts the phone dashboard, moves optional history below tool cards, and validates active modules in isolated preview fixtures. Shared-state detection now also covers separate objects with the same name.
+
+Wide-layout visual QA: actual tablet and TV previews showed empty grid cells. Explicit dashboard grid rows now keep the Miniserver and telemetry panels side by side, with a browser geometry assertion at wide viewports.
