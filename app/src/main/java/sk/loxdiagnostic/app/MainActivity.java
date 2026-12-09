@@ -22,6 +22,12 @@ public class MainActivity extends Activity {
  private volatile String remoteVersion="";
  private final java.util.concurrent.atomic.AtomicLong remoteEpoch=new java.util.concurrent.atomic.AtomicLong();
  private volatile LiveSocket liveSession;
+ private volatile LiveRetry liveRetry;
+ private final android.os.Handler liveHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+ private static final class LiveRetry{final RemoteTarget target;final Network network;final long generation,started;int used;LiveRetry(RemoteTarget t,Network n,long g){target=t;network=n;generation=g;started=android.os.SystemClock.elapsedRealtime();}}
+ private boolean retryRoute(LiveRetry plan){ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);return plan!=null&&liveRetry==plan&&foreground&&remoteTarget==plan.target&&credentialGeneration==plan.generation&&cm!=null&&plan.network.equals(cm.getActiveNetwork());}
+ private void cancelLiveRetry(){LiveRetry plan=liveRetry;liveRetry=null;liveHandler.removeCallbacksAndMessages(null);if(plan!=null&&liveSession==null)liveStatus("closed","Opätovné pripájanie zastavené.",false);}
+ private void stopLiveSession(){cancelLiveRetry();LiveSocket s=liveSession;if(s!=null)s.stop();}
  private volatile boolean legacyExperiment=false;
  private static final class RemoteTarget {final URI origin;final Network vpn;final String serial;final java.security.PublicKey legacyKey;RemoteTarget(URI u,Network n,String s){this(u,n,s,null);}RemoteTarget(URI u,Network n,String s,java.security.PublicKey k){origin=u;vpn=n;serial=s;legacyKey=k;}}
  private final java.util.concurrent.atomic.AtomicBoolean monitoring=new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -114,9 +120,10 @@ public class MainActivity extends Activity {
   }
   @JavascriptInterface public void resolveRemote(String mode,String address,int port){if(liveSession!=null){remoteResult("blocked","Najskôr ukončite WSS reláciu.",false,new JSONArray());return;}long epoch=remoteEpoch.incrementAndGet();worker.execute(()->resolveRemoteTarget(mode,address,port,epoch));}
   @JavascriptInterface public void startLive(){runOnUiThread(()->promptLive());}
-  @JavascriptInterface public void stopLive(){LiveSocket s=liveSession;if(s!=null)s.stop();}
+  @JavascriptInterface public void startLiveRetry(boolean enabled){runOnUiThread(()->promptLive(enabled));}
+  @JavascriptInterface public void stopLive(){runOnUiThread(()->stopLiveSession());}
   @JavascriptInterface public void loginRemote(){runOnUiThread(()->promptRemote());}
-  @JavascriptInterface public void clearRemoteTarget(){remoteEpoch.incrementAndGet();remoteTarget=null;remoteVersion="";LiveSocket s=liveSession;if(s!=null)s.stop();}
+  @JavascriptInterface public void clearRemoteTarget(){remoteEpoch.incrementAndGet();remoteTarget=null;remoteVersion="";runOnUiThread(()->stopLiveSession());}
   @JavascriptInterface public void allowLegacyExperiment(boolean enabled){legacyExperiment=enabled;clearRemoteTarget();}
   @JavascriptInterface public void forgetLegacyPairings(){worker.execute(()->{legacyExperiment=false;remoteTarget=null;boolean ok=getSharedPreferences("legacy_pairing",MODE_PRIVATE).edit().clear().commit();pairFeedback(ok,ok?"Všetky lokálne párovania odstránené.":"Párovania sa nepodarilo odstrániť.");});}
   @JavascriptInterface public void pairLegacy(String ip,int port){worker.execute(()->pairLegacyLocal(ip,port));}
@@ -333,19 +340,40 @@ public class MainActivity extends Activity {
   catch(Exception e){String msg=e instanceof IOException?e.getMessage():null;remoteResult("blocked",msg!=null&&msg.length()<240&&!msg.contains("http://")&&!msg.contains("https://")?msg:"Externé pripojenie sa nepodarilo overiť.",false,new JSONArray());}
  }
  private void liveStatus(String phase,String message,boolean active){js("window.receiveLiveStatus("+JSONObject.quote(phase)+","+JSONObject.quote(message)+","+active+")");}
- private void promptLive(){
-  RemoteTarget target=remoteTarget;if(!foreground||liveSession!=null||target==null||target.vpn!=null||target.legacyKey!=null||!SessionPolicy.tlsLive(target.origin,remoteVersion)){liveStatus("error","Najskôr overte HTTPS adresu v karte Vzdialene. WSS je experimentálne a vyžaduje TLS a FW 11.2+.",false);return;}
-  String key=vaultId(target);String[] saved=credentialVault.read(key);if(saved!=null){startLiveWith(target,saved[0],saved[1],false,true);return;}
+ private void promptLive(){promptLive(false);}
+ private void promptLive(boolean reconnect){
+  RemoteTarget target=remoteTarget;if(!foreground||liveSession!=null||liveRetry!=null||smartWatch!=null||monitoring.get()||target==null||target.vpn!=null||target.legacyKey!=null||!SessionPolicy.tlsLive(target.origin,remoteVersion)){liveStatus("error","Najskôr overte HTTPS adresu v karte Vzdialene. WSS je experimentálne a vyžaduje TLS a FW 11.2+.",false);return;}
+  String key=vaultId(target);String[] saved=credentialVault.read(key);if(saved!=null){LiveRetry plan=null;if(reconnect){ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);Network n=cm==null?null:cm.getActiveNetwork();if(n!=null){plan=new LiveRetry(target,n,credentialGeneration);liveRetry=plan;}}startLiveWith(target,saved[0],saved[1],false,true,plan);return;}
   android.widget.LinearLayout panel=new android.widget.LinearLayout(this);panel.setOrientation(1);panel.setPadding(40,8,40,8);
   android.widget.EditText user=new android.widget.EditText(this);user.setHint("Používateľ");user.setSingleLine(true);panel.addView(user);
   android.widget.EditText pass=new android.widget.EditText(this);pass.setHint("Heslo");pass.setInputType(129);pass.setSingleLine(true);panel.addView(pass);android.widget.CheckBox remember=new android.widget.CheckBox(this);remember.setText("Zapamätať HTTPS prihlásenie na tomto zariadení");panel.addView(remember);
   android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle("Experimentálne WSS meranie").setMessage("Cieľ: "+target.origin+"\nTLS certifikát musí byť platný. Relácia najviac 10 minút v popredí, iba čítanie. Použite účet s minimálnymi právami.").setView(panel).setNegativeButton("Zrušiť",(a,b)->liveStatus("closed","Zrušené.",false)).setOnCancelListener(a->liveStatus("closed","Zrušené.",false)).setPositiveButton("Pripojiť",(a,b)->{
    String u=user.getText().toString(),p=pass.getText().toString();user.setText("");pass.setText("");if(!foreground||remoteTarget!=target||u.isEmpty()||u.contains(":")||p.isEmpty()||u.length()>256||p.length()>256){liveStatus("closed","Pripojenie zrušené.",false);return;}
-   startLiveWith(target,u,p,remember.isChecked(),false);
+   startLiveWith(target,u,p,remember.isChecked(),false,null);
   }).create();dialog.setOnShowListener(x->{if(dialog.getWindow()!=null)dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);});dialog.show();
  }
- private void startLiveWith(RemoteTarget target,String u,String p,boolean remember,boolean reused){if(!foreground||remoteTarget!=target||liveSession!=null){liveStatus("closed","Pripojenie zrušené.",false);return;}final String key=vaultId(target);final long generation=credentialGeneration;final String[] pending=remember?new String[]{u,p}:new String[2];
-   try{ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);Network initial=cm==null?null:cm.getActiveNetwork();if(initial==null)throw new IOException();LiveSocket s=new LiveSocket(target.origin,target.serial,u,p,()->initial.equals(cm.getActiveNetwork())&&remoteTarget==target,new LiveSocket.Sink(){public void status(String phase,String msg,boolean active){if(!active)liveSession=null;if(generation==credentialGeneration){if(active&&"authenticated".equals(phase)&&pending[0]!=null&&key!=null)credentialNotice(saveCredentialIfCurrent(generation,key,pending[0],pending[1])?"HTTPS prihlásenie bezpečne uložené.":"Prihlásenie sa nepodarilo bezpečne uložiť.");if(!active&&"auth-error".equals(phase)&&reused){credentialVault.remove(key);credentialNotice("Uložené prihlásenie bolo odmietnuté; zadajte nové údaje.");}}if(!active||"authenticated".equals(phase)){pending[0]=null;pending[1]=null;}if(active&&"streaming".equals(phase)){try{js("window.receiveLiveStatus("+JSONObject.quote(phase)+","+JSONObject.quote(msg)+",true,"+JSONObject.quote(localId(target.serial))+")");}catch(Exception e){liveStatus(phase,msg,active);}}else liveStatus(phase,msg,active);}public void inventory(JSONArray rows){js("window.receiveLiveInventory("+rows.toString()+")");}public void values(JSONArray rows){js("window.receiveLiveValues("+rows.toString()+")");}});liveSession=s;s.start();}catch(Exception e){liveSession=null;liveStatus("error","WSS sa nepodarilo spustiť.",false);}
+ private void startLiveWith(RemoteTarget target,String u,String p,boolean remember,boolean reused,LiveRetry plan){
+  if(!foreground||remoteTarget!=target||liveSession!=null||plan!=null&&!retryRoute(plan)){cancelLiveRetry();liveStatus("closed","Pripojenie zrušené.",false);return;}
+  final String key=vaultId(target);final long generation=credentialGeneration;final String[] pending=remember?new String[]{u,p}:new String[2];
+  try{ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);Network initial=cm==null?null:cm.getActiveNetwork();if(initial==null)throw new IOException();
+   final LiveSocket[] ref=new LiveSocket[1];long budget=plan==null?ReconnectPolicy.BUDGET_MS:ReconnectPolicy.BUDGET_MS-(android.os.SystemClock.elapsedRealtime()-plan.started);
+   LiveSocket s=new LiveSocket(target.origin,target.serial,u,p,()->foreground&&generation==credentialGeneration&&initial.equals(cm.getActiveNetwork())&&remoteTarget==target,new LiveSocket.Sink(){
+    public void status(String phase,String msg,boolean active){runOnUiThread(()->{
+     if(liveSession!=ref[0])return;
+     if(generation==credentialGeneration){if(active&&"authenticated".equals(phase)&&pending[0]!=null&&key!=null)credentialNotice(saveCredentialIfCurrent(generation,key,pending[0],pending[1])?"HTTPS prihlásenie bezpečne uložené.":"Prihlásenie sa nepodarilo bezpečne uložiť.");if(!active&&"auth-error".equals(phase)&&reused){credentialVault.remove(key);credentialNotice("Uložené prihlásenie bolo odmietnuté; zadajte nové údaje.");}}
+     if(!active||"authenticated".equals(phase)){pending[0]=null;pending[1]=null;}
+     if(active&&"streaming".equals(phase)){try{js("window.receiveLiveStatus("+JSONObject.quote(phase)+","+JSONObject.quote(msg)+",true,"+JSONObject.quote(localId(target.serial))+")");}catch(Exception e){liveStatus(phase,msg,true);}return;}
+     if(active){liveStatus(phase,msg,true);return;}
+     liveSession=null;liveStatus(phase,msg,false);
+     long delay=plan==null?0:ReconnectPolicy.delay(plan.used,android.os.SystemClock.elapsedRealtime()-plan.started,retryRoute(plan),foreground,key!=null,"transport-loss".equals(phase));
+     if(delay<=0){if(liveRetry==plan)cancelLiveRetry();return;}
+     plan.used++;liveStatus("reconnecting","Opätovné pripojenie "+plan.used+"/2 o "+delay/1000+" s. Staré údaje nie sú živé.",true);
+     liveHandler.postDelayed(()->{if(!retryRoute(plan)||liveSession!=null||android.os.SystemClock.elapsedRealtime()-plan.started>=ReconnectPolicy.BUDGET_MS){cancelLiveRetry();return;}String[] saved=credentialVault.read(key);if(saved==null){cancelLiveRetry();return;}startLiveWith(target,saved[0],saved[1],false,true,plan);},delay);
+    });}
+    public void inventory(JSONArray rows){runOnUiThread(()->{if(liveSession==ref[0])js("window.receiveLiveInventory("+rows.toString()+")");});}
+    public void values(JSONArray rows){runOnUiThread(()->{if(liveSession==ref[0])js("window.receiveLiveValues("+rows.toString()+")");});}
+   },budget);ref[0]=s;liveSession=s;s.start();
+  }catch(Exception e){liveSession=null;cancelLiveRetry();liveStatus("error","WSS sa nepodarilo spustiť.",false);}
  }
  private void promptRemote(){
   if(liveSession!=null){js("window.remoteCancelled()");return;}RemoteTarget target=remoteTarget;if(target==null||(target.legacyKey!=null&&!legacyExperiment)){remoteResult("blocked","Najskôr overte externé pripojenie.",false,new JSONArray());return;}
@@ -619,6 +647,6 @@ public class MainActivity extends Activity {
   else if(request==EXPORT){String text=pendingReport;pendingReport=null;if(text==null)return;worker.execute(()->{try(OutputStream out=getContentResolver().openOutputStream(uri)){if(out==null)throw new IOException();out.write(text.getBytes(StandardCharsets.UTF_8));runOnUiThread(()->android.widget.Toast.makeText(this,"Report uložený",android.widget.Toast.LENGTH_SHORT).show());}catch(Exception e){error("Export sa nepodaril.");}});}
  }
  @Override protected void onResume(){super.onResume();foreground=true;}
- @Override protected void onPause(){foreground=false;if(smartWatch!=null)stopSmartWatch("Aplikácia prešla na pozadie; sledovanie zastavené.");monitoring.set(false);LiveSocket s=liveSession;if(s!=null)s.stop();super.onPause();}
- @Override protected void onDestroy(){smartWatch=null;smartHandler.removeCallbacksAndMessages(null);lanLogin=null;monitoring.set(false);LiveSocket s=liveSession;if(s!=null)s.stop();worker.shutdownNow();if(web!=null){web.removeJavascriptInterface("NativeDiagnostic");web.destroy();web=null;}super.onDestroy();}
+ @Override protected void onPause(){foreground=false;cancelLiveRetry();if(smartWatch!=null)stopSmartWatch("Aplikácia prešla na pozadie; sledovanie zastavené.");monitoring.set(false);LiveSocket s=liveSession;if(s!=null)s.stop();super.onPause();}
+ @Override protected void onDestroy(){cancelLiveRetry();smartWatch=null;smartHandler.removeCallbacksAndMessages(null);lanLogin=null;monitoring.set(false);LiveSocket s=liveSession;if(s!=null)s.stop();worker.shutdownNow();if(web!=null){web.removeJavascriptInterface("NativeDiagnostic");web.destroy();web=null;}super.onDestroy();}
 }

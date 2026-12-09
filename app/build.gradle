@@ -6,8 +6,8 @@ android {
   applicationId 'sk.loxdiagnostic.app'
   minSdk 26
   targetSdk 35
-  versionCode 710
-  versionName '0.710.0-alpha'
+  versionCode 720
+  versionName '0.720.0-alpha'
  }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

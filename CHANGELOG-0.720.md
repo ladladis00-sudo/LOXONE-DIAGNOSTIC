@@ -1,0 +1,2 @@
+# 0.720 Alpha — bounded WSS reconnect
+Explicit opt-in reconnect after a previously streaming WSS session suffers a transient socket failure or timeout. Only existing saved HTTPS login, same network, target and credential generation; max two attempts (5 and 15 s) within total ten-minute foreground budget. No retry on auth, TLS, protocol, identity or normal close. Cancel on pause, target change or stop. Policy tests; physical firmware validation remains open.
