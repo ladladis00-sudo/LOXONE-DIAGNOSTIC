@@ -9,3 +9,7 @@ java -cp "$tmp" SessionPolicyTest
 java -cp "$tmp" ValueFramesTest
 
 java -cp "$tmp" LoginPolicyTest
+
+mkdir -p /tmp/lox-station-tests
+javac -d /tmp/lox-station-tests app/src/main/java/sk/loxdiagnostic/app/StationPolicy.java tests/StationPolicyTest.java
+java -cp /tmp/lox-station-tests sk.loxdiagnostic.app.StationPolicyTest

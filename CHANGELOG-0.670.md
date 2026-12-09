@@ -1,0 +1,2 @@
+# 0.670 Alpha — foreground station mode
+Configurable 1, 4 and 8 hour foreground watch sessions, 120/240/480 checks with bounded intervals, optional keep-screen-on, observed recovery alert after repeated unverified responses, explicit stop and lifecycle cleanup. Java policy tests. No Android background service, no push alert, no claim of actual TV/firmware validation; use local agent for independent monitoring.
