@@ -469,7 +469,7 @@ public class MainActivity extends Activity {
     Lan l=lan();if(l==null||!l.network.equals(initial.network)){message="Sieť sa zmenila; meranie ukončené.";break;}
     JSONObject id=identity(l,ip,port,2000);if(id==null||!serial.equals(id.optString("serial"))){message="Identita alebo dostupnosť Miniservera sa zmenila; meranie ukončené.";break;}
     if(!monitoring.get()||!foreground)break;
-    JSONObject sample=new JSONObject();sample.put("timestamp",System.currentTimeMillis());sample.put("latency",id.optLong("latency"));
+    JSONObject sample=new JSONObject();sample.put("timestamp",System.currentTimeMillis());sample.put("latency",id.optLong("latency"));sample.put("device",localId(serial));
     for(String path:new String[]{"/jdev/sys/cpu","/jdev/sys/heap"}){
      if(!monitoring.get()||!foreground||c.rejected)break;
      String name=path.endsWith("cpu")?"cpu":"heap";
@@ -515,7 +515,7 @@ public class MainActivity extends Activity {
     if(status==200){String body=r.optString("body");JSONObject doc=new JSONObject(body);if(doc.optJSONObject("controls")!=null){js("window.receiveFile('base',"+JSONObject.quote(body)+","+JSONObject.quote(localId(id.optString("serial")))+")");configNote=" Konfigurácia načítaná.";config.put("status","ok");config.put("value","Načítaná vizualizácia: "+doc.optJSONObject("controls").length()+" hlavných objektov. Výsledok nájdete v Audite.");}else{JSONObject ll=doc.optJSONObject("LL");if(ll!=null)config.put("status",DiagnosticPolicy.classify(status,ll.optString("Code",ll.optString("code"))));}}
     else{config.put("status",DiagnosticPolicy.classify(status,""));config.put("value","HTTP "+status+" – môžete použiť manuálny import.");}
    }catch(Exception ignored){}
-   checks.put(config);
+   checks.put(config);JSONObject after=identity(l,ip,port,2500);if(after==null||!id.optString("serial").equals(after.optString("serial")))throw new IOException("Identity changed");
    js("window.receiveHealth("+checks.toString()+","+JSONObject.quote("Iba čítanie. Hodnoty bez overených jednotiek sa nehodnotia ako porucha."+configNote+(credentials!=null?" "+DiagnosticPolicy.authMessage(credentials.attempted,credentials.accepted,credentials.rejected,credentials.unsupportedChallenge):""))+","+JSONObject.quote(localId(id.optString("serial")))+","+id.optLong("latency")+","+JSONObject.quote(ip)+","+port+")");
   }catch(Exception e){js("window.receiveHealth([],"+JSONObject.quote("Miniserver sa nepodarilo overiť. Stav hardvéru neznámy.")+")");}
  }

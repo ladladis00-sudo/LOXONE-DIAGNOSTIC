@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.250 Alpha
+# LOXONE DIAGNOSTIC — 0.300 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -149,3 +149,6 @@ See [ROADMAP-0.230.md](ROADMAP-0.230.md) and [CHANGELOG-0.230.md](CHANGELOG-0.23
 
 ## 0.250 integrated alpha
 See [CHANGELOG-0.250.md](CHANGELOG-0.250.md). Explicit one-tap profile selection, remembered HTTPS login, six-channel presets, observed energy period comparison and selected local record export. Test release only; physical hardware and credential-store validation remain open.
+
+## Diagnostic-first 0.300
+See [CHANGELOG-0.300.md](CHANGELOG-0.300.md). Full System Scan, Find My Problem, opt-in Black Box and actionable reports. Existing 0.250 modules retained. This is a test alpha, not all roadmap gates or production approval.
