@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.750 Alpha
+# LOXONE DIAGNOSTIC — 0.820 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -176,3 +176,7 @@ Field screenshots revealed generic log and XML failures. Fixed bounded log tail 
 
 ## 0.750 Alpha — field feedback checkpoint
 See [0.710 remote diagnostics](CHANGELOG-0.710.md), [0.720 WSS reconnect](CHANGELOG-0.720.md), [0.730 communication details](CHANGELOG-0.730.md), [0.740 selective restore](CHANGELOG-0.740.md), [0.750 def.log timeline](CHANGELOG-0.750.md) and [field validation](FIELD-VALIDATION.md). These are alpha changes, not completed production approval.
+
+
+## Background monitoring
+See [0.800](CHANGELOG-0.800.md), [0.810](CHANGELOG-0.810.md) and [0.820](CHANGELOG-0.820.md). Explicit local foreground service with visible notification, 4/8/24 h sessions, local SQLite archive, no passwords or cloud. Doze and process termination can interrupt monitoring. Not a certified availability service.

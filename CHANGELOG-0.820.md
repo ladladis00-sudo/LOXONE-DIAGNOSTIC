@@ -1,0 +1,2 @@
+# 0.820 Alpha — background build correction
+Qualifies java.net.Proxy to resolve Android/Java name conflict in build #97. Adds retention cutoff on read/export, browser checks for monitoring controls, updated docs. Older observations are pruned on write. Native device testing and actual FGS lifecycle validation still required.
