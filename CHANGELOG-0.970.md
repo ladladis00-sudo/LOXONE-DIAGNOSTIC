@@ -1,0 +1,2 @@
+# 0.970 Alpha — actionable full-log overview
+Top-level full log counts and direct timeline navigation, observed historical warning counts by original Miniserver date (acknowledgments excluded), separate acknowledgment statistics, historical smart findings linked only to the same verified installation, and system log rows in service report. No inferred timezone, unique incident count or current fault. Tests for scope, redaction and acknowledgment counts. Hardware full-log transfer still requires device validation.

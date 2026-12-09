@@ -29,13 +29,13 @@ jobs:
         run: python3 tests/capture_ui.py
       - uses: actions/upload-artifact@v4
         with:
-          name: LOXONE-DIAGNOSTIC-0.960-ui-preview
+          name: LOXONE-DIAGNOSTIC-0.970-ui-preview
           path: ui-preview/*.png
           if-no-files-found: error
       - run: gradle :app:assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: LOXONE-DIAGNOSTIC-0.960-alpha-debug
+          name: LOXONE-DIAGNOSTIC-0.970-alpha-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
@@ -48,7 +48,7 @@ jobs:
         run: |
           set -euo pipefail
           VERSION=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle)
-          test "$VERSION" = "0.960.0-alpha"
+          test "$VERSION" = "0.970.0-alpha"
           APK="LOXONE-DIAGNOSTIC-$VERSION.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$APK"
           sha256sum "$APK" > "$APK.sha256"
