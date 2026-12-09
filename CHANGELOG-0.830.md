@@ -1,0 +1,2 @@
+# 0.830 Alpha — confirmed device diagnostic signals
+Live Monitor supports explicit per-session mapping of existing numeric diagnostic inputs to online 0/1, battery percent or signal dBm; checks ambiguity, freshness and valid ranges. No physical topology inference, automatic threshold or configuration writes. Requires exposed project states and verified WSS. Official online status documentation: https://www.loxone.com/enen/kb/tree-extension/ . Battery and signal units are explicitly user-confirmed. New regression tests.
