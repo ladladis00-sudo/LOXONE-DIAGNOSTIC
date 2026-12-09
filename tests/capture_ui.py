@@ -21,9 +21,17 @@ scenes={
 }
 with tempfile.TemporaryDirectory() as tmp:
  for name,(w,h,action) in scenes.items():
-  p=Path(tmp)/f'{name}.html';p.write_text(html.replace('</body></html>','<script>'+action+'</script></body></html>'),encoding='utf-8')
+  p=Path(tmp)/f'{name}.html'
+  expected={'phone-energy':'energy','phone-live':'sensors','phone-diff':'compare','phone-topology':'communication','phone-log':'communication','phone-service':'report'}.get(name,'overview')
+  fixture="(()=>{try{"+action+";const active=document.querySelector('.section:not([hidden])');if(!active||active.id!=="+repr(expected)+")throw Error('wrong active module');document.documentElement.dataset.previewStatus='ok';}catch(e){document.documentElement.dataset.previewStatus='error';document.documentElement.dataset.previewError=String(e);}})();"
+  p.write_text(html.replace('</body></html>','<script>'+fixture+'</script></body></html>'),encoding='utf-8')
   path=out/f'{name}.png'
   args=[chrome,'--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--disable-background-networking','--no-first-run',f'--user-data-dir={Path(tmp)/name}',f'--window-size={w},{h}','--force-device-scale-factor=1','--virtual-time-budget=1200',f'--screenshot={path}',p.as_uri()]
+  validation=[x for x in args if not x.startswith('--screenshot=') and not x.startswith('--user-data-dir=')]
+  validation.insert(-1,f'--user-data-dir={Path(tmp)/(name+"-verify")}')
+  validation.insert(-1,'--dump-dom')
+  check=subprocess.run(validation,capture_output=True,timeout=60)
+  if check.returncode or b'data-preview-status="ok"' not in check.stdout: raise SystemExit('Preview fixture not applied: '+name+' '+check.stdout.decode(errors='replace')[:500])
   run=subprocess.run(args,capture_output=True,timeout=60)
   if run.returncode or not path.exists() or path.stat().st_size<12000: raise SystemExit('Screenshot failed: '+name+' exit='+str(run.returncode)+' size='+str(path.stat().st_size if path.exists() else 0)+' stderr='+run.stderr.decode(errors='replace')[-1000:])
   print(name,path.stat().st_size)

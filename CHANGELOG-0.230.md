@@ -15,3 +15,5 @@ Integrated implementation of the roadmap, not a production or paid release.
 | 0.230 | Versioned APK/HTML, CI, previews and SHA-256 prerelease workflow | Actual release confirmed only after CI passes |
 
 Existing read-only Miniserver operations unchanged. No cloud uploads, background reconnect, automatic repair, production signing or billing. Debug keys may vary. Do not uninstall old version without exporting local records. The planned roadmap remains in ROADMAP-0.230.md.
+
+Visual QA after build #67: actual preview review revealed poor contrast on several light-theme buttons and an incorrectly captured live-monitor scene. This revision explicitly fixes light-theme controls, compacts the phone dashboard, moves optional history below tool cards, and validates active modules in isolated preview fixtures. Shared-state detection now also covers separate objects with the same name.

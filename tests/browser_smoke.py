@@ -114,7 +114,7 @@ probe=r"""
  check(!get('legacyExperiment').checked,'Experimental remote off by default');
  document.querySelector('[data-tab=overview]').click();
  get('releaseDetails').click();check(!get('releasePanel').hidden,'Release info expandable');
- get('themeToggle').click();check(document.documentElement.classList.contains('light'),'Light theme');
+ get('themeToggle').click();check(document.documentElement.classList.contains('light'),'Light theme');check(getComputedStyle(get('studioQuickScan')).backgroundColor==='rgb(255, 255, 255)','Light quick actions contrast');
  get('themeToggle').click();check(!document.documentElement.classList.contains('light'),'Dark theme');
  document.querySelector('[data-tab=sensors]').click();
  window.receiveLiveStatus('streaming','Synthetic WSS UI fixture',true);

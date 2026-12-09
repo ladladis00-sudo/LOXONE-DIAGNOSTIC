@@ -9,3 +9,5 @@ test('marks missing EFM references and shared meter states as review, not confir
 
 test('bounded deep and malicious project inputs',()=>{let x={};for(let i=0;i<55;i++)x={child:x};assert.throws(()=>parse({controls:{a:x}}));assert.throws(()=>parse('{"controls":{"__proto__":{}}}'));});
 test('room category integrity and shared state findings do not expose state IDs',()=>{const r=audit({rooms:{},cats:{},controls:{a:{name:'A',room:'hidden',cat:'hidden',states:{x:'private-id'}},b:{name:'B',states:{x:'private-id'}}}});for(const k of ['room-reference','category-reference','shared-state'])assert.ok(r.findings.some(x=>x.rule===k));assert.ok(!JSON.stringify(r).includes('private-id'));});
+
+test('same name different object ids can share a state',()=>{const r=audit({controls:{a:{name:'Same',states:{x:'private-state'}},b:{name:'Same',states:{x:'private-state'}}}});assert.ok(r.findings.some(x=>x.rule==='shared-state'));assert.ok(!JSON.stringify(r).includes('private-state'));});
