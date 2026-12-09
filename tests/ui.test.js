@@ -8,3 +8,5 @@ test('all navigation and decorated controls are present',()=>{const html=fs.read
 test('remote access controls and dashboard are present',()=>{const html=fs.readFileSync('app/src/main/assets/index.html','utf8');for(const id of ['remote','remoteAddress','remoteResolve','remoteLogin','remoteExport','heroScan','heroRemote'])a.equal(html.split('id="'+id+'"').length,2,id);a.ok(!html.includes('dns.loxonecloud.com/504F00000000'));});
 
 test('all 16 modules accessible through grouped navigation',()=>{const html=fs.readFileSync('app/src/main/assets/index.html','utf8');const ids=[...html.matchAll(/data-tab="([^"]+)"/g)].map(x=>x[1]);a.equal(ids.length,16);a.equal(new Set(ids).size,16);for(const id of ids)a.ok(html.includes('id="'+id+'"'));for(const id of ['main','diag','data','access'])a.ok(html.includes('data-group="'+id+'"'));});
+
+test('incident dashboard controls and embedded core',()=>{const html=fs.readFileSync('app/src/main/assets/index.html','utf8');for(const id of ['incidentConnection','incidentGuidance','incidentTimeline','incidentHandoff'])a.equal(html.split('id="'+id+'"').length,2,id);a.ok(!html.includes('/*INCIDENT_CORE*/'));});
