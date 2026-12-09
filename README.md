@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.350 Alpha
+# LOXONE DIAGNOSTIC — 0.500 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -156,3 +156,7 @@ See [CHANGELOG-0.300.md](CHANGELOG-0.300.md). Full System Scan, Find My Problem,
 
 ## 0.350 Alpha
 See [CHANGELOG-0.350.md](CHANGELOG-0.350.md) and [ROADMAP-1.0.md](ROADMAP-1.0.md). Connection Doctor, incident timeline, foreground Black Box up to 120 checks, symptom workflows and redacted handoff. Hardware compatibility and background monitoring are not validated. Android CI regenerates the embedded HTML from source.
+
+
+# 0.500 Alpha — field-service evidence checkpoint
+Adds explicit before/after comparison of the last two verified scans per installation, conservative trend detection (three recent observations vs five or more baseline observations), installation portfolio, timestamped log windows and tests. Existing diagnostic, job and report workflows retained. No physical topology or verified hardware compatibility, no automatic repair, no full proprietary project parser, no 24/7 Android service, no production approval. Version is a development checkpoint, not completion of every roadmap item.
