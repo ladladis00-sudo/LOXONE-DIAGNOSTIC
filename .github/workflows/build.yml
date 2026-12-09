@@ -32,7 +32,7 @@ jobs:
           name: LOXONE-DIAGNOSTIC-0.950-ui-preview
           path: ui-preview/*.png
           if-no-files-found: error
-      - run: gradle :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
+      - run: gradle :app:assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: LOXONE-DIAGNOSTIC-0.950-alpha-debug
@@ -60,3 +60,26 @@ jobs:
         run: |
           echo '::warning::Direct release publication failed. Use the uploaded debug APK artifact; see the publication step for the error.'
           echo '### APK publication failed — use the build artifact' >> "$GITHUB_STEP_SUMMARY"
+
+  native-test-assembly:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+          cmdline-tools-version: '12266719'
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: python3 build_web.py
+      - name: Assemble native instrumentation tests separately
+        run: gradle :app:assembleDebugAndroidTest --no-daemon

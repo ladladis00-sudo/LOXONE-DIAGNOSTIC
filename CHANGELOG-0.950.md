@@ -2,3 +2,5 @@
 Adds observed home diagnostic summary, co-occurring Extension fault checks with same installation identity, nearby native background availability observations (±2 min), redacted correlation export, focused mobile layout, accessibility focus/reduced-motion CSS, and 28 additional SK/CS/EN/DE control translations. Compiles Android instrumentation APK in regular CI. All existing 0.840 features retained. Native emulator execution was blocked at KVM setup on the runner; physical hardware, actual topology, full localization, independent security audit and commercial release remain open. Debug test APK, not production 1.0.
 
 Additional targeted hardening: stop background service on notification permission/channel loss, block category deletion during live retry/foreground watch. Draft privacy and release preparation documents added. Not an independent security audit.
+
+Build #103 passed JS, Java policy, Python, browser and preview steps but instrumentation dependency downloads hit Maven HTTP 429. Native test assembly now runs in its own CI job, so the APK build and its publication have an independent status. Native compilation or execution is not claimed to have passed.

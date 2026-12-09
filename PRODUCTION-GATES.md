@@ -5,7 +5,7 @@ This is a pre-release test checkpoint, not a production 1.0 or a paid app.
 | Gate | State |
 |---|---|
 | Java, JavaScript, Python, offline UI, Android debug assembly | 0.840 build #102 passed; check 0.950 run separately |
-| Native Android instrumentation tests | Compilation added to normal CI; emulator #1 blocked by KVM setup, no device tests executed |
+| Native Android instrumentation tests | Separate native test assembly job; run #103 blocked by Maven HTTP 429, emulator #1 blocked by KVM; no device tests executed |
 | Actual Gen.1/Gen.2 local status and log scan | Open; 0.700–0.750 target reported field failures |
 | HTTPS/VPN status and log, WSS reconnect | Implemented with bounded retries; physical tests open |
 | Android background service / TV | 4/8/24 h connected-device service; real device/Doze/TV tests and Play declaration open |
