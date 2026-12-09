@@ -1,0 +1,2 @@
+# 0.700 Alpha — live feedback fixes
+Field screenshots revealed generic log and XML failures. Fixed bounded log tail reading (up to 8 MiB transfer, last 512 KiB and at most 20,000 lines), explicit transport/API/identity errors, BOM handling, /status to /data/status fallback for unsupported or malformed responses, separate status-source check from device counts, and Java regression tests. Does not bypass authentication, infer physical devices from missing data or claim actual field validation. Source: https://www.loxone.com/enen/kb/web-services/ .

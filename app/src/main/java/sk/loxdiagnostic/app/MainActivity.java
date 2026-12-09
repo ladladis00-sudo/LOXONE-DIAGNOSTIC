@@ -91,7 +91,7 @@ public class MainActivity extends Activity {
  private void error(String msg){js("window.receiveError("+JSONObject.quote(msg)+")");}
  private void result(boolean ok,String msg){js("window.receiveProbe("+ok+","+JSONObject.quote(msg)+")");}
  private static String read(InputStream in,int max)throws IOException{
-  try(InputStream input=in;ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=input.read(b))!=-1){if(out.size()+n>max)throw new IOException("Odpoveď príliš veľká");out.write(b,0,n);}return out.toString(StandardCharsets.UTF_8.name());}
+  try(InputStream input=in;ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=input.read(b))!=-1){if(out.size()+n>max)throw new DiagnosticBody.TooLarge();out.write(b,0,n);}return out.toString(StandardCharsets.UTF_8.name());}
  }
  private class Bridge {
   @JavascriptInterface public void pickFile(String kind){runOnUiThread(()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);try{startActivityForResult(i,"compare".equals(kind)?COMPARE:"log".equals(kind)?LOG:IMPORT);}catch(Exception e){error("Výber súboru nie je dostupný. Vložte JSON text.");}});}
@@ -400,7 +400,7 @@ public class MainActivity extends Activity {
   if(!path.equals("/jdev/cfg/api")&&!path.equals("/jdev/sys/getPublicKey")&&!path.equals("/jdev/cfg/getPublicKey")&&!path.equals("/data/LoxAPP3.json")&&!path.equals("/status")&&!path.equals("/data/status")&&!path.equals("/dev/fsget/log/def.log")&&!DiagnosticPolicy.PATHS.contains(path)&&!DiagnosticPolicy.taskPath(path)&&!DiagnosticPolicy.sensorPath(path))throw new IOException("Path not allowed");
   if(credentials!=null&&credentials.boundNetwork!=null){try{if(credentials.invalidBinding||!foreground||credentials.generation!=credentialGeneration||!credentials.boundNetwork.equals(l.network)||!ip.equals(credentials.boundIp)||port!=credentials.boundPort)throw new IOException("Session changed");JSONObject id=identity(l,ip,port,2000);if(id==null||!credentials.boundSerial.equals(id.optString("serial")))throw new IOException("Identity changed");}catch(Exception e){credentials.invalidBinding=true;throw e;}}
   HttpURLConnection c=(HttpURLConnection)l.network.openConnection(new URL("http://"+ip+":"+port+path),java.net.Proxy.NO_PROXY);
-  try{c.setInstanceFollowRedirects(false);c.setConnectTimeout(timeout);c.setReadTimeout(timeout);c.setRequestMethod("GET");c.setRequestProperty("Accept",path.equals("/dev/fsget/log/def.log")?"text/plain, application/octet-stream":path.equals("/status")||path.equals("/data/status")?"application/xml, text/xml, */*":"application/json");c.setRequestProperty("Connection","close");if(credentials!=null)c.setRequestProperty("Authorization","Basic "+android.util.Base64.encodeToString((credentials.user+":"+credentials.pass).getBytes(StandardCharsets.UTF_8),android.util.Base64.NO_WRAP));int status=c.getResponseCode();JSONObject r=new JSONObject();r.put("http",status);String challenge=c.getHeaderField("WWW-Authenticate");if(challenge!=null)r.put("challenge",challenge);if(status==200)r.put("body",read(c.getInputStream(),max));return r;}finally{c.disconnect();}
+  try{c.setInstanceFollowRedirects(false);c.setConnectTimeout(timeout);c.setReadTimeout(timeout);c.setRequestMethod("GET");c.setRequestProperty("Accept",path.equals("/dev/fsget/log/def.log")?"text/plain, application/octet-stream":path.equals("/status")||path.equals("/data/status")?"application/xml, text/xml, */*":"application/json");c.setRequestProperty("Connection","close");if(credentials!=null)c.setRequestProperty("Authorization","Basic "+android.util.Base64.encodeToString((credentials.user+":"+credentials.pass).getBytes(StandardCharsets.UTF_8),android.util.Base64.NO_WRAP));int status=c.getResponseCode();JSONObject r=new JSONObject();r.put("http",status);String challenge=c.getHeaderField("WWW-Authenticate");if(challenge!=null)r.put("challenge",challenge);if(status==200){if(path.equals("/dev/fsget/log/def.log")){DiagnosticBody.Log log=DiagnosticBody.log(c.getInputStream(),DiagnosticBody.LOG_WINDOW,DiagnosticBody.MAX_TRANSFER);r.put("body",log.text);r.put("bytes",log.bytes);r.put("partial",log.partial);}else r.put("body",read(c.getInputStream(),max));}return r;}finally{c.disconnect();}
  }
  private JSONObject identity(Lan l,String ip,int port,int timeout)throws Exception{
   long start=System.nanoTime();JSONObject response=http(l,ip,port,"/jdev/cfg/api",timeout,65536);if(response.optInt("http")!=200)return null;
@@ -422,18 +422,36 @@ public class MainActivity extends Activity {
  private void logResult(String status,String message,String body){logResult(status,message,body,"");}
  private void logResult(String status,String message,String body,String device){js("window.receiveLog("+JSONObject.quote(status)+","+JSONObject.quote(message)+","+JSONObject.quote(body)+","+JSONObject.quote(device)+")");}
  private void readSystemLog(String ip,int port,Credentials credentials){readSystemLog(ip,port,credentials,null);}
+ private String diagnosticError(Exception e){
+  if(e instanceof DiagnosticBody.TooLarge)return "prekročený bezpečnostný limit veľkosti alebo času prenosu";
+  if(e instanceof java.net.SocketTimeoutException)return "časový limit odpovede";
+  if(e instanceof java.net.ConnectException)return "spojenie odmietnuté alebo nedostupné";
+  if(e instanceof org.xmlpull.v1.XmlPullParserException)return "neplatný XML formát";
+  if(e instanceof IOException&&Arrays.asList("Identity changed","Unverified identity","Session changed","Outside selected LAN").contains(e.getMessage()))return "identita alebo lokálna sieť neoverená";
+  return "odpoveď nedostupná alebo nerozpoznaná";
+ }
+ private String apiCode(String body){
+  String raw=DiagnosticBody.stripBom(body).trim();try{
+   if(raw.startsWith("{")){JSONObject ll=new JSONObject(raw).optJSONObject("LL");String code=ll==null?"":ll.optString("Code",ll.optString("code"));return code.matches("[1-5][0-9]{2}")?code:"";}
+   if(raw.startsWith("<")&&!raw.toUpperCase(Locale.ROOT).contains("<!DOCTYPE")&&!raw.toUpperCase(Locale.ROOT).contains("<!ENTITY")){
+    org.xmlpull.v1.XmlPullParser p=android.util.Xml.newPullParser();p.setFeature(org.xmlpull.v1.XmlPullParser.FEATURE_PROCESS_DOCDECL,false);p.setInput(new StringReader(raw));for(int e=p.next();e!=org.xmlpull.v1.XmlPullParser.END_DOCUMENT;e=p.next())if(e==org.xmlpull.v1.XmlPullParser.START_TAG){String code="LL".equalsIgnoreCase(p.getName())?attribute(p,"Code"):"";return code.matches("[1-5][0-9]{2}")?code:"";}
+   }
+  }catch(Exception ignored){}return "";
+ }
  private void readSystemLog(String ip,int port,Credentials credentials,String expected){
-  Lan l=lan();try{
+  Lan l=lan();String stage="overenie identity";try{
    JSONObject id=identity(l,ip,port,2500);if(id==null||(expected!=null&&!expected.equals(localId(id.optString("serial")))))throw new IOException("Unverified identity");
-   JSONObject r=http(l,ip,port,"/dev/fsget/log/def.log",5000,MAX_LOG,credentials);
-   int status=r.optInt("http");
-   if(status==401||status==403){logResult("auth","Log vyžaduje oprávnenie. Použite lokálny účet s minimálnymi potrebnými právami alebo importujte export z Configu.","");return;}
-   if(status!=200){logResult("error","Log nedostupný (HTTP "+status+"). Neznamená to poruchu Modbus.","");return;}
-   String body=r.optString("body");String trimmed=body.trim();
-   if(trimmed.isEmpty()){logResult("unknown","Prázdny log – žiadne hodnotenie porúch.","");return;}
-   if(trimmed.startsWith("<")||trimmed.startsWith("{")||trimmed.indexOf(0)>=0){logResult("unknown","Odpoveď nie je rozpoznaný textový log; použite manuálny export.","");return;}
-   JSONObject after=identity(l,ip,port,2500);if(after==null||!id.optString("serial").equals(after.optString("serial")))throw new IOException("Identity changed");logResult("ok","Načítaný lokálny systémový log; vyhodnotenie textových indikácií, nie živý stav zbernice.",body,localId(id.optString("serial")));
-  }catch(Exception e){logResult("error","Log sa nepodarilo načítať (nedostupný, neoverená identita alebo viac ako 512 KiB). Skúste manuálny export.","");}
+   stage="GET /dev/fsget/log/def.log";
+   JSONObject r=http(l,ip,port,"/dev/fsget/log/def.log",8000,MAX_LOG,credentials);
+   int status=r.optInt("http");String body=DiagnosticBody.stripBom(r.optString("body")),trimmed=body.trim(),code=apiCode(body);
+   if(status==401||status==403||"401".equals(code)||"403".equals(code)){logResult("auth","Log chránený (HTTP "+status+(code.isEmpty()?"":" / API "+code)+"). Použite Načítať s prihlásením; ak účet nemá potrebné práva alebo firmvér nepodporuje HTTP Basic, použite export z Configu.","");return;}
+   if(status!=200||(!code.isEmpty()&&!"200".equals(code))){logResult("error","Log nedostupný (HTTP "+status+(code.isEmpty()?"":" / API "+code)+"). Neznamená to poruchu Modbus.","");return;}
+   if(trimmed.isEmpty()){logResult("unknown","Prázdny alebo neúplný log – žiadne hodnotenie porúch.","");return;}
+   if(trimmed.startsWith("<")||trimmed.startsWith("{")||trimmed.indexOf(0)>=0){logResult("unknown","HTTP 200, ale odpoveď nie je rozpoznaný textový log"+(code.isEmpty()?"":" (API "+code+")")+". Použite export z Configu.","");return;}
+   stage="opätovné overenie identity";JSONObject after=identity(l,ip,port,2500);if(after==null||!id.optString("serial").equals(after.optString("serial")))throw new IOException("Identity changed");
+   String note=r.optBoolean("partial")?"Načítaný len posledný úsek logu (max. 512 KiB / 20 000 riadkov), celý prenos "+r.optInt("bytes")+" B; staršie udalosti mimo analýzy.":"Načítaný systémový log, "+r.optInt("bytes")+" B.";
+   logResult("ok",note+" Historické indikácie, nie živý stav zbernice.",body,localId(id.optString("serial")));
+  }catch(Exception e){logResult("error","Log: "+stage+" – "+diagnosticError(e)+". Pri veľkom súbore použite kratší export z Configu.","");}
  }
  private JSONObject monitorValue(Lan l,String ip,int port,String path,Credentials c)throws Exception{
   JSONObject r=http(l,ip,port,path,2000,65536,c);
@@ -510,10 +528,7 @@ public class MainActivity extends Activity {
     check.put("status",state);
     }catch(Exception e){check.put("status","unverified");check.put("value","Odpoveď nedostupná alebo nerozpoznaná.");}checks.put(check);
    }
-   try{JSONObject r=http(l,ip,port,"/status",4000,1024*1024,credentials);if(r.optInt("http")==404)r=http(l,ip,port,"/data/status",4000,1024*1024,credentials);int status=r.optInt("http");
-    if(status==200){JSONArray devices=parseDevices(r.optString("body"));if(devices.length()==0)checks.put(makeCheck("Extensions","unverified","Žiadny rozpoznaný Extension v odpovedi; nemusí znamenať, že neexistuje."));else for(int i=0;i<devices.length();i++)checks.put(devices.getJSONObject(i));}
-    else checks.put(makeCheck("Extensions",DiagnosticPolicy.classify(status,""),"HTTP "+status));
-   }catch(Exception e){checks.put(makeCheck("Extensions","unverified","Nepodarilo sa overiť XML stav zariadení."));}
+   checksForExtensions(checks,l,ip,port,credentials);
    String configNote=" Konfigurácia zatiaľ nenačítaná.";
    JSONObject config=makeCheck("Konfigurácia LoxAPP3.json","unverified","Export nebol načítaný.");config.put("key","configuration");
    try{JSONObject r=http(l,ip,port,"/data/LoxAPP3.json",4000,MAX_FILE,credentials);int status=r.optInt("http");
@@ -524,18 +539,32 @@ public class MainActivity extends Activity {
    js("window.receiveHealth("+checks.toString()+","+JSONObject.quote("Iba čítanie. Hodnoty bez overených jednotiek sa nehodnotia ako porucha."+configNote+(credentials!=null?" "+DiagnosticPolicy.authMessage(credentials.attempted,credentials.accepted,credentials.rejected,credentials.unsupportedChallenge):""))+","+JSONObject.quote(localId(id.optString("serial")))+","+id.optLong("latency")+","+JSONObject.quote(ip)+","+port+")");
   }catch(Exception e){js("window.receiveHealth([],"+JSONObject.quote("Miniserver sa nepodarilo overiť. Stav hardvéru neznámy.")+")");}
  }
+ private void checksForExtensions(JSONArray checks,Lan l,String ip,int port,Credentials credentials)throws JSONException{
+  StringBuilder attempts=new StringBuilder();String finalStatus="unverified";String[] paths={"/status","/data/status"};
+  for(String path:paths){try{
+    JSONObject r=http(l,ip,port,path,5000,1024*1024,credentials);int status=r.optInt("http");String body=DiagnosticBody.stripBom(r.optString("body")),code=apiCode(body);
+    if(attempts.length()>0)attempts.append(" | ");attempts.append(path).append(": HTTP ").append(status);if(!code.isEmpty())attempts.append(" / API ").append(code);
+    if(status==401||status==403||"401".equals(code)||"403".equals(code)){finalStatus="auth";break;}
+    if(status!=200||(!code.isEmpty()&&!"200".equals(code))){finalStatus=DiagnosticPolicy.classify(status,code);if(credentials!=null&&credentials.rejected)break;continue;}
+    JSONArray devices=parseDevices(body);
+    JSONObject source=makeCheck("Extensions",devices.length()>0?"ok":"unverified",attempts.toString()+" · "+devices.length()+" rozpoznaných záznamov"+(devices.length()==0?"; fyzický inventár neoverený.":"; stav podľa XML."));
+    source.put("key","extensions");checks.put(source);for(int i=0;i<devices.length();i++)checks.put(devices.getJSONObject(i));return;
+   }catch(Exception e){if(attempts.length()>0)attempts.append(" · ");attempts.append(diagnosticError(e));finalStatus="unverified";if(credentials!=null&&(credentials.rejected||credentials.invalidBinding))break;}
+  }
+  JSONObject row=makeCheck("Extensions",finalStatus,attempts.toString()+". "+("auth".equals(finalStatus)?"Vyžaduje oprávnenie alebo podporovaný spôsob prihlásenia.":"Zoznam zariadení neoverený."));row.put("key","extensions");checks.put(row);
+ }
  private static String localId(String serial)throws Exception{
   byte[] hash=java.security.MessageDigest.getInstance("SHA-256").digest(serial.getBytes(StandardCharsets.UTF_8));StringBuilder out=new StringBuilder();for(byte b:hash)out.append(String.format(Locale.ROOT,"%02x",b&255));return out.toString();
  }
  private static JSONObject makeCheck(String name,String status,String value)throws JSONException{JSONObject x=new JSONObject();x.put("name",name);x.put("status",status);x.put("value",value);return x;}
  private static JSONArray parseDevices(String xml)throws Exception{
-  if(xml.toUpperCase(Locale.ROOT).contains("<!DOCTYPE")||xml.toUpperCase(Locale.ROOT).contains("<!ENTITY"))throw new IOException("DTD forbidden");
+  xml=DiagnosticBody.stripBom(xml);if(xml.toUpperCase(Locale.ROOT).contains("<!DOCTYPE")||xml.toUpperCase(Locale.ROOT).contains("<!ENTITY"))throw new IOException("DTD forbidden");
   org.xmlpull.v1.XmlPullParser p=android.util.Xml.newPullParser();p.setFeature(org.xmlpull.v1.XmlPullParser.FEATURE_PROCESS_DOCDECL,false);p.setInput(new StringReader(xml));JSONArray a=new JSONArray();boolean statusRoot=false,server=false,seenServer=false;
   for(int event=p.next();event!=org.xmlpull.v1.XmlPullParser.END_DOCUMENT;event=p.next()){
    if(event==org.xmlpull.v1.XmlPullParser.END_TAG&&p.getDepth()==2&&"Miniserver".equalsIgnoreCase(p.getName())){server=false;continue;}
    if(event!=org.xmlpull.v1.XmlPullParser.START_TAG)continue;
    if(p.getDepth()==1){if(!"Status".equalsIgnoreCase(p.getName()))throw new IOException("Unexpected root");statusRoot=true;}
-   if(statusRoot&&p.getDepth()==2&&"Miniserver".equalsIgnoreCase(p.getName())){server=true;seenServer=true;}
+   if(statusRoot&&p.getDepth()==2&&"Miniserver".equalsIgnoreCase(p.getName())){if(seenServer)throw new IOException("Multiple Miniservers");server=true;seenServer=true;}
    if(server&&p.getDepth()==3&&"Extension".equalsIgnoreCase(p.getName())){
     if(a.length()>=300)throw new IOException("Too many devices");
     String name=attribute(p,"Name"),online=attribute(p,"Online"),v=attribute(p,"Version"),s=DiagnosticPolicy.deviceStatus(online);

@@ -1,0 +1,19 @@
+package sk.loxdiagnostic.app;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+public final class DiagnosticBody {
+ public static final int LOG_WINDOW=512*1024,MAX_TRANSFER=8*1024*1024,MAX_LINES=20000;
+ public static final class TooLarge extends IOException {public TooLarge(){super("bounded diagnostic response exceeded");}}
+ public static final class Log {public final String text;public final int bytes;public final boolean partial;Log(String t,int b,boolean p){text=t;bytes=b;partial=p;}}
+ public static String stripBom(String s){return s!=null&&s.startsWith("\uFEFF")?s.substring(1):s==null?"":s;}
+ public static Log log(InputStream input,int window,int limit)throws IOException{
+  if(window<=0||limit<window||limit>MAX_TRANSFER)throw new IllegalArgumentException("limits");
+  byte[] ring=new byte[window],b=new byte[8192];int total=0,pos=0;long start=System.nanoTime();
+  try(InputStream in=input){for(int n;(n=in.read(b))!=-1;){if(n==0)continue;if(n>limit-total||System.nanoTime()-start>20_000_000_000L)throw new TooLarge();for(int i=0;i<n;i++){ring[pos]=b[i];pos=(pos+1)%window;}total+=n;}}
+  int len=Math.min(total,window),off=total>=window?pos:0;byte[] out=new byte[len];for(int i=0;i<len;i++)out[i]=ring[(off+i)%window];
+  boolean partial=total>window;int first=0;if(partial){while(first<len&&out[first]!='\n'&&out[first]!='\r')first++;while(first<len&&(out[first]=='\n'||out[first]=='\r'))first++;}
+  String text=stripBom(new String(out,first,len-first,StandardCharsets.UTF_8));
+  String[] lines=text.split("\\r\\n|\\n|\\r",-1);if(lines.length>MAX_LINES){text=String.join("\n",java.util.Arrays.copyOfRange(lines,lines.length-MAX_LINES,lines.length));partial=true;}
+  return new Log(text,total,partial);
+ }
+}
