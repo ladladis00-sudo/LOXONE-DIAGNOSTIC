@@ -1,0 +1,2 @@
+# 0.840 Alpha — installation-scoped diagnostic input presets
+Explicit local save/load of up to twelve confirmed input mappings per verified WSS installation (up to twenty installations), exact UUID/name/state/type matching before reapplying, fresh confirmation and rejection of changed definitions. No stored credentials or automatic mapping. Explicit deletion of all saved signal presets; separate from existing backup categories. Regression tests. Actual WSS device compatibility still requires field testing.
