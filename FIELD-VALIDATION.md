@@ -26,3 +26,6 @@ User screenshot: log could not be read; Extensions XML status could not be verif
 | Export support summary | No raw messages, IPs, serials, passwords or names |
 
 Record results independently for each firmware/transport. Do not send raw logs or credentials. If necessary use the redacted support export in Communication Doctor. Unknown results must stay unknown.
+
+## Android native lifecycle fixture
+The new emulator workflow uses a synthetic Miniserver identity endpoint on the runner loopback. It verifies only Android service lifecycle, local archive behavior, notification, and rejection of the wrong identity. Physical devices, production firmware, battery optimization, Android TV and real LAN behavior remain open.
