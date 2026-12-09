@@ -162,6 +162,10 @@ public class MainActivity extends Activity {
   }
   @JavascriptInterface public String readChannelPresets(){return getSharedPreferences("diagnostic_channel_presets",MODE_PRIVATE).getString("rows","[]");}
   @JavascriptInterface public boolean writeChannelPresets(String raw){if(raw==null||raw.length()>24000)return false;try{JSONArray a=new JSONArray(raw),clean=new JSONArray();if(a.length()>20)return false;java.util.HashSet<String> seen=new java.util.HashSet<>();for(int i=0;i<a.length();i++){JSONObject x=a.getJSONObject(i);String id=x.getString("device");JSONArray ch=x.getJSONArray("channels"),out=new JSONArray();if(!id.matches("[a-f0-9]{64}")||!seen.add(id)||ch.length()!=6)return false;boolean any=false;for(int k=0;k<6;k++){String v=ch.getString(k);if(!v.isEmpty()&&!v.matches("[a-fA-F0-9-]{16,64}"))return false;any|=!v.isEmpty();out.put(v);}if(!any)return false;JSONObject row=new JSONObject();row.put("device",id);row.put("channels",out);clean.put(row);}return getSharedPreferences("diagnostic_channel_presets",MODE_PRIVATE).edit().putString("rows",clean.toString()).commit();}catch(Exception e){return false;}}
+  @JavascriptInterface public boolean smartEventsEnabled(){return getSharedPreferences("diagnostic_smart_events",MODE_PRIVATE).getBoolean("enabled",false);}
+  @JavascriptInterface public void setSmartEventsEnabled(boolean enabled){getSharedPreferences("diagnostic_smart_events",MODE_PRIVATE).edit().putBoolean("enabled",enabled).apply();}
+  @JavascriptInterface public String readSmartEvents(){return getSharedPreferences("diagnostic_smart_events",MODE_PRIVATE).getString("events","[]");}
+  @JavascriptInterface public boolean writeSmartEvents(String raw){if(raw==null||raw.length()>100000)return false;try{JSONArray a=new JSONArray(raw),clean=new JSONArray();if(a.length()>300)return false;long now=System.currentTimeMillis();for(int i=0;i<a.length();i++){JSONObject x=a.getJSONObject(i),out=new JSONObject();String kind=x.getString("kind"),device=x.getString("device");long t=x.getLong("t");int count=x.getInt("count");if(!Arrays.asList("scan-ok","scan-unknown","scan-reported","wss-start","wss-stop","wss-error","log-read","log-unavailable","watch-ok","watch-unknown").contains(kind)||(!device.isEmpty()&&!device.matches("[a-f0-9]{64}"))||t<0||t>now+60000||count<0||count>20000)return false;out.put("kind",kind);out.put("device",device);out.put("t",t);out.put("count",count);clean.put(out);}return getSharedPreferences("diagnostic_smart_events",MODE_PRIVATE).edit().putString("events",clean.toString()).commit();}catch(Exception e){return false;}}
   @JavascriptInterface public String readLastProfile(){return getSharedPreferences("ui_settings",MODE_PRIVATE).getString("last_profile","");}
   @JavascriptInterface public boolean writeLastProfile(String raw){if(raw==null||raw.length()>1500)return false;try{if(!raw.isEmpty()){JSONArray a=new JSONArray(raw);if(a.length()!=4)return false;JSONArray profiles=new JSONArray(readProfiles());boolean found=false;for(int i=0;i<profiles.length();i++){JSONObject p=profiles.getJSONObject(i);if(p.optString("mode").equals(a.getString(0))&&p.optString("address").equals(a.getString(1))&&p.optInt("port")==a.getInt(2)&&p.optString("name").equals(a.getString(3)))found=true;}if(!found)return false;}return getSharedPreferences("ui_settings",MODE_PRIVATE).edit().putString("last_profile",raw).commit();}catch(Exception e){return false;}}
   @JavascriptInterface public boolean forgetCurrentLogin(){if(liveSession!=null||monitoring.get())return false;String id=vaultId(remoteTarget);if(id==null)return false;synchronized(MainActivity.this){credentialGeneration++;credentialVault.remove(id);}return true;}
@@ -249,7 +253,7 @@ public class MainActivity extends Activity {
  }
  private static void completeRemoteChecks(JSONArray checks){try{Set<String> seen=new HashSet<>();for(int i=0;i<checks.length();i++)seen.add(checks.getJSONObject(i).optString("key"));for(String path:DiagnosticPolicy.PATHS)if(!seen.contains(path)){JSONObject row=makeCheck(path,"unverified","Kontrola nebola vykonaná.");row.put("key",path);checks.put(row);}}catch(JSONException ignored){}}
  private void remoteResult(String state,String message,boolean ready,JSONArray checks){
-  js("window.receiveRemote("+JSONObject.quote(state)+","+JSONObject.quote(message)+","+ready+","+checks.toString()+")");
+  String device="";try{RemoteTarget t=remoteTarget;if("done".equals(state)&&ready&&t!=null&&t.serial!=null)device=localId(t.serial);}catch(Exception ignored){}js("window.receiveRemote("+JSONObject.quote(state)+","+JSONObject.quote(message)+","+ready+","+checks.toString()+","+JSONObject.quote(device)+")");
  }
  private JSONObject remoteRequest(RemoteTarget target,String path,Credentials c,int max)throws Exception{
   if(target==null||(!path.equals("/jdev/cfg/api")&&!DiagnosticPolicy.PATHS.contains(path)&&!path.equals("/status")))throw new IOException("Read-only paths");
@@ -336,7 +340,7 @@ public class MainActivity extends Activity {
  }
  private void remoteScan(RemoteTarget target,Credentials c){
   if(target.legacyKey!=null){legacyScan(target,c);return;}
-  JSONArray checks=new JSONArray();try{JSONObject id=remoteIdentity(target);checks.put(makeCheck("Identita API","ok","Firmvér "+id.optString("version")+" · "+id.optLong("latency")+" ms"));
+  JSONArray checks=new JSONArray();try{JSONObject id=remoteIdentity(target);JSONObject identityCheck=makeCheck("Identita API","ok","Firmvér "+id.optString("version")+" · "+id.optLong("latency")+" ms");identityCheck.put("key","identity");checks.put(identityCheck);
    for(String path:DiagnosticPolicy.PATHS){
     JSONObject row=makeCheck(path,"unverified","Bez overeného údaja");row.put("key",path);
     try{JSONObject r=remoteRequest(target,path,null,65536);
@@ -398,7 +402,8 @@ public class MainActivity extends Activity {
    note+="Záložné vyhľadávanie portu 80. ";
   }discovered(found,note+(found.length()>0?"Overené zariadenia: "+found.length():"Nenašiel sa overený Miniserver. Skontrolujte VLAN, izoláciu klientov alebo port; skúste ručnú IP."));
  }
- private void logResult(String status,String message,String body){js("window.receiveLog("+JSONObject.quote(status)+","+JSONObject.quote(message)+","+JSONObject.quote(body)+")");}
+ private void logResult(String status,String message,String body){logResult(status,message,body,"");}
+ private void logResult(String status,String message,String body,String device){js("window.receiveLog("+JSONObject.quote(status)+","+JSONObject.quote(message)+","+JSONObject.quote(body)+","+JSONObject.quote(device)+")");}
  private void readSystemLog(String ip,int port,Credentials credentials){
   Lan l=lan();try{
    JSONObject id=identity(l,ip,port,2500);if(id==null)throw new IOException("Unverified identity");
@@ -409,7 +414,7 @@ public class MainActivity extends Activity {
    String body=r.optString("body");String trimmed=body.trim();
    if(trimmed.isEmpty()){logResult("unknown","Prázdny log – žiadne hodnotenie porúch.","");return;}
    if(trimmed.startsWith("<")||trimmed.startsWith("{")||trimmed.indexOf(0)>=0){logResult("unknown","Odpoveď nie je rozpoznaný textový log; použite manuálny export.","");return;}
-   logResult("ok","Načítaný lokálny systémový log; vyhodnotenie textových indikácií, nie živý stav zbernice.",body);
+   JSONObject after=identity(l,ip,port,2500);if(after==null||!id.optString("serial").equals(after.optString("serial")))throw new IOException("Identity changed");logResult("ok","Načítaný lokálny systémový log; vyhodnotenie textových indikácií, nie živý stav zbernice.",body,localId(id.optString("serial")));
   }catch(Exception e){logResult("error","Log sa nepodarilo načítať (nedostupný, neoverená identita alebo viac ako 512 KiB). Skúste manuálny export.","");}
  }
  private JSONObject monitorValue(Lan l,String ip,int port,String path,Credentials c)throws Exception{
