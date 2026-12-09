@@ -13,3 +13,6 @@ java -cp "$tmp" LoginPolicyTest
 mkdir -p /tmp/lox-station-tests
 javac -d /tmp/lox-station-tests app/src/main/java/sk/loxdiagnostic/app/StationPolicy.java tests/StationPolicyTest.java
 java -cp /tmp/lox-station-tests sk.loxdiagnostic.app.StationPolicyTest
+
+javac -d "$tmp" app/src/main/java/sk/loxdiagnostic/app/BackupCrypto.java tests/BackupCryptoTest.java
+java -cp "$tmp" sk.loxdiagnostic.app.BackupCryptoTest

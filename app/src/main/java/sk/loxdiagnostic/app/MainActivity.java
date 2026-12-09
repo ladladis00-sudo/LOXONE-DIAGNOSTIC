@@ -14,7 +14,7 @@ import java.util.concurrent.*;
 
 public class MainActivity extends Activity {
  private static final String PAGE="file:///android_asset/index.html";
- private static final int IMPORT=100,COMPARE=101,EXPORT=102,LOG=103,MAX_LOG=512*1024,MAX_FILE=15*1024*1024;
+ private static final int IMPORT=100,COMPARE=101,EXPORT=102,LOG=103,AGENT_IMPORT=104,BACKUP_IMPORT=105,MAX_LOG=512*1024,MAX_FILE=15*1024*1024;
  private final ExecutorService worker=Executors.newSingleThreadExecutor();
  private WebView web;
  private String pendingReport;
@@ -95,6 +95,10 @@ public class MainActivity extends Activity {
  }
  private class Bridge {
   @JavascriptInterface public void pickFile(String kind){runOnUiThread(()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);try{startActivityForResult(i,"compare".equals(kind)?COMPARE:"log".equals(kind)?LOG:IMPORT);}catch(Exception e){error("Výber súboru nie je dostupný. Vložte JSON text.");}});}
+  @JavascriptInterface public void pickDiagnosticImport(String kind){if(!"agent".equals(kind)&&!"backup".equals(kind))return;runOnUiThread(()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("application/json");i.addCategory(Intent.CATEGORY_OPENABLE);try{startActivityForResult(i,"agent".equals(kind)?AGENT_IMPORT:BACKUP_IMPORT);}catch(Exception e){error("Výber súboru nie je dostupný. Použite vloženie textu.");}});}
+  @JavascriptInterface public String sealLocalBackup(String raw,String password){try{return BackupCrypto.seal(raw,password);}catch(Exception e){return null;}}
+  @JavascriptInterface public String openLocalBackup(String envelope,String password){try{return BackupCrypto.open(envelope,password);}catch(Exception e){return null;}}
+  @JavascriptInterface public void saveEncryptedBackup(String envelope){if(envelope==null||envelope.length()>5*1024*1024)return;saveDocument(envelope,"application/json","lox-local-backup-encrypted.json");}
   @JavascriptInterface public void saveCsv(String csv){saveDocument(csv,"text/csv","lox-diagnostic-report.csv");}
   @JavascriptInterface public void saveReport(String report){saveDocument(report,"application/json","lox-diagnostic-report.json");}
   private void saveDocument(String report,String mime,String filename){runOnUiThread(()->{if(report==null||report.length()>MAX_FILE){error("Report je príliš veľký.");return;}pendingReport=report;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType(mime);i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,filename);try{startActivityForResult(i,EXPORT);}catch(Exception e){pendingReport=null;error("Export súboru nie je dostupný.");}});}
@@ -543,6 +547,7 @@ public class MainActivity extends Activity {
  @Override protected void onActivityResult(int request,int status,Intent data){
   super.onActivityResult(request,status,data);if(status!=RESULT_OK||data==null||data.getData()==null){if(request==EXPORT)pendingReport=null;return;}final android.net.Uri uri=data.getData();
   if(request==IMPORT||request==COMPARE||request==LOG){worker.execute(()->{try{InputStream in=getContentResolver().openInputStream(uri);if(in==null)throw new IOException();String text=read(in,request==LOG?MAX_LOG:MAX_FILE);if(request==LOG)logResult("ok","Manuálne importovaný log.",text);else js("window.receiveFile("+JSONObject.quote(request==COMPARE?"compare":"base")+","+JSONObject.quote(text)+")");}catch(Exception e){if(request==LOG)logResult("error","Nepodarilo sa načítať log (max. 512 KiB).","");else error("Nepodarilo sa načítať súbor.");}});}
+  else if(request==AGENT_IMPORT||request==BACKUP_IMPORT){worker.execute(()->{try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException();String raw=read(in,request==AGENT_IMPORT?1500000:5*1024*1024);js("window.receiveDiagnosticImport&&window.receiveDiagnosticImport("+JSONObject.quote(request==AGENT_IMPORT?"agent":"backup")+","+JSONObject.quote(raw)+")");}catch(Exception e){error("Diagnostický import sa nepodarilo načítať.");}});}
   else if(request==EXPORT){String text=pendingReport;pendingReport=null;if(text==null)return;worker.execute(()->{try(OutputStream out=getContentResolver().openOutputStream(uri)){if(out==null)throw new IOException();out.write(text.getBytes(StandardCharsets.UTF_8));runOnUiThread(()->android.widget.Toast.makeText(this,"Report uložený",android.widget.Toast.LENGTH_SHORT).show());}catch(Exception e){error("Export sa nepodaril.");}});}
  }
  @Override protected void onResume(){super.onResume();foreground=true;}

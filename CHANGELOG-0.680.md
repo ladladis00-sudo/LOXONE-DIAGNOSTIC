@@ -1,0 +1,2 @@
+# 0.680 Alpha — local encrypted export and native imports
+Password-protected selected-record export using AES-256-GCM, random salt/nonce and PBKDF2-HMAC-SHA256 (310000 iterations). Explicit local file picker for agent and encrypted backup, decryption preview only. Does not restore or overwrite stored data; no credential export. Java round-trip/tamper/wrong-password tests. Android platform compatibility and independent security review still required.
