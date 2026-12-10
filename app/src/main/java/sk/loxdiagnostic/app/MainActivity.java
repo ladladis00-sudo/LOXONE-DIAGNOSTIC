@@ -17,6 +17,38 @@ public class MainActivity extends Activity {
  private static final int IMPORT=100,COMPARE=101,EXPORT=102,LOG=103,AGENT_IMPORT=104,BACKUP_IMPORT=105,MAX_LOG=512*1024,MAX_FILE=15*1024*1024;
  private final ExecutorService worker=Executors.newSingleThreadExecutor();
  private WebView web;
+ private volatile DebugReceiver debugReceiver;
+ private volatile long debugEpoch;
+ private volatile String debugState="Prijímač vypnutý.",debugAddress="";
+ private volatile boolean debugActive=false;
+ private synchronized void stopDebug(String reason){
+  debugEpoch++;debugActive=false;DebugReceiver r=debugReceiver;if(r!=null)r.close();debugState=reason;
+ }
+ private synchronized void startDebug(String ip,int port,int listen){
+  if(debugActive)return;
+  if(!foreground||listen<1024||listen>65535||!LanDiscovery.privateIP(ip)||port<1||port>65535){debugState="Neplatný lokálny cieľ alebo port.";return;}
+  final long epoch=++debugEpoch;debugReceiver=null;debugAddress="";debugActive=true;debugState="Overujem Miniserver…";
+  new Thread(()->{
+   DebugReceiver receiver=null;DatagramSocket socket=null;String finish="Relácia ukončená.";
+   try{
+    Lan l=lan();if(l==null||!LanDiscovery.sameSubnet(l.ip,ip,l.prefix)||identity(l,ip,port,2500)==null)throw new IOException("identity");
+    synchronized(MainActivity.this){if(epoch!=debugEpoch||!foreground)return;}
+    socket=new DatagramSocket(null);l.network.bindSocket(socket);socket.bind(new InetSocketAddress(InetAddress.getByName(l.ip),listen));socket.setSoTimeout(350);
+    receiver=new DebugReceiver(socket,InetAddress.getByName(ip));
+    synchronized(MainActivity.this){if(epoch!=debugEpoch||!foreground)return;debugReceiver=receiver;debugAddress=l.ip+":"+listen;debugState="Počúvam UDP. Nastavte cieľ v Configu.";}
+    long end=android.os.SystemClock.elapsedRealtime()+10*60*1000L;
+    while(epoch==debugEpoch&&foreground&&android.os.SystemClock.elapsedRealtime()<end&&receiver.accepted()<DebugReceiver.MAX_TOTAL){
+     Lan current=lan();if(current==null||!l.network.equals(current.network)||!l.ip.equals(current.ip)){finish="Sieť sa zmenila; príjem zastavený.";break;}
+     receiver.readOnce();
+    }
+    if(receiver.accepted()>=DebugReceiver.MAX_TOTAL)finish="Dosiahnutý limit 5000 paketov.";
+   }catch(Exception e){finish="Príjem nedostupný: overte LAN, Miniserver a voľný UDP port.";}
+   finally{if(receiver!=null)receiver.close();else if(socket!=null)socket.close();synchronized(MainActivity.this){if(epoch==debugEpoch){debugActive=false;debugState=finish;}}}
+  },"lox-debug-receiver").start();
+ }
+ private synchronized String debugPoll(){
+  try{JSONObject out=new JSONObject();DebugReceiver r=debugReceiver;out.put("active",debugActive);out.put("status",debugState);out.put("address",debugAddress);out.put("accepted",r==null?0:r.accepted());out.put("dropped",r==null?0:r.dropped());out.put("rows",new JSONArray(r==null?Collections.emptyList():r.drain()));return out.toString();}catch(Exception e){return "{}";}
+ }
  private String pendingReport;
  private volatile RemoteTarget remoteTarget;
  private volatile String remoteVersion="";
@@ -100,6 +132,9 @@ public class MainActivity extends Activity {
  private static String read(InputStream in,int max)throws IOException{return new String(readBytes(in,max),StandardCharsets.UTF_8);}
  private static String readStatusXml(InputStream in,int max)throws IOException{return DiagnosticBody.xml(readBytes(in,max));}
  private class Bridge {
+  @JavascriptInterface public void startDebugReceiver(String ip,int port,int listen){runOnUiThread(()->startDebug(ip,port,listen));}
+  @JavascriptInterface public void stopDebugReceiver(){runOnUiThread(()->stopDebug("Príjem zastavený."));}
+  @JavascriptInterface public String pollDebugReceiver(){return debugPoll();}
   @JavascriptInterface public String takeLogChunk(String ticket,int offset){return logTransfer.take(ticket,offset,android.os.SystemClock.elapsedRealtime());}
   @JavascriptInterface public void discardLogTransfer(String ticket){logTransfer.discard(ticket);}
   @JavascriptInterface public void pickFile(String kind){runOnUiThread(()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);try{startActivityForResult(i,"compare".equals(kind)?COMPARE:"log".equals(kind)?LOG:IMPORT);}catch(Exception e){error("Výber súboru nie je dostupný. Vložte JSON text.");}});}
@@ -665,6 +700,6 @@ public class MainActivity extends Activity {
   else if(request==EXPORT){String text=pendingReport;pendingReport=null;if(text==null)return;worker.execute(()->{try(OutputStream out=getContentResolver().openOutputStream(uri)){if(out==null)throw new IOException();out.write(text.getBytes(StandardCharsets.UTF_8));runOnUiThread(()->android.widget.Toast.makeText(this,"Report uložený",android.widget.Toast.LENGTH_SHORT).show());}catch(Exception e){error("Export sa nepodaril.");}});}
  }
  @Override protected void onResume(){super.onResume();foreground=true;}
- @Override protected void onPause(){foreground=false;cancelLiveRetry();if(smartWatch!=null)stopSmartWatch("Aplikácia prešla na pozadie; sledovanie zastavené.");monitoring.set(false);LiveSocket s=liveSession;if(s!=null)s.stop();super.onPause();}
- @Override protected void onDestroy(){logTransfer.clear();logTransferHandler.removeCallbacksAndMessages(null);cancelLiveRetry();smartWatch=null;smartHandler.removeCallbacksAndMessages(null);lanLogin=null;monitoring.set(false);LiveSocket s=liveSession;if(s!=null)s.stop();worker.shutdownNow();if(web!=null){web.removeJavascriptInterface("NativeDiagnostic");web.destroy();web=null;}super.onDestroy();}
+ @Override protected void onPause(){foreground=false;stopDebug("Aplikácia prešla na pozadie; príjem zastavený.");cancelLiveRetry();if(smartWatch!=null)stopSmartWatch("Aplikácia prešla na pozadie; sledovanie zastavené.");monitoring.set(false);LiveSocket s=liveSession;if(s!=null)s.stop();super.onPause();}
+ @Override protected void onDestroy(){stopDebug("Príjem ukončený.");logTransfer.clear();logTransferHandler.removeCallbacksAndMessages(null);cancelLiveRetry();smartWatch=null;smartHandler.removeCallbacksAndMessages(null);lanLogin=null;monitoring.set(false);LiveSocket s=liveSession;if(s!=null)s.stop();worker.shutdownNow();if(web!=null){web.removeJavascriptInterface("NativeDiagnostic");web.destroy();web=null;}super.onDestroy();}
 }

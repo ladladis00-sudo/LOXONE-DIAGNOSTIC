@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.995 Alpha
+# LOXONE DIAGNOSTIC — 0.996 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -200,3 +200,7 @@ See [0.970](CHANGELOG-0.970.md), [0.980](CHANGELOG-0.980.md), [0.990](CHANGELOG-
 
 ## 0.995 integrity checkpoint
 See [CHANGELOG-0.995.md](CHANGELOG-0.995.md). Project delivery follows final identity verification. Ambiguous XML and history rows are excluded from device-specific conclusions. Physical device acceptance, full topology, independent security review and commercial distribution remain open. This is a debug test build, not production 1.0.
+
+
+## 0.996 Mobile Service Toolbox
+See [CHANGELOG-0.996.md](CHANGELOG-0.996.md). Passive LAN UDP receiver, bounded foreground capture, text filters and protocol counts; no automatic Config activation or authenticated packet decoding. Existing diagnostic modules remain. Hardware/firmware and production approval pending.

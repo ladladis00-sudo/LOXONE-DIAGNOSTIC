@@ -34,3 +34,6 @@ java -cp "$tmp" sk.loxdiagnostic.app.LogTransferTest
 
 javac -d "$tmp" app/src/main/java/sk/loxdiagnostic/app/ScanIntegrity.java tests/ScanIntegrityTest.java
 java -cp "$tmp" sk.loxdiagnostic.app.ScanIntegrityTest
+
+javac -d "$tmp" app/src/main/java/sk/loxdiagnostic/app/DebugReceiver.java tests/DebugReceiverTest.java
+java -cp "$tmp" sk.loxdiagnostic.app.DebugReceiverTest
