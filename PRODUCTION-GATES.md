@@ -1,4 +1,4 @@
-# Production gate status — 1.0 RC6 (test checkpoint)
+# Production gate status — 1.0 RC7 (test checkpoint)
 
 The current checkpoint is a test build, not production 1.0.
 
@@ -36,3 +36,6 @@ RC5: RC4 #121 published APK. Field screenshots from RC3 show navigation duplicat
 
 
 RC6: RC5 #122 passed build; physical screenshots from RC3 show CPU 94%, recurring 1045 and KNX/EIB reported offline. No verified cause. New local original-code excerpts are transient and excluded from reports. RC6 build and real-device validation pending.
+
+
+RC7: RC6 #124 passed and published APK. Field history and log export confirmed partial CPU coverage and highly recurring code 1045; raw message and cause still unverified. RC7 layout and analysis changes require CI and field validation. Independent security review remains open.

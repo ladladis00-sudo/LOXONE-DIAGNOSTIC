@@ -1,0 +1,3 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),D=require('../deflog.js'),R=require('../log_review.js');
+test('dominant code uses non-acknowledged denominator',()=>{const r=R.dominant({recognized:5776,acknowledged:2878,groups:[{code:1045,reported:2879},{code:503,reported:5}]});a.equal(r.total,2898);a.equal(r.percent.toFixed(2),'99.34');a.equal(R.dominant({recognized:1,acknowledged:1,groups:[]}),null);});
+test('date count above 31 without artificial cap at one month',()=>{const raw=Array.from({length:40},(_,i)=>new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10)+' 12:00:00;Warning 1045, Example').join('\n');const d=D.analyze(raw);a.equal(d.groups[0].reportDays,40);a.equal(d.groups[0].daysCapped,false);});
