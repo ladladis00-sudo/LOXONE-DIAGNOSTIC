@@ -7,6 +7,8 @@ if not chrome: raise SystemExit('Chrome required')
 html=(root/'app/src/main/assets/index.html').read_text(encoding='utf-8')
 out=root/'ui-preview';out.mkdir(exist_ok=True)
 scenes={
+ 'phone-system-rc':(390,844,"tab('tasks');document.getElementById('rcSystem').scrollIntoView({block:'start'});"),
+ 'phone-field-rc':(390,844,"tab('report');document.getElementById('rcField').scrollIntoView({block:'start'});"),
  'phone-protocol-center':(390,844,"tab('communication');document.getElementById('svc996Paste').value='AIR timeout\\nAIR timeout\\nLINK retry\\nMODBUS CRC error';document.getElementById('svc996Import').click();document.getElementById('svc997Protocols').scrollIntoView({block:'start'});"),
  'phone-home':(390,844,""),
  'phone-home-demo':(390,844,"window.receiveHealth([{key:'identity',name:'DEMO identity',status:'ok',value:'Synthetic'},{key:'/jdev/sys/cpu',name:'CPU',status:'ok',value:'24%'},{key:'/jdev/sys/heap',name:'Heap',status:'ok',value:'430/1000 kB'},{key:'extensions',name:'Extensions',status:'unverified',value:'DEMO'}],'DEMO fixture','a'.repeat(64),12);tab('overview');document.getElementById('heroTitle').textContent='DEMO · syntetické dáta';"),
@@ -25,7 +27,7 @@ scenes={
 with tempfile.TemporaryDirectory() as tmp:
  for name,(w,h,action) in scenes.items():
   p=Path(tmp)/f'{name}.html'
-  expected={'phone-energy':'energy','phone-live':'sensors','phone-diff':'compare','phone-topology':'communication','phone-log':'communication','phone-service':'report','phone-smart':'triage','phone-blackbox':'history'}.get(name,'overview')
+  expected={'phone-energy':'energy','phone-live':'sensors','phone-diff':'compare','phone-topology':'communication','phone-log':'communication','phone-protocol-center':'communication','phone-system-rc':'tasks','phone-field-rc':'report','phone-service':'report','phone-smart':'triage','phone-blackbox':'history'}.get(name,'overview')
   fixture="(()=>{try{"+action+";const active=document.querySelector('.section:not([hidden])');if(!active||active.id!=="+repr(expected)+")throw Error('wrong active module');document.documentElement.dataset.previewStatus='ok';}catch(e){document.documentElement.dataset.previewStatus='error';document.documentElement.dataset.previewError=String(e);}})();"
   p.write_text(html.replace('</body></html>','<script>'+fixture+'</script></body></html>'),encoding='utf-8')
   path=out/f'{name}.png'

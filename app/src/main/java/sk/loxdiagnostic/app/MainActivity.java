@@ -132,7 +132,40 @@ public class MainActivity extends Activity {
  private static byte[] readBytes(InputStream in,int max)throws IOException{try(InputStream input=in;ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;long start=System.nanoTime();while((n=input.read(b))!=-1){if(out.size()+n>max||System.nanoTime()-start>20000000000L)throw new DiagnosticBody.TooLarge();out.write(b,0,n);}return out.toByteArray();}}
  private static String read(InputStream in,int max)throws IOException{return new String(readBytes(in,max),StandardCharsets.UTF_8);}
  private static String readStatusXml(InputStream in,int max)throws IOException{return DiagnosticBody.xml(readBytes(in,max));}
+ private final java.util.concurrent.atomic.AtomicBoolean serviceReading=new java.util.concurrent.atomic.AtomicBoolean(false);
+ private void serviceResult(String group,JSONArray rows,String note){js("window.receiveServiceRC&&window.receiveServiceRC("+JSONObject.quote(group)+","+rows.toString()+","+JSONObject.quote(note)+")");}
+ private void readService(String ip,int port,String group,int start,String expected){
+  if(!serviceReading.compareAndSet(false,true)){serviceResult(group,new JSONArray(),"Iné servisné čítanie prebieha.");return;}
+  worker.execute(()->{
+   JSONArray rows=new JSONArray();String note="Dokončené. Stav HTTP 200 sám nepotvrdzuje význam dát.";
+   try{
+    if(!foreground||expected==null||!expected.matches("[a-f0-9]{64}"))throw new IOException();
+    List<String> paths=ServicePolicy.paths(group,start);Lan initial=lan();if(paths.isEmpty()||initial==null||!LanDiscovery.sameSubnet(initial.ip,ip,initial.prefix))throw new IOException();
+    JSONObject first=identity(initial,ip,port,2000);if(first==null||!expected.equals(localId(first.optString("serial"))))throw new IOException();
+    String serial=first.optString("serial");long gen=credentialGeneration;Credentials c=null;LanLogin cached=lanLogin;
+    if(cached!=null&&LoginPolicy.validLocal(cached.expires,android.os.SystemClock.elapsedRealtime(),initial.network.equals(cached.network),cached.ip.equals(ip)&&cached.port==port,serial.equals(cached.serial))){c=new Credentials(cached.user,cached.pass);c.boundNetwork=initial.network;c.boundIp=ip;c.boundPort=port;c.boundSerial=serial;c.generation=gen;}
+    for(String path:paths){
+     Lan current=lan();if(!foreground||current==null||!initial.network.equals(current.network)||credentialGeneration!=gen)throw new IOException();
+     JSONObject id=identity(current,ip,port,2000);if(id==null||!serial.equals(id.optString("serial")))throw new IOException();
+     JSONObject row=new JSONObject();row.put("path",path);String status="unverified",body="";
+     try{
+      JSONObject response=http(current,ip,port,path,2500,128*1024,c);int code=response.optInt("http");
+      if(code==401||code==403)status="auth";else if(code==404)status="unsupported";else if(code>=500)status="service-error";else if(code==200){
+       String raw=response.optString("body");JSONObject ll=null;try{ll=new JSONObject(raw).optJSONObject("LL");}catch(Exception ignored){}
+       if(ll!=null){String state=DiagnosticPolicy.classify(code,ll.optString("Code",ll.optString("code")));String actual=ll.optString("control").replaceFirst("^/","").replaceFirst("^jdev/","dev/"),wanted=path.substring(1).replaceFirst("^jdev/","dev/");status="ok".equals(state)&&!wanted.equals(actual)?"unverified":state;if("ok".equals(status))body=ll.optString("value");}
+       else if(ServicePolicy.document(path)&&!raw.trim().isEmpty()){status="raw";body=raw;}
+      }
+     }catch(Exception e){status="unverified";}
+     row.put("status",status);if(!body.isEmpty()){row.put("truncated",body.length()>12000);row.put("value",body.substring(0,Math.min(body.length(),12000)));}rows.put(row);
+     if("auth".equals(status)||c!=null&&(c.rejected||c.invalidBinding)){note="Chránený prístup. Použite lokálne prihlásenie v Pripojení; ďalšie požiadavky zastavené.";if(c!=null&&(c.rejected||c.invalidBinding))lanLogin=null;break;}
+    }
+    Lan finalLan=lan();JSONObject last=finalLan==null||!initial.network.equals(finalLan.network)?null:identity(finalLan,ip,port,2000);if(!foreground||credentialGeneration!=gen||last==null||!serial.equals(last.optString("serial")))throw new IOException();
+   }catch(Exception e){rows=new JSONArray();note="Sieť, identita alebo relácia sa nedajú overiť. Výsledok nezobrazený.";}
+   finally{serviceReading.set(false);serviceResult(group,rows,note);}
+  });
+ }
  private class Bridge {
+  @JavascriptInterface public void readServiceRC(String ip,int port,String group,int start,String expected){if(ServicePolicy.paths(group,start).isEmpty())return;runOnUiThread(()->readService(ip,port,group,start,expected));}
   @JavascriptInterface public void startDebugReceiver(String ip,int port,int listen){runOnUiThread(()->startDebug(ip,port,listen));}
   @JavascriptInterface public void stopDebugReceiver(){runOnUiThread(()->stopDebug("Príjem zastavený."));}
   @JavascriptInterface public String pollDebugReceiver(){return debugPoll();}
@@ -511,7 +544,7 @@ public class MainActivity extends Activity {
  }
  private JSONObject request(Lan l,String ip,int port,String path,int timeout,int max,Credentials credentials)throws Exception{
   if(l==null||!LanDiscovery.sameSubnet(l.ip,ip,l.prefix)||port<1||port>65535)throw new IOException("Outside selected LAN");
-  if(!path.equals("/jdev/cfg/api")&&!path.equals("/jdev/sys/getPublicKey")&&!path.equals("/jdev/cfg/getPublicKey")&&!path.equals("/data/LoxAPP3.json")&&!path.equals("/status")&&!path.equals("/data/status")&&!path.equals("/dev/fsget/log/def.log")&&!DiagnosticPolicy.PATHS.contains(path)&&!DiagnosticPolicy.taskPath(path)&&!DiagnosticPolicy.sensorPath(path))throw new IOException("Path not allowed");
+  if(!path.equals("/jdev/cfg/api")&&!path.equals("/jdev/sys/getPublicKey")&&!path.equals("/jdev/cfg/getPublicKey")&&!path.equals("/data/LoxAPP3.json")&&!path.equals("/status")&&!path.equals("/data/status")&&!path.equals("/dev/fsget/log/def.log")&&!DiagnosticPolicy.PATHS.contains(path)&&!ServicePolicy.allowed(path)&&!DiagnosticPolicy.taskPath(path)&&!DiagnosticPolicy.sensorPath(path))throw new IOException("Path not allowed");
   if(credentials!=null&&credentials.boundNetwork!=null){try{if(credentials.invalidBinding||!foreground||credentials.generation!=credentialGeneration||!credentials.boundNetwork.equals(l.network)||!ip.equals(credentials.boundIp)||port!=credentials.boundPort)throw new IOException("Session changed");JSONObject id=identity(l,ip,port,2000);if(id==null||!credentials.boundSerial.equals(id.optString("serial")))throw new IOException("Identity changed");}catch(Exception e){credentials.invalidBinding=true;throw e;}}
   HttpURLConnection c=(HttpURLConnection)l.network.openConnection(new URL("http://"+ip+":"+port+path),java.net.Proxy.NO_PROXY);
   try{c.setInstanceFollowRedirects(false);c.setConnectTimeout(timeout);c.setReadTimeout(timeout);c.setRequestMethod("GET");c.setRequestProperty("Accept",path.equals("/dev/fsget/log/def.log")?"text/plain, application/octet-stream":path.equals("/status")||path.equals("/data/status")?"application/xml, text/xml, */*":"application/json");c.setRequestProperty("Connection","close");if(credentials!=null)c.setRequestProperty("Authorization","Basic "+android.util.Base64.encodeToString((credentials.user+":"+credentials.pass).getBytes(StandardCharsets.UTF_8),android.util.Base64.NO_WRAP));int status=c.getResponseCode();JSONObject r=new JSONObject();r.put("http",status);String challenge=c.getHeaderField("WWW-Authenticate");if(challenge!=null)r.put("challenge",challenge);if(status==200){if(path.equals("/dev/fsget/log/def.log")){DiagnosticBody.Log log=DiagnosticBody.completeLog(c.getInputStream());r.put("body",log.text);r.put("bytes",log.bytes);r.put("partial",log.partial);}else r.put("body",path.equals("/status")||path.equals("/data/status")?readStatusXml(c.getInputStream(),max):read(c.getInputStream(),max));}return r;}finally{c.disconnect();}

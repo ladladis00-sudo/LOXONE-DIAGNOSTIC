@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.997 Alpha
+# LOXONE DIAGNOSTIC — 1.0 RC1 (test checkpoint)
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -208,3 +208,7 @@ See [CHANGELOG-0.996.md](CHANGELOG-0.996.md). Passive LAN UDP receiver, bounded 
 
 ## 0.997 Advanced Protocol Center
 See [CHANGELOG-0.997.md](CHANGELOG-0.997.md). Source-scoped protocol cards, retained-event statistics, phone receipt-time chart, exact repeated messages and unsupported binary labels. No hardware counters inferred. Manual Config activation and physical validation remain required.
+
+
+## 0.998 / 0.999 / 1.0 RC1 integrated checkpoint
+See [CHANGELOG-1.0-RC1.md](CHANGELOG-1.0-RC1.md). Read-only System Explorer, retained UDP co-observations and manual field-service checklist. Fixed 0.997 UI preview expected module. This is a debug-signed candidate milestone, not validated production readiness; see PRODUCTION-GATES.md.

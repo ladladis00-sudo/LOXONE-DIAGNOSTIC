@@ -1,4 +1,4 @@
-# Production gate status — 0.995 Alpha
+# Production gate status — 1.0 RC1 (test checkpoint)
 
 The current checkpoint is a test build, not production 1.0.
 
@@ -16,3 +16,8 @@ The current checkpoint is a test build, not production 1.0.
 | Commercial distribution | Debug prerelease only; production signing, AAB, publisher identity, trademark review, Play declarations, billing and store approval open |
 
 The release must remain read-only. Do not equate missing data with a healthy or faulty device. No automated repairs.
+
+## RC1 additional gates
+- System Explorer reads: documented fixed paths, synthetic allowlist tests; real firmware response shapes, authentication and timing must be checked on hardware.
+- 0.997 #115 Java/JS/browser smoke and instrumentation compilation passed; preview step failed on expected active section; fixed in RC1. Verify RC1 CI separately.
+- UDP receiver physical tests, exact protocol decoding, automatic Config activation, full historical series downloads, full directory navigation, SD quality test activation, writes/reboots and commercial readiness are not completed. No production or certification claim.

@@ -29,5 +29,10 @@ function repeats(rows){
  const map=new Map();for(const r of rows){const text=r.text.trim();if(!text)continue;const key=r.protocol+'\u0000'+text;let g=map.get(key);if(!g){g={protocol:r.protocol,indicator:r.indicator,text,count:0,first:null,last:null};map.set(key,g);}g.count++;if(r.source==='udp'&&Number.isSafeInteger(r.time)&&r.time>0&&r.time<=8640000000000000){g.first=g.first===null?r.time:Math.min(g.first,r.time);g.last=g.last===null?r.time:Math.max(g.last,r.time);}}
  return [...map.values()].filter(g=>g.count>1).sort((a,b)=>b.count-a.count).slice(0,30);
 }
-return {names,classify,indicator,row,filter,counts,importText,profile,timeline,repeats};
+// Count distinct protocol indications observed near each other in phone receipt time.
+function correlate(rows){
+ const buckets=new Map();for(const r of rows){if(r.source!=='udp'||r.indicator!=='review'||!Number.isSafeInteger(r.time)||r.time<=0||r.time>8640000000000000||!names.includes(r.protocol))continue;const start=Math.floor(r.time/10000)*10000;let set=buckets.get(start);if(!set){set=new Set();buckets.set(start,set);}set.add(r.protocol);}
+ return [...buckets.entries()].filter(([,s])=>s.size>1).sort((a,b)=>a[0]-b[0]).slice(-30).map(([start,s])=>({start,protocols:[...s].sort()}));
+}
+return {names,classify,indicator,row,filter,counts,importText,profile,timeline,repeats,correlate};
 });
