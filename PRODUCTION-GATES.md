@@ -1,4 +1,4 @@
-# Production gate status — 1.0 RC5 (test checkpoint)
+# Production gate status — 1.0 RC6 (test checkpoint)
 
 The current checkpoint is a test build, not production 1.0.
 
@@ -33,3 +33,6 @@ RC4: RC3 #120 successfully published APK. Added identity-scoped hardware history
 
 
 RC5: RC4 #121 published APK. Field screenshots from RC3 show navigation duplication and generic log codes; RC5 reorganizes and explains blocks. Real UI/TV validation and verified firmware-specific message-code mapping remain open.
+
+
+RC6: RC5 #122 passed build; physical screenshots from RC3 show CPU 94%, recurring 1045 and KNX/EIB reported offline. No verified cause. New local original-code excerpts are transient and excluded from reports. RC6 build and real-device validation pending.
