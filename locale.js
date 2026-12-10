@@ -1,5 +1,6 @@
 (function(root){'use strict';
 const catalog={
+logReviewExport:['Export súhrnu logu bez identity','Export souhrnu logu bez identity','Export log summary without identity','Logübersicht ohne Identität exportieren'],
 modeOwner:["Domácnosť","Domácnost","Homeowner","Privat"],
 modeTech:["Technik","Technik","Technician","Techniker"],
 smartRunAgain:["Spustiť kompletnú diagnostiku","Spustit kompletní diagnostiku","Run full diagnostics","Vollständige Diagnose"],

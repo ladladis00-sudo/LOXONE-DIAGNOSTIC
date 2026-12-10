@@ -1,0 +1,8 @@
+/* Log provenance and recurrence: no raw content, no guessed device identity. */
+(function(root){'use strict';
+const valid=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+function identity(id){return valid(id)?id:'';}
+function scope(a,b){const x=identity(a),y=identity(b);return x&&y?x===y?'same':'different':!x&&!y?'manual':'mixed';}
+function recurrence(d){if(!d||!Array.isArray(d.groups))return [];return d.groups.filter(x=>Number.isSafeInteger(x.reported)&&x.reported>=2&&Number.isSafeInteger(x.reportDays)&&x.reportDays>=2).map(x=>({type:String(x.type),label:String(x.label),code:Number.isSafeInteger(x.code)?x.code:null,reported:x.reported,warnings:x.warnings,days:x.reportDays,atLeast:x.daysCapped===true,first:x.firstReport,last:x.lastReport})).sort((a,b)=>b.days-a.days||b.warnings-a.warnings||b.reported-a.reported).slice(0,20);}
+function summary(c,d,id){if(!c||!d)return null;return {schema:1,source:identity(id)?'identity-bound-log':'manual-unbound-log',lineCount:c.lineCount,protocolIndicators:c.matched,recognized:d.recognized,acknowledged:d.acknowledged,first:d.first,last:d.last,clockJumps:d.backward,recurring:recurrence(d),notice:'Historical text records, not unique incidents or confirmed active faults. Miniserver wall time has no verified timezone.'};}
+const api={identity,scope,recurrence,summary};if(typeof module!=='undefined')module.exports=api;else root.LoxLogReview=api;})(typeof globalThis!=='undefined'?globalThis:this);
