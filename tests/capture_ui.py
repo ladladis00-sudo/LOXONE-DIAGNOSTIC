@@ -7,6 +7,7 @@ if not chrome: raise SystemExit('Chrome required')
 html=(root/'app/src/main/assets/index.html').read_text(encoding='utf-8')
 out=root/'ui-preview';out.mkdir(exist_ok=True)
 scenes={
+ 'phone-protocol-center':(390,844,"tab('communication');document.getElementById('svc996Paste').value='AIR timeout\\nAIR timeout\\nLINK retry\\nMODBUS CRC error';document.getElementById('svc996Import').click();document.getElementById('svc997Protocols').scrollIntoView({block:'start'});"),
  'phone-home':(390,844,""),
  'phone-home-demo':(390,844,"window.receiveHealth([{key:'identity',name:'DEMO identity',status:'ok',value:'Synthetic'},{key:'/jdev/sys/cpu',name:'CPU',status:'ok',value:'24%'},{key:'/jdev/sys/heap',name:'Heap',status:'ok',value:'430/1000 kB'},{key:'extensions',name:'Extensions',status:'unverified',value:'DEMO'}],'DEMO fixture','a'.repeat(64),12);tab('overview');document.getElementById('heroTitle').textContent='DEMO · syntetické dáta';"),
  'phone-energy':(390,844,"tab('energy');for(const [id,v] of [['energyPv','3.8'],['energyLoad','2.4'],['energyGrid','-0.4'],['energyBattery','-1'],['energySoc','70']])document.getElementById(id).value=v;document.getElementById('energyCheck').click();document.getElementById('energyBalance').closest('.panel').querySelectorAll('h2,p,.energy-inputs,.actions').forEach(x=>{if(!x.closest('#energyBalance'))x.style.display='none'});document.querySelector('#energy > .panel').style.display='none';window.scrollTo(0,0);"),

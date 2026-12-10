@@ -12,5 +12,8 @@ public final class DebugReceiverTest {
    if(r.accept(ip,b,b.length,1))throw new AssertionError("limit");
    r.close();if(r.accept(ip,b,b.length,1))throw new AssertionError("closed");
   }
+  try(DebugReceiver r=new DebugReceiver(new DatagramSocket(null),ip)){
+   byte[] invalid={(byte)0xff,0};if(!r.accept(ip,invalid,invalid.length,1)||!r.drain().get(0).contains("binárny"))throw new AssertionError("binary packet label");
+  }
  }
 }

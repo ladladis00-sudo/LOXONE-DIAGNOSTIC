@@ -18,7 +18,7 @@ public class MainActivity extends Activity {
  private final ExecutorService worker=Executors.newSingleThreadExecutor();
  private WebView web;
  private volatile DebugReceiver debugReceiver;
- private volatile long debugEpoch;
+ private volatile long debugEpoch,debugSession;
  private volatile String debugState="Prijímač vypnutý.",debugAddress="";
  private volatile boolean debugActive=false;
  private synchronized void stopDebug(String reason){
@@ -26,6 +26,7 @@ public class MainActivity extends Activity {
  }
  private synchronized void startDebug(String ip,int port,int listen){
   if(debugActive)return;
+  debugSession++;debugReceiver=null;debugAddress="";
   if(!foreground||listen<1024||listen>65535||!LanDiscovery.privateIP(ip)||port<1||port>65535){debugState="Neplatný lokálny cieľ alebo port.";return;}
   final long epoch=++debugEpoch;debugReceiver=null;debugAddress="";debugActive=true;debugState="Overujem Miniserver…";
   new Thread(()->{
@@ -47,7 +48,7 @@ public class MainActivity extends Activity {
   },"lox-debug-receiver").start();
  }
  private synchronized String debugPoll(){
-  try{JSONObject out=new JSONObject();DebugReceiver r=debugReceiver;out.put("active",debugActive);out.put("status",debugState);out.put("address",debugAddress);out.put("accepted",r==null?0:r.accepted());out.put("dropped",r==null?0:r.dropped());out.put("rows",new JSONArray(r==null?Collections.emptyList():r.drain()));return out.toString();}catch(Exception e){return "{}";}
+  try{JSONObject out=new JSONObject();DebugReceiver r=debugReceiver;out.put("session",debugSession);out.put("active",debugActive);out.put("status",debugState);out.put("address",debugAddress);out.put("accepted",r==null?0:r.accepted());out.put("dropped",r==null?0:r.dropped());out.put("rows",new JSONArray(r==null?Collections.emptyList():r.drain()));return out.toString();}catch(Exception e){return "{}";}
  }
  private String pendingReport;
  private volatile RemoteTarget remoteTarget;

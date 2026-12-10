@@ -18,7 +18,10 @@ final class DebugReceiver implements AutoCloseable {
  synchronized boolean accept(InetAddress sender,byte[] data,int length,long now){
   if(closed||!source.equals(sender)||length<1||length>MAX_PACKET||length>data.length)return false;
   if(accepted>=MAX_TOTAL)return false;
-  String body=new String(data,0,length,StandardCharsets.UTF_8);
+  String body;
+  try{body=StandardCharsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT).onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(data,0,length)).toString();}
+  catch(java.nio.charset.CharacterCodingException e){body="[Nepodporovaný binárny alebo neplatný UTF-8 paket: "+length+" B]";}
+  if(body.indexOf('\0')>=0)body="[Nepodporovaný binárny paket: "+length+" B]";
   StringBuilder clean=new StringBuilder();
   for(int i=0;i<body.length();i++){char c=body.charAt(i);if(c=='\r'||c=='\n'||c=='\t'||!Character.isISOControl(c))clean.append(c);}
   if(queue.size()>=CAPACITY){queue.removeFirst();dropped++;}
