@@ -1,4 +1,4 @@
-# Production gate status — 1.0 RC4 (test checkpoint)
+# Production gate status — 1.0 RC5 (test checkpoint)
 
 The current checkpoint is a test build, not production 1.0.
 
@@ -30,3 +30,6 @@ RC3: RC2 #117 succeeded and published APK; #118 failed Maven Central HTTP 429 at
 
 
 RC4: RC3 #120 successfully published APK. Added identity-scoped hardware history and manual Config observations. Physical device enumeration, actual Tree/Air signal field validation and full bus diagnostics remain open.
+
+
+RC5: RC4 #121 published APK. Field screenshots from RC3 show navigation duplication and generic log codes; RC5 reorganizes and explains blocks. Real UI/TV validation and verified firmware-specific message-code mapping remain open.

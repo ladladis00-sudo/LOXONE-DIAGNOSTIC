@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 1.0 RC4 (test checkpoint)
+# LOXONE DIAGNOSTIC — 1.0 RC5 (test checkpoint)
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -224,3 +224,7 @@ See [CHANGELOG-1.0-RC3.md](CHANGELOG-1.0-RC3.md). Local Statistics Lab with expl
 
 ## 1.0 RC4
 See [CHANGELOG-1.0-RC4.md](CHANGELOG-1.0-RC4.md). Hardware Doctor: identity-scoped Extension histories, missing/unknown states, protocol evidence, manual Config readings and redacted summary. No physical topology or direct radio/bus decoder.
+
+
+## 1.0 RC5
+See [CHANGELOG-1.0-RC5.md](CHANGELOG-1.0-RC5.md). Simplified home, four diagnostic topics, contextual help, manual LED guide and recurring-log explanations. Existing modules preserved.
