@@ -1,0 +1,2 @@
+# 0.990 Alpha — service report source isolation and release checkpoint
+Verified remote report identity retained. Report generation refuses selected sources from multiple verified installations and explicitly marks unbound sections, with abstract provenance metadata (no device identifiers in scope). Full scans clear old log state, report counts labeled as rows, not unique faults. Added unit and browser regression coverage. Updated field acceptance and production gate matrix. Not 1.0; physical runtime and independent audit remain open.

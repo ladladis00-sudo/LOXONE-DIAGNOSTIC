@@ -1,19 +1,18 @@
-# Production gate status — 0.950 Alpha
+# Production gate status — 0.990 Alpha
 
-This is a pre-release test checkpoint, not a production 1.0 or a paid app.
+The current checkpoint is a test build, not production 1.0.
 
 | Gate | State |
 |---|---|
-| Java, JavaScript, Python, offline UI, Android debug assembly | 0.840 build #102 passed; check 0.950 run separately |
-| Native Android instrumentation tests | Separate native test assembly job; run #103 blocked by Maven HTTP 429, emulator #1 blocked by KVM; no device tests executed |
-| Actual Gen.1/Gen.2 local status and log scan | Open; 0.700–0.750 target reported field failures |
-| HTTPS/VPN status and log, WSS reconnect | Implemented with bounded retries; physical tests open |
-| Android background service / TV | 4/8/24 h connected-device service; real device/Doze/TV tests and Play declaration open |
-| Tree/Air/Link topology | Explicit project-state mappings and presets; no verified physical topology or complete proprietary parser |
-| Service evidence | Observed summaries, paired scans, co-occurring extension faults, native background observation comparison; no confirmed root-cause inference |
-| Backup | Encrypted export and selective non-destructive restore; native history restore and independent review open |
-| Localization | Navigation and major controls in SK/CS/EN/DE; dynamic diagnostics and native dialogs partly Slovak |
-| Security | Targeted guard review; independent security review open |
-| Commercial release | Draft privacy/distribution documents; developer identity, signing, AAB, billing, legal/trademark review, store approval open |
+| Java, JavaScript, Python, offline UI, Android debug APK | 0.970 build #108 passed; check 0.980/0.990 runs individually |
+| Android instrumentation compilation and execution | Compilation passed in #105–108; emulator runtime not confirmed (KVM failure / cancellation) |
+| Field LAN scan | User screenshot 10 Dec 2026: /status 404, /data/status 200, 1 recognized Extension, 58 visualization objects, 2,019,188 bytes transferred; one installation only |
+| Full log processing and recurrence | Implemented; synthetic 2 MB fixture passed in #107; physical full-log transfer and scope tests remain open |
+| Gen.1/Gen.2, HTTPS/VPN/WSS, TV and background/Doze | Physical compatibility not verified across these targets |
+| Physical topology | Explicit observations and user-confirmed diagnostic signal mapping; physical Tree/Air/Link topology not established |
+| Service reporting | Report scope guards, historical findings and redacted exports; hardware and field service acceptance open |
+| Localization | Navigation and major controls SK/CS/EN/DE; dynamic diagnostics and native dialogs partly Slovak |
+| Security and privacy | Targeted guard checks; independent audit and final privacy review open |
+| Commercial distribution | Debug prerelease only; production signing, AAB, publisher identity, trademark review, Play declarations, billing and store approval open |
 
-No actuator commands, writes, safety bypasses, reboots or firmware changes. Verify actual firmware and hardware independently. Test results are evidence, not release approval.
+The release must remain read-only. Do not equate missing data with a healthy or faulty device. No automated repairs.

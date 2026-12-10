@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 0.960 Alpha
+# LOXONE DIAGNOSTIC — 0.990 Alpha
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -192,3 +192,7 @@ See [changelog](CHANGELOG-0.950.md), [release preparation](RELEASE-0.950.md), [d
 
 ## 0.960 full log analysis
 See [CHANGELOG-0.960.md](CHANGELOG-0.960.md). Field feedback confirmed successful status XML, project and log transport. The new full-log transfer is bounded; physical end-to-end testing still required.
+
+
+## 0.990 pre-release validation checkpoint
+See [0.970](CHANGELOG-0.970.md), [0.980](CHANGELOG-0.980.md), [0.990](CHANGELOG-0.990.md) and [PRODUCTION-GATES.md](PRODUCTION-GATES.md). One field screenshot on 0.950 confirmed local XML fallback, visualization retrieval and log transport. Full log analysis, new report safeguards and background runtime still require field tests. Alpha, not a production or commercial release.

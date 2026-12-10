@@ -40,3 +40,11 @@ The new emulator workflow uses a synthetic Miniserver identity endpoint on the r
 
 ## 10 December 2026 field observation (0.950)
 Screenshot confirms /status HTTP 404, /data/status HTTP 200, one recognized Extension row, 58 visualization objects, 2,019,188 bytes transferred. It confirms successful retrieval, not actual log content, complete inventory or hardware health. 0.960 adds full accepted input processing; verify on device.
+
+
+## 0.980–0.990 regression and field acceptance
+- Load a verified local log, then paste manual text: no inherited device association; smart findings do not merge it.
+- Compare verified log A with verified B or manual source: block; two manual sources may compare text counts only.
+- Recurring historical status codes exclude acknowledgments from distinct report-date counts. Dates without timezone never interpreted as UTC.
+- Generate service report with health A and log B: refuse output; same verified device with manual data: mark manual data unbound. Verify PDF/JSON provenance and counts-only aggregate export.
+- Actual 0.950 screenshots are field evidence for retrieval only. Test complete log processing on actual 0.960+ APK and verify no loss of beginning/end events; run background service with screen off and confirm observations on real hardware.
