@@ -1,4 +1,4 @@
-# Production gate status — 1.0 RC1 (test checkpoint)
+# Production gate status — 1.0 RC2 (test checkpoint)
 
 The current checkpoint is a test build, not production 1.0.
 
@@ -21,3 +21,6 @@ The release must remain read-only. Do not equate missing data with a healthy or 
 - System Explorer reads: documented fixed paths, synthetic allowlist tests; real firmware response shapes, authentication and timing must be checked on hardware.
 - 0.997 #115 Java/JS/browser smoke and instrumentation compilation passed; preview step failed on expected active section; fixed in RC1. Verify RC1 CI separately.
 - UDP receiver physical tests, exact protocol decoding, automatic Config activation, full historical series downloads, full directory navigation, SD quality test activation, writes/reboots and commercial readiness are not completed. No production or certification claim.
+
+
+RC2: RC1 #116 passed JS, Java, browser smoke and instrumentation compilation; screenshot capture failed (blank protocol preview). RC2 isolates preview panels and extends bounded read-only statistics/SD transport; physical sample validation and RC2 CI remain open.

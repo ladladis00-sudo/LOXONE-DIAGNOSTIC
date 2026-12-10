@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 1.0 RC1 (test checkpoint)
+# LOXONE DIAGNOSTIC — 1.0 RC2 (test checkpoint)
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -212,3 +212,7 @@ See [CHANGELOG-0.997.md](CHANGELOG-0.997.md). Source-scoped protocol cards, reta
 
 ## 0.998 / 0.999 / 1.0 RC1 integrated checkpoint
 See [CHANGELOG-1.0-RC1.md](CHANGELOG-1.0-RC1.md). Read-only System Explorer, retained UDP co-observations and manual field-service checklist. Fixed 0.997 UI preview expected module. This is a debug-signed candidate milestone, not validated production readiness; see PRODUCTION-GATES.md.
+
+
+## 1.0 RC2
+See [CHANGELOG-1.0-RC2.md](CHANGELOG-1.0-RC2.md). Strict bounded SD directory listings, V1 per-object statistics metadata and historical XML, explicit local raw response export, XML LL envelope support and repaired UI screenshot scenes. No control writes, hardware approval or production release.
