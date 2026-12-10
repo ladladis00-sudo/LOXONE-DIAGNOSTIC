@@ -31,3 +31,6 @@ java -cp "$tmp" sk.loxdiagnostic.app.BackgroundPolicyTest
 
 javac -d "$tmp" app/src/main/java/sk/loxdiagnostic/app/LogTransfer.java tests/LogTransferTest.java
 java -cp "$tmp" sk.loxdiagnostic.app.LogTransferTest
+
+javac -d "$tmp" app/src/main/java/sk/loxdiagnostic/app/ScanIntegrity.java tests/ScanIntegrityTest.java
+java -cp "$tmp" sk.loxdiagnostic.app.ScanIntegrityTest

@@ -1,15 +1,13 @@
 /* Pure incident synthesis. No network or repair commands. */
 (function(root){'use strict';
+const H=typeof module!=='undefined'?require('./history'):root.LoxHistory;
 const valid=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const arr=x=>Array.isArray(x)?x:[];
 const time=x=>typeof x==='number'?x:Date.parse(x);
 const ts=(t,now)=>Number.isFinite(t)&&t>=0&&t<=now;
 function incidents(history,device,now=Date.now()){
  if(!valid(device))return [];
- const map=new Map();
- for(const s of arr(history).slice(0,40)){const t=time(s?.timestamp);if(s?.device!==device||!ts(t,now)||!arr(s.checks).some(c=>c?.key==='identity'&&c.status==='ok'))continue;
- if(map.has(t)){map.set(t,null);continue;}
- const rows=new Map(),dupes=new Set();for(const c of arr(s.checks).slice(0,310)){if(!c||!c.key||c.key==='identity')continue;if(rows.has(c.key))dupes.add(c.key);rows.set(c.key,c);}for(const k of dupes)rows.delete(k);map.set(t,rows);}
+ const map=new Map(H.comparableScans(history,device,now).map(s=>[time(s.timestamp),new Map([...H.unique(s.checks)].filter(([k])=>k!=='identity'))]));
  const active=new Map(),out=[];
  for(const [t,rows] of [...map].filter(([,v])=>v).sort((a,b)=>a[0]-b[0])){
  for(const [k,e] of active){const c=rows.get(k);if(c?.status==='ok'){e.recoveredAt=t;e.state='recovered';active.delete(k);}else if(c?.status!=='fault'){e.gaps++;e.state='unknown';}}
@@ -29,7 +27,7 @@ function availability(events,device,now=Date.now()){
 }
 const labels={auth:'Chýbajú oprávnenia',unsupported:'Rozhranie nepodporované',unverified:'Výsledok neoverený','service-error':'Chyba služby'};
 function connection(scan,now=Date.now()){
- const checks=arr(scan?.checks),t=time(scan?.timestamp),identity=valid(scan?.device)&&checks.some(c=>c?.key==='identity'&&c.status==='ok'),fresh=identity&&ts(t,now)&&now-t<=300000;
+ const checks=arr(scan?.checks),t=time(scan?.timestamp),identity=valid(scan?.device)&&checks.filter(c=>c?.key==='identity').length===1&&checks.some(c=>c?.key==='identity'&&c.status==='ok'),fresh=identity&&ts(t,now)&&now-t<=300000;
  const counts={};for(const k of Object.keys(labels))counts[k]=checks.filter(c=>c?.status===k).length;
  return {identity,fresh,source:scan?.source==='remote'?'remote':scan?.source==='local'?'local':'unknown',timestamp:ts(t,now)?t:null,counts,stage:!identity?'unverified':!fresh?'historical':counts.auth?'permissions':counts['service-error']?'service':counts.unsupported||counts.unverified?'partial':'verified',notice:'Dostupnosť API nie je dôkaz bezchybnosti hardvéru.'};
 }

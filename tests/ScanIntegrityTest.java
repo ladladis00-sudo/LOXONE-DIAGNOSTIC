@@ -1,0 +1,2 @@
+package sk.loxdiagnostic.app;
+public final class ScanIntegrityTest{public static void main(String[] args){if(!ScanIntegrity.serialGroup("50:4f:00:ab:cd:ef").equals(ScanIntegrity.serialGroup("504F00ABCDEF"))||!ScanIntegrity.serialGroup("50-4F-00-AB-CD-EF").equals("504F00ABCDEF")||!ScanIntegrity.serialGroup("unknown-A").equals("unknown-A")||!ScanIntegrity.serialGroup(null).isEmpty())throw new AssertionError("serial group");}}

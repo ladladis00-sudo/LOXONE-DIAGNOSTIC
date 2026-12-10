@@ -6,10 +6,11 @@ const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
 function cleanScan(s){
  if(!s||typeof s!=='object'||!(/^[a-f0-9]{64}$/).test(s.device||'')||!Number.isFinite(Date.parse(s.timestamp))||!Array.isArray(s.checks)||!s.checks.length)return null;
  const checks=s.checks.slice(0,310).filter(c=>c&&status.has(c.status)).map(c=>({key:str(c.key,100),name:str(c.name,160),status:c.status,value:str(c.value,500)}));
- if(!checks.some(c=>c.key==='identity'&&c.status==='ok'))return null;
+ const identity=checks.filter(c=>c.key==='identity');if(identity.length!==1||identity[0].status!=='ok')return null;
  return {device:s.device,timestamp:new Date(s.timestamp).toISOString(),latency:Number.isFinite(s.latency)&&s.latency>=0?s.latency:null,checks,note:str(s.note,500)};
 }
 function read(raw){try{const a=typeof raw==='string'?JSON.parse(raw):raw;return Array.isArray(a)?a.map(cleanScan).filter(Boolean).slice(0,40):[]}catch{return []}}
+function comparableScans(history,device,now=Date.now()){if(!/^[a-f0-9]{64}$/.test(device||''))return [];const entries=new Map();for(const raw of Array.isArray(history)?history.slice(0,40):[]){if(raw?.device!==device)continue;const t=Date.parse(raw.timestamp);if(!Number.isFinite(t)||t<0||t>now)continue;if(entries.has(t)){entries.set(t,null);continue;}const clean=cleanScan(raw);entries.set(t,clean?{...clean,source:raw.source}:null);}return [...entries.values()].filter(Boolean).sort((a,b)=>Date.parse(b.timestamp)-Date.parse(a.timestamp));}
 function append(history,scan){const s=cleanScan(scan);const list=read(history);if(!s)return list;const next=[s,...list].slice(0,40);while(JSON.stringify(next).length>550000&&next.length>1)next.pop();return next;}
 function summary(s){const c=s.checks||[];return {fault:c.filter(x=>x.status==='fault').length,ok:c.filter(x=>x.status==='ok').length,unknown:c.filter(x=>['auth','unsupported','unverified','service-error'].includes(x.status)).length,review:c.filter(x=>x.status==='review').length};}
 function unique(checks){const m=new Map(),dupes=new Set();for(const c of checks){if(!c.key)continue;if(m.has(c.key))dupes.add(c.key);m.set(c.key,c);}for(const key of dupes)m.delete(key);return m;}
@@ -35,5 +36,5 @@ function sdReport(raw){
  return {usage,flags,level:usage===null?'unknown':usage>95?'urgent':usage>80?'high':usage>60?'review':'capacity-only'};
 }
 function series(history,device){if(!device)return [];return read(history).filter(s=>s.device===device).sort((a,b)=>Date.parse(a.timestamp)-Date.parse(b.timestamp)).map(s=>{const c=s.checks.find(c=>c.key==='/jdev/sys/cpu'&&c.status==='ok'),m=c?.value.trim().match(/^(\d+(?:[.,]\d+)?)\s*%$/),v=m?Number(m[1].replace(',','.')):NaN;return {timestamp:Date.parse(s.timestamp),cpu:Number.isFinite(v)&&v>=0&&v<=100?v:null,latency:s.latency,...summary(s)};});}
-const api={read,append,summary,compare,advice,sdReport,series};if(typeof module!=='undefined')module.exports=api;else root.LoxHistory=api;
+const api={read,append,summary,compare,advice,sdReport,series,comparableScans,unique};if(typeof module!=='undefined')module.exports=api;else root.LoxHistory=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

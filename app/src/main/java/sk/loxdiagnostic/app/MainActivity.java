@@ -609,13 +609,14 @@ public class MainActivity extends Activity {
     }catch(Exception e){check.put("status","unverified");check.put("value","Odpoveď nedostupná alebo nerozpoznaná.");}checks.put(check);
    }
    checksForExtensions(checks,l,ip,port,credentials);
-   String configNote=" Konfigurácia zatiaľ nenačítaná.";
+   String configNote=" Konfigurácia zatiaľ nenačítaná.",pendingConfiguration=null;
    JSONObject config=makeCheck("Konfigurácia LoxAPP3.json","unverified","Export nebol načítaný.");config.put("key","configuration");
    try{JSONObject r=http(l,ip,port,"/data/LoxAPP3.json",4000,MAX_FILE,credentials);int status=r.optInt("http");
-    if(status==200){String body=r.optString("body");JSONObject doc=new JSONObject(body);if(doc.optJSONObject("controls")!=null){js("window.receiveFile('base',"+JSONObject.quote(body)+","+JSONObject.quote(localId(id.optString("serial")))+")");configNote=" Konfigurácia načítaná.";config.put("status","ok");config.put("value","Načítaná vizualizácia: "+doc.optJSONObject("controls").length()+" hlavných objektov. Výsledok nájdete v Audite.");}else{JSONObject ll=doc.optJSONObject("LL");if(ll!=null)config.put("status",DiagnosticPolicy.classify(status,ll.optString("Code",ll.optString("code"))));}}
+    if(status==200){String body=r.optString("body");JSONObject doc=new JSONObject(body);if(doc.optJSONObject("controls")!=null){pendingConfiguration=body;configNote=" Konfigurácia načítaná.";config.put("status","ok");config.put("value","Načítaná vizualizácia: "+doc.optJSONObject("controls").length()+" hlavných objektov. Výsledok nájdete v Audite.");}else{JSONObject ll=doc.optJSONObject("LL");if(ll!=null)config.put("status",DiagnosticPolicy.classify(status,ll.optString("Code",ll.optString("code"))));}}
     else{config.put("status",DiagnosticPolicy.classify(status,""));config.put("value","HTTP "+status+" – môžete použiť manuálny import.");}
    }catch(Exception ignored){}
-   checks.put(config);JSONObject after=identity(l,ip,port,2500);if(after==null||!id.optString("serial").equals(after.optString("serial")))throw new IOException("Identity changed");
+   checks.put(config);JSONObject after=identity(l,ip,port,2500);if(after==null||!id.optString("serial").equals(after.optString("serial"))||credentials!=null&&credentials.invalidBinding)throw new IOException("Identity changed");
+   if(pendingConfiguration!=null)js("window.receiveFile('base',"+JSONObject.quote(pendingConfiguration)+","+JSONObject.quote(localId(id.optString("serial")))+")");
    js("window.receiveHealth("+checks.toString()+","+JSONObject.quote("Iba čítanie. Hodnoty bez overených jednotiek sa nehodnotia ako porucha."+configNote+(credentials!=null?" "+DiagnosticPolicy.authMessage(credentials.attempted,credentials.accepted,credentials.rejected,credentials.unsupportedChallenge):""))+","+JSONObject.quote(localId(id.optString("serial")))+","+id.optLong("latency")+","+JSONObject.quote(ip)+","+port+")");
   }catch(Exception e){js("window.receiveHealth([],"+JSONObject.quote("Miniserver sa nepodarilo overiť. Stav hardvéru neznámy.")+")");}
  }
@@ -643,7 +644,7 @@ public class MainActivity extends Activity {
  private static JSONObject makeCheck(String name,String status,String value)throws JSONException{JSONObject x=new JSONObject();x.put("name",name);x.put("status",status);x.put("value",value);return x;}
  private static JSONArray parseDevices(String xml)throws Exception{
   xml=DiagnosticBody.stripBom(xml);if(xml.toUpperCase(Locale.ROOT).contains("<!DOCTYPE")||xml.toUpperCase(Locale.ROOT).contains("<!ENTITY"))throw new IOException("DTD forbidden");
-  org.xmlpull.v1.XmlPullParser p=android.util.Xml.newPullParser();p.setFeature(org.xmlpull.v1.XmlPullParser.FEATURE_PROCESS_DOCDECL,false);p.setInput(new StringReader(xml));JSONArray a=new JSONArray();boolean statusRoot=false,server=false,seenServer=false;
+  org.xmlpull.v1.XmlPullParser p=android.util.Xml.newPullParser();p.setFeature(org.xmlpull.v1.XmlPullParser.FEATURE_PROCESS_DOCDECL,false);p.setInput(new StringReader(xml));JSONArray a=new JSONArray();Map<String,List<JSONObject>> serialRows=new HashMap<>();boolean statusRoot=false,server=false,seenServer=false;
   for(int event=p.next();event!=org.xmlpull.v1.XmlPullParser.END_DOCUMENT;event=p.next()){
    if(event==org.xmlpull.v1.XmlPullParser.END_TAG&&p.getDepth()==2&&"Miniserver".equalsIgnoreCase(p.getName())){server=false;continue;}
    if(event!=org.xmlpull.v1.XmlPullParser.START_TAG)continue;
@@ -652,9 +653,9 @@ public class MainActivity extends Activity {
    if(server&&p.getDepth()==3&&"Extension".equalsIgnoreCase(p.getName())){
     if(a.length()>=300)throw new IOException("Too many devices");
     String name=attribute(p,"Name"),online=attribute(p,"Online"),v=attribute(p,"Version"),s=DiagnosticPolicy.deviceStatus(online);
-    JSONObject item=makeCheck("Extension: "+(name.isEmpty()?"bez názvu":name),s,("fault".equals(s)?"Miniserver hlási offline. Overte napájanie, Link a stav v Configu.":"ok".equals(s)?"Miniserver hlási online.":"Stav online neznámy.")+(v.isEmpty()?"":" Firmvér: "+v));String serial=attribute(p,"Serial");if(!serial.isEmpty())item.put("key","extension:"+localId(serial));a.put(item);
+    JSONObject item=makeCheck("Extension: "+(name.isEmpty()?"bez názvu":name),s,("fault".equals(s)?"Miniserver hlási offline. Overte napájanie, Link a stav v Configu.":"ok".equals(s)?"Miniserver hlási online.":"Stav online neznámy.")+(v.isEmpty()?"":" Firmvér: "+v));String serial=attribute(p,"Serial");if(!serial.isEmpty()){item.put("key","extension:"+localId(serial));serialRows.computeIfAbsent(ScanIntegrity.serialGroup(serial),k->new ArrayList<>()).add(item);}a.put(item);
    }
-  }if(!statusRoot||!seenServer)throw new IOException("No Miniserver");return a;
+  }if(!statusRoot||!seenServer)throw new IOException("No Miniserver");for(List<JSONObject> group:serialRows.values())if(group.size()>1)for(JSONObject item:group){item.remove("key");item.put("status","unverified");item.put("value","Duplicitná identita v XML; stav konkrétneho zariadenia neoverený.");}return a;
  }
  private static String attribute(org.xmlpull.v1.XmlPullParser p,String key){for(int i=0;i<p.getAttributeCount();i++)if(key.equalsIgnoreCase(p.getAttributeName(i))){String s=p.getAttributeValue(i);return s.substring(0,Math.min(s.length(),160));}return "";}
  @Override protected void onActivityResult(int request,int status,Intent data){
