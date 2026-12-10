@@ -1,16 +1,16 @@
-# Production gate status — 0.990 Alpha
+# Production gate status — 0.995 Alpha
 
 The current checkpoint is a test build, not production 1.0.
 
 | Gate | State |
 |---|---|
-| Java, JavaScript, Python, offline UI, Android debug APK | 0.970 build #108 passed; check 0.980/0.990 runs individually |
-| Android instrumentation compilation and execution | Compilation passed in #105–108; emulator runtime not confirmed (KVM failure / cancellation) |
+| Java, JavaScript, Python, offline UI, Android debug APK | 0.970–0.990 builds #108–110 passed; check 0.995 run separately |
+| Android instrumentation compilation and execution | Compilation passed in #105–110; emulator runtime not confirmed (KVM failure / cancellation) |
 | Field LAN scan | User screenshot 10 Dec 2026: /status 404, /data/status 200, 1 recognized Extension, 58 visualization objects, 2,019,188 bytes transferred; one installation only |
 | Full log processing and recurrence | Implemented; synthetic 2 MB fixture passed in #107; physical full-log transfer and scope tests remain open |
 | Gen.1/Gen.2, HTTPS/VPN/WSS, TV and background/Doze | Physical compatibility not verified across these targets |
 | Physical topology | Explicit observations and user-confirmed diagnostic signal mapping; physical Tree/Air/Link topology not established |
-| Service reporting | Report scope guards, historical findings and redacted exports; hardware and field service acceptance open |
+| Service reporting | Report scope guards, historical findings, scan integrity and redacted exports; hardware and field service acceptance open |
 | Localization | Navigation and major controls SK/CS/EN/DE; dynamic diagnostics and native dialogs partly Slovak |
 | Security and privacy | Targeted guard checks; independent audit and final privacy review open |
 | Commercial distribution | Debug prerelease only; production signing, AAB, publisher identity, trademark review, Play declarations, billing and store approval open |

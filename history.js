@@ -35,6 +35,6 @@ function sdReport(raw){
  }
  return {usage,flags,level:usage===null?'unknown':usage>95?'urgent':usage>80?'high':usage>60?'review':'capacity-only'};
 }
-function series(history,device){if(!device)return [];return read(history).filter(s=>s.device===device).sort((a,b)=>Date.parse(a.timestamp)-Date.parse(b.timestamp)).map(s=>{const c=s.checks.find(c=>c.key==='/jdev/sys/cpu'&&c.status==='ok'),m=c?.value.trim().match(/^(\d+(?:[.,]\d+)?)\s*%$/),v=m?Number(m[1].replace(',','.')):NaN;return {timestamp:Date.parse(s.timestamp),cpu:Number.isFinite(v)&&v>=0&&v<=100?v:null,latency:s.latency,...summary(s)};});}
+function series(history,device){if(!device)return [];return comparableScans(history,device).reverse().map(s=>{const row=unique(s.checks).get('/jdev/sys/cpu'),c=row?.status==='ok'?row:null,m=c?.value.trim().match(/^(\d+(?:[.,]\d+)?)\s*%$/),v=m?Number(m[1].replace(',','.')):NaN;return {timestamp:Date.parse(s.timestamp),cpu:Number.isFinite(v)&&v>=0&&v<=100?v:null,latency:s.latency,...summary(s)};});}
 const api={read,append,summary,compare,advice,sdReport,series,comparableScans,unique};if(typeof module!=='undefined')module.exports=api;else root.LoxHistory=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

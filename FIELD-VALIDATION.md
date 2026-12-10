@@ -48,3 +48,10 @@ Screenshot confirms /status HTTP 404, /data/status HTTP 200, one recognized Exte
 - Recurring historical status codes exclude acknowledgments from distinct report-date counts. Dates without timezone never interpreted as UTC.
 - Generate service report with health A and log B: refuse output; same verified device with manual data: mark manual data unbound. Verify PDF/JSON provenance and counts-only aggregate export.
 - Actual 0.950 screenshots are field evidence for retrieval only. Test complete log processing on actual 0.960+ APK and verify no loss of beginning/end events; run background service with screen off and confirm observations on real hardware.
+
+
+## 0.995 integrity acceptance
+- A native scan must not publish the downloaded project until the final Miniserver identity check succeeds.
+- Duplicate Extension serial rows, including case/separator variants, remain unverified and cannot produce an identity-specific incident. Existing unique-row identity keys are preserved.
+- Multiple identity rows, conflicting duplicate scan timestamps and future scan records are excluded from comparative analytics. Failed import must not present the old audit as newly loaded.
+- Android emulator execution remains an independent open gate; successful native test assembly does not establish hardware behavior.
