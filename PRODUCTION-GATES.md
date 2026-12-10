@@ -1,4 +1,4 @@
-# Production gate status — 1.0 RC3 (test checkpoint)
+# Production gate status — 1.0 RC4 (test checkpoint)
 
 The current checkpoint is a test build, not production 1.0.
 
@@ -27,3 +27,6 @@ RC2: RC1 #116 passed JS, Java, browser smoke and instrumentation compilation; sc
 
 
 RC3: RC2 #117 succeeded and published APK; #118 failed Maven Central HTTP 429 at Gradle assembly after tests passed. RC3 adds bounded retry for rate-limited dependencies, a manually mapped historical chart and synthetic tests. Real XML layout and time/units remain unverified.
+
+
+RC4: RC3 #120 successfully published APK. Added identity-scoped hardware history and manual Config observations. Physical device enumeration, actual Tree/Air signal field validation and full bus diagnostics remain open.
