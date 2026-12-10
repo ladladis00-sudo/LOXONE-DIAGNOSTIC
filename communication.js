@@ -3,6 +3,7 @@
 'use strict';
 const LIMIT=512*1024, MAX_LINES=20000;
 const rules=[
+ {id:'no-values',label:'Zdroj neposkytuje hodnoty',pattern:/\b(?:liefert keine werte|(?:delivers?|provides?|returns?) no values|no values (?:received|available)|keine werte empfangen|nedodáva hodnoty|neposkytuje hodnoty|nedodává hodnoty)\b/i,advice:'Overte, ktorý zdroj neposkytuje hodnoty, jeho dostupnosť, interval čítania a časový limit. Nie je to dôkaz príčiny ani fyzickej poruchy.'},
  {id:'timeout',label:'Časový limit / bez odpovede',pattern:/\b(?:timeout|timed\s*out|no\s+response|no\s+reply|zeitüberschreitung|keine antwort|bez odpovede|bez odezvy)\b/i,advice:'Overte dostupnosť zariadenia, intervaly dopytovania a konfiguráciu komunikácie v Loxone Config. Neotvárajte paralelné spojenie bez overenia podpory.'},
  {id:'crc',label:'CRC / kontrolný súčet',pattern:/\b(?:crc|checksum|prüfsumme|kontrolný súčet)\s*(?:error|failed|failure|mismatch|invalid|fehler|chyba|nesúhlas)|\b(?:bad|invalid|incorrect)\s+(?:crc|checksum)\b/i,advice:'Pri sériovej zbernici nechajte odborníka skontrolovať kabeláž, zakončenie a parametre komunikácie. CRC nie je typická chyba Modbus TCP.'},
  {id:'exception',label:'Výnimka protokolu',pattern:/\b(?:exception(?:\s+code)?\s*[:=]?\s*(?:0x[0-9a-f]+|\d+)|illegal\s+(?:data\s+address|function|data\s+value)|ungültige\s+adresse)\b/i,advice:'Porovnajte funkčný kód, register a dátový typ s dokumentáciou konkrétneho zariadenia.'},
@@ -11,7 +12,7 @@ const rules=[
 ];
 const protocols=[
  ['Modbus TCP',/\bmodbus[\s_-]*tcp\b/i],['Modbus RTU',/\bmodbus[\s_-]*rtu\b/i],['Modbus',/\bmodbus\b/i],
- ['Loxone Link',/\b(?:loxone\s+link|link\s+extension)\b/i],['Tree',/\b(?:loxone\s+tree|tree\s+(?:device|extension|bus))\b/i],['Air',/\b(?:loxone\s+air|air\s+(?:device|base|extension))\b/i]
+ ['Virtual HTTP',/\b(?:VirtualHttpIn|virtual\s+http\s+input|virtueller\s+http\s+eingang)\b/i],['Loxone Link',/\b(?:loxone\s+link|link\s+extension)\b/i],['Tree',/\b(?:loxone\s+tree|tree\s+(?:device|extension|bus))\b/i],['Air',/\b(?:loxone\s+air|air\s+(?:device|base|extension))\b/i]
 ];
 // Only accept unambiguous ISO-8601 timestamps with an explicit zone at line start.
 function timestamp(line){const m=String(line).match(/^\s*\[?(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})(?=\s|\]|$)/);if(!m)return null;const [,y,mo,d,hh,mm,ss,ms='',zone]=m;if(+mo<1||+mo>12||+d<1||+d>new Date(Date.UTC(+y,+mo,0)).getUTCDate()||+hh>23||+mm>59||+ss>59)return null;if(zone!=='Z'&&(+zone.slice(1,3)>14||+zone.slice(4)>59||(+zone.slice(1,3)===14&&+zone.slice(4)!==0)))return null;const t=Date.parse(y+'-'+mo+'-'+d+'T'+hh+':'+mm+':'+ss+ms+zone);return Number.isFinite(t)?t:null;}

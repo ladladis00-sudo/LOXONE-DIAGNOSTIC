@@ -1,3 +1,3 @@
 const {test}=require('node:test'),a=require('node:assert/strict'),G=require('../service_guide.js');
 test('LED patterns scoped to device',()=>{a.equal(G.observation('extension','red')[2],'Extension nekomunikuje s Miniserverom.');a.equal(G.observation('miniserver','red'),null);a.equal(G.observation('air','red'),null);});
-test('unknown log code not guessed',()=>{const r=G.logExplanation({type:'system',code:1045});a.match(r.text,/nepoznáme/);a.match(r.title,/1045/);});
+test('unknown log code not guessed',()=>{const r=G.logExplanation({type:'system',code:9999});a.match(r.text,/nepoznáme/);a.match(r.title,/9999/);const hint=G.logExplanation({type:'system',code:1045});a.match(hint.text,/komunitný príklad/);a.match(hint.text,/neposkytuje hodnoty/);});
