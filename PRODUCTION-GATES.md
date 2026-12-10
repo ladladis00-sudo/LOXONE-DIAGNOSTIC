@@ -1,4 +1,4 @@
-# Production gate status — 1.0 RC2 (test checkpoint)
+# Production gate status — 1.0 RC3 (test checkpoint)
 
 The current checkpoint is a test build, not production 1.0.
 
@@ -24,3 +24,6 @@ The release must remain read-only. Do not equate missing data with a healthy or 
 
 
 RC2: RC1 #116 passed JS, Java, browser smoke and instrumentation compilation; screenshot capture failed (blank protocol preview). RC2 isolates preview panels and extends bounded read-only statistics/SD transport; physical sample validation and RC2 CI remain open.
+
+
+RC3: RC2 #117 succeeded and published APK; #118 failed Maven Central HTTP 429 at Gradle assembly after tests passed. RC3 adds bounded retry for rate-limited dependencies, a manually mapped historical chart and synthetic tests. Real XML layout and time/units remain unverified.
