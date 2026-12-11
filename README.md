@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 1.0 RC7 (test checkpoint)
+# LOXONE DIAGNOSTIC — 1.0 RC8 (test checkpoint)
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -236,3 +236,7 @@ See [CHANGELOG-1.0-RC6.md](CHANGELOG-1.0-RC6.md). Field feedback: scoped energy 
 
 ## 1.0 RC7
 History modes, comparison layout, CPU coverage and dominant log-code prioritization. See [CHANGELOG-1.0-RC7.md](CHANGELOG-1.0-RC7.md). Debug test build, not production.
+
+
+## 1.0 RC8
+Field-observed Czech 1045 missing-value text and 1-Wire DS-series source grouping with local input-level counts and clock-hour histogram. No raw input names or IDs in existing exports. See [CHANGELOG-1.0-RC8.md](CHANGELOG-1.0-RC8.md).

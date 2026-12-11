@@ -1,4 +1,4 @@
-# Production gate status — 1.0 RC7 (test checkpoint)
+# Production gate status — 1.0 RC8 (test checkpoint)
 
 The current checkpoint is a test build, not production 1.0.
 
@@ -39,3 +39,6 @@ RC6: RC5 #122 passed build; physical screenshots from RC3 show CPU 94%, recurrin
 
 
 RC7: RC6 #124 passed and published APK. Field history and log export confirmed partial CPU coverage and highly recurring code 1045; raw message and cause still unverified. RC7 layout and analysis changes require CI and field validation. Independent security review remains open.
+
+
+RC8: RC7 #126 passed. Field screenshot established DS2438 missing values in three excerpts; full-log source coverage and root cause remain unverified. Synthetic parser tests added. No automatic repair.
