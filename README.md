@@ -253,3 +253,6 @@ Three-source read-only 1-Wire inventory, endpoint coverage, explicit Extension s
 
 ## 1.0 RC12
 1-Wire 1045 period ranking, 24-hour/7-day/30-day counts, previous 24 hours, explicit log wall-clock anchor and redacted period export. No inferred measurement values or recovery.
+
+## 1.0 RC13
+Read-only bounded batch of up to 12 informational visualization blocks, verified against freshly fetched project and installation identity. No physical measurement freshness or full bus enumeration claim.

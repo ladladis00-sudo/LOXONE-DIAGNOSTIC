@@ -175,7 +175,37 @@ public class MainActivity extends Activity {
    finally{serviceReading.set(false);serviceResult(group,rows,note);}
   });
  }
+ private void sensorBatchResult(String ticket,JSONArray rows,String note){js("window.receiveRC13Batch&&window.receiveRC13Batch("+JSONObject.quote(ticket)+","+rows.toString()+","+JSONObject.quote(note)+")");}
+ private void readSensorBatch(String ip,int port,String expected,String ticket,String rawIds){
+  if(!serviceReading.compareAndSet(false,true)){sensorBatchResult(ticket,new JSONArray(),"Iné servisné čítanie prebieha.");return;}
+  worker.execute(()->{
+   JSONArray rows=new JSONArray();String note="Čítanie dokončené. Čas odpovede API nie je čas fyzického merania.";
+   try{
+    if(!foreground||liveSession!=null||monitoring.get()||expected==null||!expected.matches("[a-f0-9]{64}")||rawIds==null||rawIds.length()>1500)throw new IOException();
+    JSONArray input=new JSONArray(rawIds);if(input.length()<1||input.length()>12)throw new IOException();LinkedHashSet<String> ids=new LinkedHashSet<>();
+    for(int i=0;i<input.length();i++){String id=input.getString(i);if(!DiagnosticPolicy.sensorId(id)||!ids.add(id.toLowerCase(Locale.ROOT)))throw new IOException();}
+    Lan initial=lan();if(initial==null||!LanDiscovery.sameSubnet(initial.ip,ip,initial.prefix))throw new IOException();JSONObject first=identity(initial,ip,port,2000);if(first==null||!expected.equals(localId(first.optString("serial"))))throw new IOException();
+    String serial=first.optString("serial");long gen=credentialGeneration;Credentials c=null;LanLogin cached=lanLogin;
+    if(cached!=null&&LoginPolicy.validLocal(cached.expires,android.os.SystemClock.elapsedRealtime(),initial.network.equals(cached.network),cached.ip.equals(ip)&&cached.port==port,serial.equals(cached.serial))){c=new Credentials(cached.user,cached.pass);c.boundNetwork=initial.network;c.boundIp=ip;c.boundPort=port;c.boundSerial=serial;c.generation=gen;}
+    JSONObject config=http(initial,ip,port,"/data/LoxAPP3.json",4000,MAX_FILE,c);
+    if(config.optInt("http")!=200||c!=null&&(c.rejected||c.invalidBinding)){if(c!=null&&(c.rejected||c.invalidBinding))lanLogin=null;note="Projekt nie je dostupný. Prihláste sa v Pripojení a povoľte dočasné zapamätanie na 30 minút.";sensorBatchResult(ticket,rows,note);return;}
+    JSONObject controls=new JSONObject(config.optString("body")).optJSONObject("controls");if(controls==null)throw new IOException();
+    Map<String,JSONObject> permitted=new HashMap<>();Set<String> duplicate=new HashSet<>();Iterator<String> keys=controls.keys();while(keys.hasNext()){String k=keys.next(),lower=k.toLowerCase(Locale.ROOT);if(!ids.contains(lower))continue;JSONObject x=controls.optJSONObject(k);if(x==null||!k.equalsIgnoreCase(x.optString("uuidAction"))||!Arrays.asList("InfoOnlyAnalog","InfoOnlyDigital").contains(x.optString("type")))continue;if(permitted.put(lower,x)!=null)duplicate.add(lower);}
+    for(String id:ids){
+     Lan current=lan();if(!foreground||current==null||!initial.network.equals(current.network)||credentialGeneration!=gen||liveSession!=null||monitoring.get())throw new IOException();JSONObject verified=identity(current,ip,port,2000);if(verified==null||!serial.equals(verified.optString("serial")))throw new IOException();
+     JSONObject row=new JSONObject();row.put("id",id);String state="unverified";
+     if(permitted.containsKey(id)&&!duplicate.contains(id)){try{JSONObject r=http(current,ip,port,"/jdev/sps/io/"+id+"/state",2500,65536,c);int status=r.optInt("http");JSONObject ll=status==200?new JSONObject(r.optString("body")).optJSONObject("LL"):null;state=DiagnosticPolicy.classify(status,ll==null?"":ll.optString("Code",ll.optString("code")));if("ok".equals(state)){String actual=ll.optString("control").replaceFirst("^/","").replaceFirst("^jdev/","dev/"),wanted="dev/sps/io/"+id;Object v=ll.opt("value");if((!actual.equalsIgnoreCase(wanted)&&!actual.equalsIgnoreCase(wanted+"/state"))||!(v instanceof String||v instanceof Number||v instanceof Boolean)||String.valueOf(v).trim().isEmpty()||String.valueOf(v).length()>160)state="unverified";else row.put("value",String.valueOf(v));}}catch(Exception e){state="unverified";}}
+     row.put("status",state);row.put("timestamp",System.currentTimeMillis());rows.put(row);
+     if("auth".equals(state)||c!=null&&(c.rejected||c.invalidBinding)){if(c!=null&&(c.rejected||c.invalidBinding))lanLogin=null;note="Prístup odmietnutý; ďalšie čítania zastavené.";break;}Thread.sleep(250);
+    }
+    Lan finalLan=lan();JSONObject last=finalLan==null||!initial.network.equals(finalLan.network)?null:identity(finalLan,ip,port,2000);if(!foreground||credentialGeneration!=gen||last==null||!serial.equals(last.optString("serial")))throw new IOException();
+   }catch(Exception e){rows=new JSONArray();note="Čítanie sa nepodarilo bezpečne dokončiť. Overte sieť, identitu a oprávnenia.";}
+   finally{serviceReading.set(false);}
+   sensorBatchResult(ticket,rows,note);
+  });
+ }
  private class Bridge {
+  @JavascriptInterface public void readSensorBatchRC13(String ip,int port,String expected,String ticket,String ids){if(ticket==null||!ticket.matches("[0-9]{1,20}"))return;runOnUiThread(()->readSensorBatch(ip,port,expected,ticket,ids));}
   @JavascriptInterface public void readServiceRC(String ip,int port,String group,int start,String expected,String directory,String period){if(ServicePolicy.paths(group,start,directory,period).isEmpty()){serviceResult(group,new JSONArray(),"Neplatný parameter servisného čítania.");return;}runOnUiThread(()->readService(ip,port,group,start,expected,directory,period));}
   @JavascriptInterface public void saveServiceDocument(String document){if(document!=null&&document.length()<=131072)saveDocument(document,"text/plain","loxone-service-response.txt");}
   @JavascriptInterface public void startDebugReceiver(String ip,int port,int listen){runOnUiThread(()->startDebug(ip,port,listen));}
