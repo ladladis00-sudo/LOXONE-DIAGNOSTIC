@@ -29,14 +29,14 @@ jobs:
         run: python3 tests/capture_ui.py
       - uses: actions/upload-artifact@v4
         with:
-          name: LOXONE-DIAGNOSTIC-1.0-RC11-ui-preview
+          name: LOXONE-DIAGNOSTIC-1.0-RC12-ui-preview
           path: ui-preview/*.png
           if-no-files-found: error
       - name: Assemble debug APK (retry Maven 429 only)
         run: bash tests/gradle_retry.sh :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: LOXONE-DIAGNOSTIC-1.0-rc11-debug
+          name: LOXONE-DIAGNOSTIC-1.0-rc12-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
@@ -49,7 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           VERSION=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle)
-          test "$VERSION" = "1.0.0-rc11"
+          test "$VERSION" = "1.0.0-rc12"
           APK="LOXONE-DIAGNOSTIC-$VERSION.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$APK"
           sha256sum "$APK" > "$APK.sha256"

@@ -250,3 +250,6 @@ Preserve complete PLC enumeration envelopes; recognize indexed input names, expl
 
 ## 1.0 RC11
 Three-source read-only 1-Wire inventory, endpoint coverage, explicit Extension status and separately scoped visualization candidates; full physical count still requires hardware validation.
+
+## 1.0 RC12
+1-Wire 1045 period ranking, 24-hour/7-day/30-day counts, previous 24 hours, explicit log wall-clock anchor and redacted period export. No inferred measurement values or recovery.

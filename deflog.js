@@ -18,20 +18,26 @@ function analyze(raw,options={}){const max=options.full===true?8*1024*1024:52428
 function excerpts(raw){const groups=new Map();if(typeof raw!=='string'||raw.length>8*1024*1024)return groups;const lines=raw.split(/\r\n|\n|\r/);if(lines.length>200000)return groups;for(let i=0;i<lines.length;i++){const line=lines[i].slice(0,3000),t=wallTime(line);if(!t)continue;const body=line.slice(line.indexOf(';')+1).trim(),m=/^(Information|Info|Warning|Important|Critical)\s+(\d{1,6})\b(?:\s+(QUITTED|CLEARED|ACKNOWLEDGED|RESOLVED))?\s*,/i.exec(body);if(!m||m[3])continue;const code=Number(m[2]);if(!groups.has(code)){if(groups.size>=100)continue;groups.set(code,[]);}const a=groups.get(code);const item={line:i+1,wall:t,level:m[1],text:body.slice(0,1000)};if(a.length<3)a.push(item);else a[2]=item;}return groups;}
 // Field-observed 1045 format: local input labels and object UUID stay in transient memory only.
 function source1045(raw){
- const out={total:0,unmatched:0,overflow:0,groups:[],sharedWindows:[],windowOverflow:0};if(typeof raw!=='string'||raw.length>8*1024*1024)return out;
+ const out={total:0,unmatched:0,overflow:0,groups:[],sharedWindows:[],windowOverflow:0,clock:{first:null,anchor:null,backward:0},periods:{h24:0,d7:0,d30:0,prev24:0},assignedPeriods:{h24:0,d7:0,d30:0,prev24:0}};if(typeof raw!=='string'||raw.length>8*1024*1024)return out;
  const lines=raw.split(/\r\n|\n|\r/);if(lines.length>200000)return out;const map=new Map(),windows=new Map();
+ // UTC is used only as a numerical representation of the unzoned wall clock, never as the claimed timezone.
+ const scalar=t=>Date.parse(t.replace(' ','T')+'Z');let min=Infinity,max=-Infinity,previous=null;
+ for(const rawLine of lines){const t=wallTime(rawLine.slice(0,3000));if(!t)continue;const ms=scalar(t);if(!Number.isFinite(ms))continue;if(previous!==null&&ms<previous)out.clock.backward++;previous=ms;if(ms<min){min=ms;out.clock.first=t;}if(ms>max){max=ms;out.clock.anchor=t;}}
+ const day=86400000;
+ function bump(target,t){const age=max-scalar(t);if(!Number.isFinite(age)||age<0)return;if(age<day)target.h24++;else if(age<2*day)target.prev24++;if(age<7*day)target.d7++;if(age<30*day)target.d30++;}
  for(let i=0;i<lines.length;i++){
   const line=lines[i].slice(0,3000),t=wallTime(line);if(!t)continue;
   const body=line.slice(line.indexOf(';')+1).trim();if(!/^(?:Information|Info|Warning|Important|Critical)\s+1045\s*,/i.test(body))continue;
-  out.total++;
+  out.total++;bump(out.periods,t);
   const m=/^(?:Information|Info|Warning|Important|Critical)\s+1045\s*,\s*(.{1,200}?)\s+-\s+(?:Nevrací žádné hodnoty|Nevracia žiadne hodnoty|Liefert keine Werte|Returns no values|Provides no values)(?:\s+\([^)]{0,160}\))?\s*,\s*[^,]{1,160},\s*(DS2438|DS18B20|DS18S20|DS1822)\b[^,\r\n]{0,150}\(\s*([^,\r\n]{0,160}),\s*([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{16})\s*\)\s*$/i.exec(body);
   if(!m){out.unmatched++;continue;}
   const name=m[1].trim(),chip=m[2].toUpperCase(),room=m[3].trim(),uuid=m[4].toLowerCase(),key=uuid+'\u0000'+name;
-  if(!map.has(key)){if(map.size>=200){out.overflow++;continue;}map.set(key,{name,chip,room,count:0,first:t,last:t,hours:Array(24).fill(0)});}
-  const g=map.get(key);g.count++;g.last=t;g.hours[Number(t.slice(11,13))]++;
+  if(!map.has(key)){if(map.size>=200){out.overflow++;continue;}map.set(key,{name,chip,room,count:0,first:t,last:t,hours:Array(24).fill(0),periods:{h24:0,d7:0,d30:0,prev24:0}});}
+  const g=map.get(key);g.count++;bump(g.periods,t);bump(out.assignedPeriods,t);g.last=t;g.hours[Number(t.slice(11,13))]++;
   const minute=Number(t.slice(14,16)),bucket=t.slice(0,13)+':'+String(Math.floor(minute/5)*5).padStart(2,'0');
   if(!windows.has(bucket)&&windows.size>=10000){out.windowOverflow++;continue;}const w=windows.get(bucket)||{wall:bucket,keys:new Set(),count:0};w.keys.add(key);w.count++;windows.set(bucket,w);
  }
  out.groups=[...map.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));out.sharedWindows=[...windows.values()].filter(w=>w.keys.size>1).map(w=>({wall:w.wall,inputs:w.keys.size,count:w.count})).sort((a,b)=>b.inputs-a.inputs||b.count-a.count||b.wall.localeCompare(a.wall)).slice(0,30);return out;
 }
-const api={wallTime,analyze,excerpts,source1045};if(typeof module!=='undefined')module.exports=api;else root.LoxDefLog=api;})(typeof globalThis!=='undefined'?globalThis:this);
+function sourcePeriodSummary(s){if(!s||!s.clock?.anchor)return null;return {schema:1,source:'onewire-1045-period-summary',clock:s.clock,total:s.total,assigned:s.groups.reduce((n,g)=>n+g.count,0),unassigned:s.unmatched+s.overflow,periods:s.periods,assignedPeriods:s.assignedPeriods,inputs:s.groups.map((g,i)=>({alias:'Vstup '+(i+1),chip:g.chip,total:g.count,periods:g.periods})),notice:'Relative to maximum timestamp in supplied log, unzoned wall clock; counts of records, not incidents, uptime or proof of recovery. No input names, raw messages or IDs.'};}
+const api={wallTime,analyze,excerpts,source1045,sourcePeriodSummary};if(typeof module!=='undefined')module.exports=api;else root.LoxDefLog=api;})(typeof globalThis!=='undefined'?globalThis:this);

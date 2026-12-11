@@ -48,3 +48,5 @@ RC9: RC8 #127 passed APK build; 1-Wire inventory parses only recognized structur
 RC10: RC9 #128 successful APK; RC10 adds bounded passive evidence joins and full enum envelopes. Unknown physical totals and polling cycles remain unknown. No write operations or validated active bus scan.
 
 RC11: RC10 #129 passed and published; additional status and project evidence are bounded and do not guarantee physical inventory. RC11 CI and real device validation pending.
+
+RC12: RC11 #130 published APK. Added synthetic period tests; real log coverage, physical sensor inventory, security audit and hardware acceptance remain open.
