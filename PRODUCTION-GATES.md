@@ -56,3 +56,5 @@ RC13: RC12 #131 passed and published. New batched read-only informational state 
 RC16: RC13 #132 published; combined RC14–16 adds private aggregate baseline, local rules and focused UI. Hardware count, real sensor values, emulator, independent security audit and field validation remain open. No new network operations.
 
 RC17: RC16 #133 published successfully; emulator run cancelled. New guided read-only workflow and regression tests; actual firmware response shapes and physical inventory still open. No added network endpoints.
+
+RC23: RC17 #134 published. New focused service center, not app-wide redesign. Physical inventory, TV remote testing, real-device and emulator acceptance remain open. RC23 CI pending.

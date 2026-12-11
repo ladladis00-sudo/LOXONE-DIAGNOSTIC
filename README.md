@@ -262,3 +262,6 @@ Combined RC14–16: one local service baseline, strictly scoped 24-hour comparis
 
 ## 1.0 RC17
 Guided local 1-Wire diagnostic after fresh LAN verification: sequential log and inventory reads, cancellation of future steps, partial outcomes and redacted summary. No automatic sensor polling.
+
+## 1.0 RC23
+Combined RC18–22: multi-protocol service center, explicit-zone CPU/log co-observations, anonymous service report, mobile-first workspace, TV snapshot dashboard. No new bus discovery.
