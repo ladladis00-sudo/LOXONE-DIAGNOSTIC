@@ -150,13 +150,13 @@ public class MainActivity extends Activity {
   worker.execute(()->{
    JSONArray rows=new JSONArray();String note="Dokončené. Stav HTTP 200 sám nepotvrdzuje význam dát.";
    try{
-    if(!foreground||expected==null||!expected.matches("[a-f0-9]{64}"))throw new IOException();
+    if(!foreground||liveSession!=null||monitoring.get()||expected==null||!expected.matches("[a-f0-9]{64}"))throw new IOException();
     List<String> paths=ServicePolicy.paths(group,start,directory,period);Lan initial=lan();if(paths.isEmpty()||initial==null||!LanDiscovery.sameSubnet(initial.ip,ip,initial.prefix))throw new IOException();
     JSONObject first=identity(initial,ip,port,2000);if(first==null||!expected.equals(localId(first.optString("serial"))))throw new IOException();
     String serial=first.optString("serial");long gen=credentialGeneration;Credentials c=null;LanLogin cached=lanLogin;
     if(cached!=null&&LoginPolicy.validLocal(cached.expires,android.os.SystemClock.elapsedRealtime(),initial.network.equals(cached.network),cached.ip.equals(ip)&&cached.port==port,serial.equals(cached.serial))){c=new Credentials(cached.user,cached.pass);c.boundNetwork=initial.network;c.boundIp=ip;c.boundPort=port;c.boundSerial=serial;c.generation=gen;}
     for(String path:paths){
-     Lan current=lan();if(!foreground||current==null||!initial.network.equals(current.network)||credentialGeneration!=gen)throw new IOException();
+     Lan current=lan();if(!foreground||liveSession!=null||monitoring.get()||current==null||!initial.network.equals(current.network)||credentialGeneration!=gen)throw new IOException();
      JSONObject id=identity(current,ip,port,2000);if(id==null||!serial.equals(id.optString("serial")))throw new IOException();
      JSONObject row=new JSONObject();row.put("path",path);String status="unverified",body="",enumDocument="";
      try{
@@ -170,7 +170,7 @@ public class MainActivity extends Activity {
      row.put("status",status);if(!body.isEmpty()){row.put("truncated",body.length()>12000);row.put("value",body.substring(0,Math.min(body.length(),12000)));if(ServicePolicy.document(path))row.put("document",body);}if(!enumDocument.isEmpty())row.put("document",enumDocument);rows.put(row);
      if("auth".equals(status)||c!=null&&(c.rejected||c.invalidBinding)){note="Chránený prístup. Použite lokálne prihlásenie v Pripojení; ďalšie požiadavky zastavené.";if(c!=null&&(c.rejected||c.invalidBinding))lanLogin=null;break;}
     }
-    Lan finalLan=lan();JSONObject last=finalLan==null||!initial.network.equals(finalLan.network)?null:identity(finalLan,ip,port,2000);if(!foreground||credentialGeneration!=gen||last==null||!serial.equals(last.optString("serial")))throw new IOException();
+    Lan finalLan=lan();JSONObject last=finalLan==null||!initial.network.equals(finalLan.network)?null:identity(finalLan,ip,port,2000);if(!foreground||liveSession!=null||monitoring.get()||credentialGeneration!=gen||last==null||!serial.equals(last.optString("serial")))throw new IOException();
    }catch(Exception e){rows=new JSONArray();note="Sieť, identita alebo relácia sa nedajú overiť. Výsledok nezobrazený.";}
    finally{serviceReading.set(false);serviceResult(group,rows,note);}
   });
@@ -190,7 +190,7 @@ public class MainActivity extends Activity {
     JSONObject config=http(initial,ip,port,"/data/LoxAPP3.json",4000,MAX_FILE,c);
     if(config.optInt("http")!=200||c!=null&&(c.rejected||c.invalidBinding)){if(c!=null&&(c.rejected||c.invalidBinding))lanLogin=null;note="Projekt nie je dostupný. Prihláste sa v Pripojení a povoľte dočasné zapamätanie na 30 minút.";sensorBatchResult(ticket,rows,note);return;}
     JSONObject controls=new JSONObject(config.optString("body")).optJSONObject("controls");if(controls==null)throw new IOException();
-    Map<String,JSONObject> permitted=new HashMap<>();Set<String> duplicate=new HashSet<>();Iterator<String> keys=controls.keys();while(keys.hasNext()){String k=keys.next(),lower=k.toLowerCase(Locale.ROOT);if(!ids.contains(lower))continue;JSONObject x=controls.optJSONObject(k);if(x==null||!k.equalsIgnoreCase(x.optString("uuidAction"))||!Arrays.asList("InfoOnlyAnalog","InfoOnlyDigital").contains(x.optString("type")))continue;if(permitted.put(lower,x)!=null)duplicate.add(lower);}
+    Map<String,JSONObject> permitted=new HashMap<>();Set<String> duplicate=new HashSet<>(),seenIds=new HashSet<>();Iterator<String> keys=controls.keys();while(keys.hasNext()){String k=keys.next(),lower=k.toLowerCase(Locale.ROOT);if(!ids.contains(lower))continue;if(!seenIds.add(lower))duplicate.add(lower);JSONObject x=controls.optJSONObject(k);if(x==null||!k.equalsIgnoreCase(x.optString("uuidAction"))||!Arrays.asList("InfoOnlyAnalog","InfoOnlyDigital").contains(x.optString("type")))continue;if(permitted.put(lower,x)!=null)duplicate.add(lower);}
     for(String id:ids){
      Lan current=lan();if(!foreground||current==null||!initial.network.equals(current.network)||credentialGeneration!=gen||liveSession!=null||monitoring.get())throw new IOException();JSONObject verified=identity(current,ip,port,2000);if(verified==null||!serial.equals(verified.optString("serial")))throw new IOException();
      JSONObject row=new JSONObject();row.put("id",id);String state="unverified";

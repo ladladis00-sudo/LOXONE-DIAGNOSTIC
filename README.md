@@ -265,3 +265,5 @@ Guided local 1-Wire diagnostic after fresh LAN verification: sequential log and 
 
 ## 1.0 RC23
 Combined RC18–22: multi-protocol service center, explicit-zone CPU/log co-observations, anonymous service report, mobile-first workspace, TV snapshot dashboard. No new bus discovery.
+
+RC23 hardening: native service/monitor checks, duplicate case-insensitive ID rejection, bounded nested parser and invalidation on target edits. Focused workspace includes individual observed devices; independent audit not performed.

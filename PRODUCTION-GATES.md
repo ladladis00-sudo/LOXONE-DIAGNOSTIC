@@ -58,3 +58,5 @@ RC16: RC13 #132 published; combined RC14–16 adds private aggregate baseline, l
 RC17: RC16 #133 published successfully; emulator run cancelled. New guided read-only workflow and regression tests; actual firmware response shapes and physical inventory still open. No added network endpoints.
 
 RC23: RC17 #134 published. New focused service center, not app-wide redesign. Physical inventory, TV remote testing, real-device and emulator acceptance remain open. RC23 CI pending.
+
+RC23 hardening is targeted, not a penetration test. Physical Miniserver and TV acceptance remain mandatory before a stable release.
