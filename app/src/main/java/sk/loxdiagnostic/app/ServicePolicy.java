@@ -5,6 +5,7 @@ final class ServicePolicy {
  static List<String> paths(String group,int start){return paths(group,start,"","");}
  static List<String> paths(String group,int start,String directory,String period){
   if("network".equals(group))return Arrays.asList("/dev/cfg/mac","/dev/cfg/version","/dev/cfg/ip","/dev/cfg/mask","/dev/cfg/gateway","/dev/cfg/dns1","/dev/cfg/dns2","/dev/cfg/dhcp","/dev/sys/check");
+  if("onewire".equals(group))return Arrays.asList("/dev/sps/enumdev","/dev/sps/enumin");
   if("devices".equals(group))return Arrays.asList("/dev/sps/enumdev","/dev/sps/enumin","/dev/sps/enumout");
   if("files".equals(group)){if(!directory(directory))return Collections.emptyList();return Collections.singletonList("/dev/fslist/"+(directory.isEmpty()?"":directory+"/"));}
   if("statseries".equals(group)&&DiagnosticPolicy.sensorId(directory)&&period(period))return Collections.singletonList("/stats/statisticdata.xml/"+directory+"/"+period);

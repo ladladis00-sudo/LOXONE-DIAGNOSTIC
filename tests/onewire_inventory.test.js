@@ -1,0 +1,5 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),O=require('../onewire_inventory');
+const bytes=[0x26,1,2,3,4,5,6],id=[...bytes,O.crc(bytes)].map(x=>x.toString(16).padStart(2,'0')).join('');
+test('explicit ROM crc and unique device across two inputs',()=>{a.equal(O.rom(id).chip,'DS2438');const r=O.inspect([{type:'DS2438',name:'Temp',rom:id},{type:'DS2438',name:'Voltage',rom:id},{type:'DS2438',name:'Unknown',uuid:'12345678-1234-1234-1234567890123456'}]);a.equal(r.physicalObserved,1);a.equal(r.candidates.length,3);a.equal(r.explicitRows,2);a.ok(!JSON.stringify(r).includes(id));});
+test('unknown physical count stays unknown and wrong family not merged',()=>{a.equal(O.inspect([{name:'1-Wire Extension',serial:id},{name:'Temperature',type:'DS2438'}]).physicalObserved,null);a.equal(O.inspect([{type:'DS18B20',rom:id}]).ambiguous,1);a.equal(O.rom('ffffffffffffffff'),null);});
+test('nested structured candidates',()=>{a.equal(O.inspect(O.records({inputs:[{type:'DS2438',name:'Temp',rom:id}]})).physicalObserved,1);});

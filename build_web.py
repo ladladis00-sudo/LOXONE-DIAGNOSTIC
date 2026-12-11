@@ -5,5 +5,6 @@ html=html.replace('/*DEBUG_CORE*/',(root/'debug_monitor.js').read_text(encoding=
 html=html.replace('/*STAT_HISTORY_CORE*/',(root/'stat_history.js').read_text(encoding='utf-8'))
 html=html.replace('/*HARDWARE_CORE*/',(root/'hardware_doctor.js').read_text(encoding='utf-8'))
 html=html.replace('/*SERVICE_GUIDE_CORE*/',(root/'service_guide.js').read_text(encoding='utf-8'))
+html=html.replace('/*ONEWIRE_CORE*/',(root/'onewire_inventory.js').read_text(encoding='utf-8'))
 (root/'app/src/main/assets/index.html').write_text(html,encoding='utf-8')
-(root/'LOXONE-DIAGNOSTIC-1.0-RC8.html').write_text(html,encoding='utf-8')
+(root/'LOXONE-DIAGNOSTIC-1.0-RC9.html').write_text(html,encoding='utf-8')

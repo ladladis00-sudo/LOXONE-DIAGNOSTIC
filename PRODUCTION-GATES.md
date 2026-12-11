@@ -42,3 +42,5 @@ RC7: RC6 #124 passed and published APK. Field history and log export confirmed p
 
 
 RC8: RC7 #126 passed. Field screenshot established DS2438 missing values in three excerpts; full-log source coverage and root cause remain unverified. Synthetic parser tests added. No automatic repair.
+
+RC9: RC8 #127 passed APK build; 1-Wire inventory parses only recognized structured fields from PLC enumeration. Actual firmware response and full physical sensor count remain unverified.
