@@ -160,7 +160,7 @@ public class MainActivity extends Activity {
      JSONObject id=identity(current,ip,port,2000);if(id==null||!serial.equals(id.optString("serial")))throw new IOException();
      JSONObject row=new JSONObject();row.put("path",path);String status="unverified",body="",enumDocument="";
      try{
-      JSONObject response=http(current,ip,port,path,2500,128*1024,c);int code=response.optInt("http");
+      JSONObject response=http(current,ip,port,path,2500,128*1024,c);int code=response.optInt("http");row.put("http",code);
       if(code==401||code==403)status="auth";else if(code==404)status="unsupported";else if(code>=500)status="service-error";else if(code==200){
        String raw=response.optString("body");JSONObject ll=null;try{ll=new JSONObject(raw).optJSONObject("LL");}catch(Exception ignored){}if(ll==null)ll=serviceXmlEnvelope(raw);
        if(ll!=null){String state=DiagnosticPolicy.classify(code,ll.optString("Code",ll.optString("code")));String actual=ll.optString("control").replaceFirst("^/","").replaceFirst("^jdev/","dev/"),wanted=path.substring(1).replaceFirst("^jdev/","dev/");status="ok".equals(state)&&!wanted.equals(actual)?"unverified":state;if("ok".equals(status)){body=ll.optString("value");if(path.equals("/dev/sps/enumin")||path.equals("/dev/sps/enumdev")||path.equals("/dev/sps/enumout"))enumDocument=raw;}}

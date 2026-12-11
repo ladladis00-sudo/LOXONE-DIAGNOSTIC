@@ -247,3 +247,6 @@ Read-only 1-Wire inventory from existing PLC device/input enumeration, explicit 
 
 ## 1.0 RC10
 Preserve complete PLC enumeration envelopes; recognize indexed input names, explicit polling units, same-installation historical label matches, five-minute co-observations and redacted 1-Wire diagnostic export. Hardware response shapes remain unverified.
+
+## 1.0 RC11
+Three-source read-only 1-Wire inventory, endpoint coverage, explicit Extension status and separately scoped visualization candidates; full physical count still requires hardware validation.

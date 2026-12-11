@@ -5,7 +5,7 @@ final class ServicePolicy {
  static List<String> paths(String group,int start){return paths(group,start,"","");}
  static List<String> paths(String group,int start,String directory,String period){
   if("network".equals(group))return Arrays.asList("/dev/cfg/mac","/dev/cfg/version","/dev/cfg/ip","/dev/cfg/mask","/dev/cfg/gateway","/dev/cfg/dns1","/dev/cfg/dns2","/dev/cfg/dhcp","/dev/sys/check");
-  if("onewire".equals(group))return Arrays.asList("/dev/sps/enumdev","/dev/sps/enumin");
+  if("onewire".equals(group))return Arrays.asList("/dev/sps/enumdev","/dev/sps/enumin","/data/status");
   if("devices".equals(group))return Arrays.asList("/dev/sps/enumdev","/dev/sps/enumin","/dev/sps/enumout");
   if("files".equals(group)){if(!directory(directory))return Collections.emptyList();return Collections.singletonList("/dev/fslist/"+(directory.isEmpty()?"":directory+"/"));}
   if("statseries".equals(group)&&DiagnosticPolicy.sensorId(directory)&&period(period))return Collections.singletonList("/stats/statisticdata.xml/"+directory+"/"+period);
@@ -21,5 +21,5 @@ final class ServicePolicy {
   if(path.startsWith("/stats/statisticdata.xml/")){String[] a=path.substring("/stats/statisticdata.xml/".length()).split("/",-1);return a.length==2&&DiagnosticPolicy.sensorId(a[0])&&period(a[1]);}
   if(path.startsWith("/stats/statistics.json/"))return DiagnosticPolicy.sensorId(path.substring("/stats/statistics.json/".length()));
   for(String g:Arrays.asList("network","devices","files","statistics"))if(paths(g,0).contains(path))return true;return path.matches("/jdev/task(0|[1-9][0-9]{0,2})/name")&&DiagnosticPolicy.taskPath(path);}
- static boolean document(String path){return path.startsWith("/stats/")||path.startsWith("/dev/fslist/")||path.startsWith("/dev/sps/enum");}
+ static boolean document(String path){return path.equals("/data/status")||path.startsWith("/stats/")||path.startsWith("/dev/fslist/")||path.startsWith("/dev/sps/enum");}
 }
