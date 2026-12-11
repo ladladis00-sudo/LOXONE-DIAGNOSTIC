@@ -205,6 +205,17 @@ public class MainActivity extends Activity {
   });
  }
  private class Bridge {
+  @JavascriptInterface public String readWireBaseline(){return getSharedPreferences("wire_service_baseline",MODE_PRIVATE).getString("summary","");}
+  @JavascriptInterface public boolean clearWireBaseline(){return getSharedPreferences("wire_service_baseline",MODE_PRIVATE).edit().remove("summary").commit();}
+  @JavascriptInterface public boolean saveWireBaseline(String raw){
+   if(raw==null||raw.length()>1800)return false;try{JSONObject in=new JSONObject(raw),out=new JSONObject();if(in.optInt("schema")!=1||!in.optString("device").matches("[a-f0-9]{64}"))return false;
+   out.put("schema",1);out.put("device",in.optString("device"));long captured=in.getLong("captured");if(captured<=0)return false;out.put("captured",captured);
+   for(String k:new String[]{"first","anchor"}){String v=in.getString(k);if(!v.matches("[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]{3})?"))return false;out.put(k,v);}
+   for(String k:new String[]{"total","assigned","inputs","backward","overflow"}){Object v=in.get(k);if(!(v instanceof Number))return false;double n=((Number)v).doubleValue();if(!Double.isFinite(n)||n<0||n>200000||n!=Math.floor(n))return false;out.put(k,(int)n);}
+   if(out.getInt("assigned")>out.getInt("total")||out.getInt("inputs")>out.getInt("assigned")||out.getInt("inputs")>200)return false;
+   return getSharedPreferences("wire_service_baseline",MODE_PRIVATE).edit().putString("summary",out.toString()).commit();
+   }catch(Exception e){return false;}
+  }
   @JavascriptInterface public void readSensorBatchRC13(String ip,int port,String expected,String ticket,String ids){if(ticket==null||!ticket.matches("[0-9]{1,20}"))return;runOnUiThread(()->readSensorBatch(ip,port,expected,ticket,ids));}
   @JavascriptInterface public void readServiceRC(String ip,int port,String group,int start,String expected,String directory,String period){if(ServicePolicy.paths(group,start,directory,period).isEmpty()){serviceResult(group,new JSONArray(),"Neplatný parameter servisného čítania.");return;}runOnUiThread(()->readService(ip,port,group,start,expected,directory,period));}
   @JavascriptInterface public void saveServiceDocument(String document){if(document!=null&&document.length()<=131072)saveDocument(document,"text/plain","loxone-service-response.txt");}

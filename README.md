@@ -256,3 +256,6 @@ Three-source read-only 1-Wire inventory, endpoint coverage, explicit Extension s
 
 ## 1.0 RC13
 Read-only bounded batch of up to 12 informational visualization blocks, verified against freshly fetched project and installation identity. No physical measurement freshness or full bus enumeration claim.
+
+## 1.0 RC16
+Combined RC14–16: one local service baseline, strictly scoped 24-hour comparison, rule-based evidence assistant and five 1-Wire workspace tabs with home shortcut. No repair or hardware completeness claim.
