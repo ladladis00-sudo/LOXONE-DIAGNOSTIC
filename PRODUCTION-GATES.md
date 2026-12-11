@@ -54,3 +54,5 @@ RC12: RC11 #130 published APK. Added synthetic period tests; real log coverage, 
 RC13: RC12 #131 passed and published. New batched read-only informational state path and synthetic tests; hardware validation, cached-value semantics, and physical sensor count remain open.
 
 RC16: RC13 #132 published; combined RC14–16 adds private aggregate baseline, local rules and focused UI. Hardware count, real sensor values, emulator, independent security audit and field validation remain open. No new network operations.
+
+RC17: RC16 #133 published successfully; emulator run cancelled. New guided read-only workflow and regression tests; actual firmware response shapes and physical inventory still open. No added network endpoints.

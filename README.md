@@ -259,3 +259,6 @@ Read-only bounded batch of up to 12 informational visualization blocks, verified
 
 ## 1.0 RC16
 Combined RC14–16: one local service baseline, strictly scoped 24-hour comparison, rule-based evidence assistant and five 1-Wire workspace tabs with home shortcut. No repair or hardware completeness claim.
+
+## 1.0 RC17
+Guided local 1-Wire diagnostic after fresh LAN verification: sequential log and inventory reads, cancellation of future steps, partial outcomes and redacted summary. No automatic sensor polling.
