@@ -244,3 +244,6 @@ Field-observed Czech 1045 missing-value text and 1-Wire DS-series source groupin
 
 ## 1.0 RC9
 Read-only 1-Wire inventory from existing PLC device/input enumeration, explicit ROM CRC checks and unknown-total handling. No active bus discovery. Hardware formats unverified.
+
+## 1.0 RC10
+Preserve complete PLC enumeration envelopes; recognize indexed input names, explicit polling units, same-installation historical label matches, five-minute co-observations and redacted 1-Wire diagnostic export. Hardware response shapes remain unverified.

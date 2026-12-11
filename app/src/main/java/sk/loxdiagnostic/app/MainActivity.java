@@ -158,16 +158,16 @@ public class MainActivity extends Activity {
     for(String path:paths){
      Lan current=lan();if(!foreground||current==null||!initial.network.equals(current.network)||credentialGeneration!=gen)throw new IOException();
      JSONObject id=identity(current,ip,port,2000);if(id==null||!serial.equals(id.optString("serial")))throw new IOException();
-     JSONObject row=new JSONObject();row.put("path",path);String status="unverified",body="";
+     JSONObject row=new JSONObject();row.put("path",path);String status="unverified",body="",enumDocument="";
      try{
       JSONObject response=http(current,ip,port,path,2500,128*1024,c);int code=response.optInt("http");
       if(code==401||code==403)status="auth";else if(code==404)status="unsupported";else if(code>=500)status="service-error";else if(code==200){
        String raw=response.optString("body");JSONObject ll=null;try{ll=new JSONObject(raw).optJSONObject("LL");}catch(Exception ignored){}if(ll==null)ll=serviceXmlEnvelope(raw);
-       if(ll!=null){String state=DiagnosticPolicy.classify(code,ll.optString("Code",ll.optString("code")));String actual=ll.optString("control").replaceFirst("^/","").replaceFirst("^jdev/","dev/"),wanted=path.substring(1).replaceFirst("^jdev/","dev/");status="ok".equals(state)&&!wanted.equals(actual)?"unverified":state;if("ok".equals(status))body=ll.optString("value");}
+       if(ll!=null){String state=DiagnosticPolicy.classify(code,ll.optString("Code",ll.optString("code")));String actual=ll.optString("control").replaceFirst("^/","").replaceFirst("^jdev/","dev/"),wanted=path.substring(1).replaceFirst("^jdev/","dev/");status="ok".equals(state)&&!wanted.equals(actual)?"unverified":state;if("ok".equals(status)){body=ll.optString("value");if(path.equals("/dev/sps/enumin")||path.equals("/dev/sps/enumdev")||path.equals("/dev/sps/enumout"))enumDocument=raw;}}
        else if(ServicePolicy.document(path)&&!raw.trim().isEmpty()&&!raw.toLowerCase(java.util.Locale.ROOT).contains("<!doctype")){status="raw";body=raw;}
       }
      }catch(Exception e){status="unverified";}
-     row.put("status",status);if(!body.isEmpty()){row.put("truncated",body.length()>12000);row.put("value",body.substring(0,Math.min(body.length(),12000)));if(ServicePolicy.document(path))row.put("document",body);}rows.put(row);
+     row.put("status",status);if(!body.isEmpty()){row.put("truncated",body.length()>12000);row.put("value",body.substring(0,Math.min(body.length(),12000)));if(ServicePolicy.document(path))row.put("document",body);}if(!enumDocument.isEmpty())row.put("document",enumDocument);rows.put(row);
      if("auth".equals(status)||c!=null&&(c.rejected||c.invalidBinding)){note="Chránený prístup. Použite lokálne prihlásenie v Pripojení; ďalšie požiadavky zastavené.";if(c!=null&&(c.rejected||c.invalidBinding))lanLogin=null;break;}
     }
     Lan finalLan=lan();JSONObject last=finalLan==null||!initial.network.equals(finalLan.network)?null:identity(finalLan,ip,port,2000);if(!foreground||credentialGeneration!=gen||last==null||!serial.equals(last.optString("serial")))throw new IOException();
