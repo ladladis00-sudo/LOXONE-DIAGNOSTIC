@@ -62,3 +62,5 @@ RC23: RC17 #134 published. New focused service center, not app-wide redesign. Ph
 RC23 hardening is targeted, not a penetration test. Physical Miniserver and TV acceptance remain mandatory before a stable release.
 
 RC24: RC23 #137 published. Added tool search and coverage; RC24 build, physical device, TV remote and independent security acceptance remain open.
+
+RC25: RC24 #138 failed stale launcher count (15 vs 16); native test assembly succeeded. Updated browser assertion and added provenance/filter tests. This is a focused UI refresh, not a fully validated app-wide redesign. Physical device, TV remote, independent audit and RC25 CI remain open.

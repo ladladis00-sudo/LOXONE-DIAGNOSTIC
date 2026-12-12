@@ -270,3 +270,6 @@ RC23 hardening: native service/monitor checks, duplicate case-insensitive ID rej
 
 ## 1.0 RC24
 Global local tool finder, symptom search, service center navigation translations and favorite persistence, four source coverage indicators. Navigation only; no new API requests.
+
+## 1.0 RC25
+Unified visual source cards, clickable service metrics, device name/state/bus filters, improved home quick access and light/dark theme styling. RC24 integration catalog count corrected. No new network operations.
