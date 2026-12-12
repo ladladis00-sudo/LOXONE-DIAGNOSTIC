@@ -60,3 +60,5 @@ RC17: RC16 #133 published successfully; emulator run cancelled. New guided read-
 RC23: RC17 #134 published. New focused service center, not app-wide redesign. Physical inventory, TV remote testing, real-device and emulator acceptance remain open. RC23 CI pending.
 
 RC23 hardening is targeted, not a penetration test. Physical Miniserver and TV acceptance remain mandatory before a stable release.
+
+RC24: RC23 #137 published. Added tool search and coverage; RC24 build, physical device, TV remote and independent security acceptance remain open.
