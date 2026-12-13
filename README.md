@@ -279,3 +279,6 @@ Observed firmware/API capability matrix; no generation inferred from firmware nu
 
 ## RC27
 Bounded JSON/XML LL response fallback for local read-only diagnostics and identity/network check before publishing scan or log. Both generations use observed capabilities; actual device acceptance remains open.
+
+## RC28
+Same-installation service history view and redacted JSON/CSV export using existing optional history. No extra storage.
