@@ -58,7 +58,17 @@ jobs:
           set -euo pipefail
           mkdir -p emulator-logs
           python3 build_web.py
-          avdmanager create avd --name lox_test --package 'system-images;android-35;google_apis;x86_64' --force <<< no
+          export ANDROID_USER_HOME="$RUNNER_TEMP/lox-android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd --name lox_test --path "$ANDROID_AVD_HOME/lox_test.avd" --package 'system-images;android-35;google_apis;x86_64' --force <<< no
+          avdmanager list avd > emulator-logs/avd-manager.txt
+          "$ANDROID_HOME/emulator/emulator" -list-avds > emulator-logs/avd-emulator.txt
+          if ! grep -Fxq lox_test emulator-logs/avd-emulator.txt; then
+            echo '::error::Created AVD not visible to emulator; instrumentation not executed.'
+            cat emulator-logs/avd-manager.txt emulator-logs/avd-emulator.txt
+            exit 1
+          fi
           python3 tests/emulator_fixture.py > emulator-logs/fixture.log 2>&1 &
           FIXTURE=$!
           "$ANDROID_HOME/emulator/emulator" -avd lox_test -port 5554 -accel "$ACCEL_MODE" -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data > emulator-logs/emulator.log 2>&1 &

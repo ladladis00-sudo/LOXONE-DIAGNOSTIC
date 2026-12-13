@@ -70,3 +70,5 @@ RC30: RC25 #139 passed and published; RC26–30 sequential commits add observed 
 RC31: RC30 build #140 passed. Emulator #30 failed at Enable KVM before running instrumentation. RC31 adds explicit KVM capability check and bounded software fallback, early exit detection and preserved diagnostics. Runtime gate remains open until actual instrumentation succeeds; real hardware, TV and independent security/signing gates remain open.
 
 RC40: integrated RC32–40 source checkpoint. New passive analysis, explicit scope and duplicate/future guards, local aggregate report, responsive service/TV panels and native stored Black Box observation counts. Synthetic unit and browser assertions added. No measured performance gain, independent security audit, production signing, field or TV acceptance claimed. RC40 build and instrumentation pending.
+
+RC31 build #141 succeeded; emulator #31 failed on missing AVD after KVM selection succeeded. RC40 follow-up sets explicit shared AVD location and validates listing before start. Actual runtime remains unverified.

@@ -9,3 +9,5 @@
 - RC39: targeted evidence scope, duplicate/time guards and allowlisted aggregate fields; not an independent security audit.
 - RC40: integrated test candidate version 1.0.0-rc40 (1039), synthetic tests and browser assertions, CI pending.
 - No new network commands, hardware writes, cloud uploads or production certification. Actual physical inventory, Gen.1/Gen.2, TV, security audit, signing and runtime gates remain open.
+
+CI follow-up: RC31 build #141 succeeded, emulator #31 reached KVM selection (on) but exited because lox_test AVD was not found. RC40 sets explicit Android user and AVD directories, records both AVD listings and fails clearly if the emulator cannot see the generated profile. Runtime validation pending.
