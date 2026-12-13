@@ -285,3 +285,6 @@ Same-installation service history view and redacted JSON/CSV export using existi
 
 ## RC29
 Reuse navigation headers, skip unchanged service/coverage redraws, deduplicate chronological CPU sample timestamps, reject duplicate metric keys. No measured performance improvement claimed until device profiling.
+
+## RC30
+Local release readiness checklist and explicit external/manual gates. Combined RC26–30 source milestones; final CI required. Test release, not production certification.

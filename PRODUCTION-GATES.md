@@ -64,3 +64,5 @@ RC23 hardening is targeted, not a penetration test. Physical Miniserver and TV a
 RC24: RC23 #137 published. Added tool search and coverage; RC24 build, physical device, TV remote and independent security acceptance remain open.
 
 RC25: RC24 #138 failed stale launcher count (15 vs 16); native test assembly succeeded. Updated browser assertion and added provenance/filter tests. This is a focused UI refresh, not a fully validated app-wide redesign. Physical device, TV remote, independent audit and RC25 CI remain open.
+
+RC30: RC25 #139 passed and published; RC26–30 sequential commits add observed capability matrix, bounded local LL XML/JSON fallback, scoped history export, targeted redraw optimization and release gates. Final build and physical Miniserver Gen.1/Gen.2, TV DPAD, independent security audit and signing remain unverified. No new network commands. No complete physical inventory claim.
