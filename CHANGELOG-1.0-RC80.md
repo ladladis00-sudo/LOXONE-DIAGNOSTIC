@@ -1,0 +1,13 @@
+# RC71–RC80 integrated test candidate
+- RC71: focused mobile service workspace and home launcher.
+- RC72: documented read-only system endpoints: PLC state/frequency, CPU, heap, task count, interrupts, firmware date.
+- RC73: network read result summary, IPv4/mask checks, local gateway hints.
+- RC74: separate API latency distributions for discrete scans and monitor.
+- RC75: indexed PLC input/output inspection; duplicates and unknown formats explicitly excluded.
+- RC76: shortcuts for Device Status, Task Monitor, passive Debug Monitor, WSS, statistics, SD Explorer, 1-Wire, logs, Black Box, remote and report.
+- RC77: responsive card grid, focus-visible and compact service controls.
+- RC78: aggregate report excludes IP, MAC, names, UUIDs and I/O values.
+- RC79: regression tests, exact service allowlist and scope guards.
+- RC80: version metadata and browser checks; CI pending.
+- Sources: https://www.loxone.com/enen/kb/web-services/ ; https://www.loxone.com/enen/kb/loxone-monitor/ ; https://www.loxone.com/enen/kb/liveview-monitoring-tool/ ; https://www.loxone.com/enen/kb/statistics/
+- Not a replacement for full Loxone Config. No project upload/edit, output control, reboot, update, active SD test or debug activation. Physical API/TV and independent security/signing gates remain open.

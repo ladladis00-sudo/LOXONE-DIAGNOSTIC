@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 1.0 RC70 (test checkpoint)
+# LOXONE DIAGNOSTIC — 1.0 RC80 (test checkpoint)
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -303,3 +303,6 @@ Communication Doctor: full-log protocol periods in separate clock domains, KNX/E
 
 ## RC61–RC70
 Energy Doctor PRO: separate manual/WSS balance, non-applied sign/unit hypotheses, freshness indicators, bounded session trends, same-installation Modbus hints and mapped daily-counter archive coverage. No direct inverter communication or continuous energy totals. RC60 main build #145 passed; RC70 CI and field acceptance pending. See [CHANGELOG-1.0-RC70.md](CHANGELOG-1.0-RC70.md).
+
+## RC71–RC80
+Config-inspired mobile service workspace, exact documented read-only system endpoints, scoped network and PLC observations, indexed I/O display, separate latency statistics, local service report. No native Config project editing, automatic debug activation or full LiveView. RC70 build #146 passed; RC80 CI and field acceptance pending. See [CHANGELOG-1.0-RC80.md](CHANGELOG-1.0-RC80.md).

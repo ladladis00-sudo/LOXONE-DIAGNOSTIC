@@ -78,3 +78,5 @@ RC50: RC40 build #143 and emulator #33 completed successfully. Integrated RC41â€
 RC60: RC50 build #144 and emulator #34 passed. Integrated protocol and SD historical evidence, separate time domains, bounded timeline and redacted report. No direct Modbus session, active SD test or new network commands. RC60 CI, actual hardware and TV use, independent audit and signing remain open.
 
 RC70: RC60 build #145 succeeded. RC61â€“70 integrated passive energy diagnostics, separate manual and verified WSS sources, local session chart and scoped daily-counter archive. No direct Modbus, inverter controls, complete daily totals or automatic mapping changes. RC70 CI, physical validation and security/signing remain open.
+
+RC80: RC70 build #146 passed. Mobile workspace exposes existing service tools, adds exact read-only system group, scoped network and indexed I/O analysis. Response shape and permissions on physical hardware remain unverified. No debug activation, active bus test, project editing, reboot or write commands. RC80 CI and security/signing/TV gates pending.
