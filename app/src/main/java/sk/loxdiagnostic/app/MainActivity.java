@@ -132,8 +132,9 @@ public class MainActivity extends Activity {
  private static byte[] readBytes(InputStream in,int max)throws IOException{try(InputStream input=in;ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;long start=System.nanoTime();while((n=input.read(b))!=-1){if(out.size()+n>max||System.nanoTime()-start>20000000000L)throw new DiagnosticBody.TooLarge();out.write(b,0,n);}return out.toByteArray();}}
  private static String read(InputStream in,int max)throws IOException{return new String(readBytes(in,max),StandardCharsets.UTF_8);}
  private static String readStatusXml(InputStream in,int max)throws IOException{return DiagnosticBody.xml(readBytes(in,max));}
+ private JSONObject localEnvelope(String raw){try{JSONObject ll=new JSONObject(raw).optJSONObject("LL");if(ll!=null)return ll;}catch(Exception ignored){}return serviceXmlEnvelope(raw);}
  private JSONObject serviceXmlEnvelope(String raw){
-  if(raw==null||!raw.trim().startsWith("<")||raw.toLowerCase(java.util.Locale.ROOT).contains("<!doctype"))return null;
+  if(raw==null||!raw.trim().startsWith("<")||(raw.toLowerCase(java.util.Locale.ROOT).contains("<!doctype")||raw.toLowerCase(java.util.Locale.ROOT).contains("<!entity")))return null;
   try{
    org.xmlpull.v1.XmlPullParser parser=android.util.Xml.newPullParser();parser.setFeature(org.xmlpull.v1.XmlPullParser.FEATURE_PROCESS_DOCDECL,false);parser.setInput(new java.io.StringReader(raw));
    JSONObject result=null;boolean root=false;
@@ -194,7 +195,7 @@ public class MainActivity extends Activity {
     for(String id:ids){
      Lan current=lan();if(!foreground||current==null||!initial.network.equals(current.network)||credentialGeneration!=gen||liveSession!=null||monitoring.get())throw new IOException();JSONObject verified=identity(current,ip,port,2000);if(verified==null||!serial.equals(verified.optString("serial")))throw new IOException();
      JSONObject row=new JSONObject();row.put("id",id);String state="unverified";
-     if(permitted.containsKey(id)&&!duplicate.contains(id)){try{JSONObject r=http(current,ip,port,"/jdev/sps/io/"+id+"/state",2500,65536,c);int status=r.optInt("http");JSONObject ll=status==200?new JSONObject(r.optString("body")).optJSONObject("LL"):null;state=DiagnosticPolicy.classify(status,ll==null?"":ll.optString("Code",ll.optString("code")));if("ok".equals(state)){String actual=ll.optString("control").replaceFirst("^/","").replaceFirst("^jdev/","dev/"),wanted="dev/sps/io/"+id;Object v=ll.opt("value");if((!actual.equalsIgnoreCase(wanted)&&!actual.equalsIgnoreCase(wanted+"/state"))||!(v instanceof String||v instanceof Number||v instanceof Boolean)||String.valueOf(v).trim().isEmpty()||String.valueOf(v).length()>160)state="unverified";else row.put("value",String.valueOf(v));}}catch(Exception e){state="unverified";}}
+     if(permitted.containsKey(id)&&!duplicate.contains(id)){try{JSONObject r=http(current,ip,port,"/jdev/sps/io/"+id+"/state",2500,65536,c);int status=r.optInt("http");JSONObject ll=status==200?localEnvelope(r.optString("body")):null;state=DiagnosticPolicy.classify(status,ll==null?"":ll.optString("Code",ll.optString("code")));if("ok".equals(state)){String actual=ll.optString("control").replaceFirst("^/","").replaceFirst("^jdev/","dev/"),wanted="dev/sps/io/"+id;Object v=ll.opt("value");if((!actual.equalsIgnoreCase(wanted)&&!actual.equalsIgnoreCase(wanted+"/state"))||!(v instanceof String||v instanceof Number||v instanceof Boolean)||String.valueOf(v).trim().isEmpty()||String.valueOf(v).length()>160)state="unverified";else row.put("value",String.valueOf(v));}}catch(Exception e){state="unverified";}}
      row.put("status",state);row.put("timestamp",System.currentTimeMillis());rows.put(row);
      if("auth".equals(state)||c!=null&&(c.rejected||c.invalidBinding)){if(c!=null&&(c.rejected||c.invalidBinding))lanLogin=null;note="Prístup odmietnutý; ďalšie čítania zastavené.";break;}Thread.sleep(250);
     }
@@ -561,7 +562,7 @@ public class MainActivity extends Activity {
     JSONObject row=makeCheck(path,"unverified","Bez overeného údaja");row.put("key",path);
     try{JSONObject r=remoteRequest(target,path,null,65536);
      if(r.optInt("http")==401&&!c.rejected&&DiagnosticPolicy.basicChallenge(r.optString("challenge"))){c.attempted=true;r=remoteRequest(target,path,c,65536);}
-     int status=r.optInt("http");JSONObject ll=status==200?new JSONObject(r.optString("body")).optJSONObject("LL"):null;String code=ll==null?"":ll.optString("Code",ll.optString("code"));String state=DiagnosticPolicy.classify(status,code);
+     int status=r.optInt("http");JSONObject ll=status==200?localEnvelope(r.optString("body")):null;String code=ll==null?"":ll.optString("Code",ll.optString("code"));String state=DiagnosticPolicy.classify(status,code);
      if(c.attempted&&"auth".equals(state))c.rejected=true;
      if("ok".equals(state)&&!path.substring(1).replaceFirst("^jdev/","dev/").equals(ll.optString("control").replaceFirst("^/","").replaceFirst("^jdev/","dev/")))state="unverified";
      String val=ll==null?"":ll.optString("value");if("ok".equals(state)){c.accepted|=c.attempted;if(path.equals("/jdev/sps/state")){state=DiagnosticPolicy.plcStatus(val);val=DiagnosticPolicy.plcDescription(val);}row.put("value",val.substring(0,Math.min(500,val.length())));}else row.put("value","HTTP "+status+(code.isEmpty()?"":" / API "+code));row.put("status",state);
@@ -604,7 +605,7 @@ public class MainActivity extends Activity {
  }
  private JSONObject identity(Lan l,String ip,int port,int timeout)throws Exception{
   long start=System.nanoTime();JSONObject response=http(l,ip,port,"/jdev/cfg/api",timeout,65536);if(response.optInt("http")!=200)return null;
-  JSONObject ll=new JSONObject(response.optString("body")).optJSONObject("LL");if(ll==null||!"200".equals(ll.optString("Code",ll.optString("code")))||!DiagnosticPolicy.isApiControl(ll.optString("control")))return null;
+  JSONObject ll=localEnvelope(response.optString("body"));if(ll==null||!"200".equals(ll.optString("Code",ll.optString("code")))||!DiagnosticPolicy.isApiControl(ll.optString("control")))return null;
   Object v=ll.opt("value");String version=v instanceof JSONObject?((JSONObject)v).optString("version"):DiagnosticPolicy.field(String.valueOf(v),"version");String serial=v instanceof JSONObject?((JSONObject)v).optString("snr"):DiagnosticPolicy.field(String.valueOf(v),"snr");if(!DiagnosticPolicy.identity(version,serial))return null;
   JSONObject r=new JSONObject();r.put("ip",ip);r.put("port",port);r.put("version",version);r.put("serial",DiagnosticPolicy.serial(serial));r.put("latency",(System.nanoTime()-start)/1000000);return r;
  }
@@ -650,14 +651,14 @@ public class MainActivity extends Activity {
    if(status!=200||(!code.isEmpty()&&!"200".equals(code))){logResult("error","Log nedostupný (HTTP "+status+(code.isEmpty()?"":" / API "+code)+"). Neznamená to poruchu Modbus.","");return;}
    if(trimmed.isEmpty()){logResult("unknown","Prázdny alebo neúplný log – žiadne hodnotenie porúch.","");return;}
    if(trimmed.startsWith("<")||trimmed.startsWith("{")||trimmed.indexOf(0)>=0){logResult("unknown","HTTP 200, ale odpoveď nie je rozpoznaný textový log"+(code.isEmpty()?"":" (API "+code+")")+". Použite export z Configu.","");return;}
-   stage="opätovné overenie identity";JSONObject after=identity(l,ip,port,2500);if(after==null||!id.optString("serial").equals(after.optString("serial")))throw new IOException("Identity changed");
+   stage="opätovné overenie identity";Lan finalLan=lan();if(!foreground||finalLan==null||!l.network.equals(finalLan.network))throw new IOException("Session changed");JSONObject after=identity(finalLan,ip,port,2500);if(after==null||!id.optString("serial").equals(after.optString("serial")))throw new IOException("Identity changed");
    String note="Načítaný celý prenesený systémový log, "+r.optInt("bytes")+" B.";
    logResult("ok",note+" Historické indikácie, nie živý stav zbernice.",body,localId(id.optString("serial")));
   }catch(Exception e){logResult("error","Log: "+stage+" – "+diagnosticError(e)+". Pri veľkom súbore použite kratší export z Configu.","");}
  }
  private JSONObject monitorValue(Lan l,String ip,int port,String path,Credentials c)throws Exception{
   JSONObject r=http(l,ip,port,path,2000,65536,c);
-  int status=r.optInt("http");JSONObject ll=null;if(status==200){try{ll=new JSONObject(r.optString("body")).optJSONObject("LL");}catch(JSONException ignored){}}
+  int status=r.optInt("http");JSONObject ll=status==200?localEnvelope(r.optString("body")):null;
   String code=ll==null?"":ll.optString("Code",ll.optString("code"));String state=DiagnosticPolicy.classify(status,code);
   if("ok".equals(state)&&!path.substring(1).replaceFirst("^jdev/","dev/").equals(ll.optString("control").replaceFirst("^/","").replaceFirst("^jdev/","dev/")))state="unverified";
   JSONObject result=new JSONObject();result.put("status",state);if("ok".equals(state)){String v=ll.optString("value");result.put("value",v.substring(0,Math.min(v.length(),100)));}return result;
@@ -668,7 +669,7 @@ public class MainActivity extends Activity {
    if(config.optInt("http")!=200||c.rejected)throw new IOException("Configuration unavailable");
    JSONObject controls=new JSONObject(config.optString("body")).optJSONObject("controls"),control=controls==null?null:controls.optJSONObject(uuid);
    if(control==null||!uuid.equalsIgnoreCase(control.optString("uuidAction"))||!Arrays.asList("InfoOnlyAnalog","InfoOnlyDigital").contains(control.optString("type")))throw new IOException("Not a verified read-only sensor");
-   JSONObject r=http(l,ip,port,"/jdev/sps/io/"+uuid+"/state",2500,65536,c);int status=r.optInt("http");JSONObject ll=status==200?new JSONObject(r.optString("body")).optJSONObject("LL"):null;
+   JSONObject r=http(l,ip,port,"/jdev/sps/io/"+uuid+"/state",2500,65536,c);int status=r.optInt("http");JSONObject ll=status==200?localEnvelope(r.optString("body")):null;
    String state=DiagnosticPolicy.classify(status,ll==null?"":ll.optString("Code",ll.optString("code")));
    if("ok".equals(state)){String actual=ll.optString("control").replaceFirst("^/","").replaceFirst("^jdev/","dev/");String expected="dev/sps/io/"+uuid;if(!actual.equalsIgnoreCase(expected)&&!actual.equalsIgnoreCase(expected+"/state"))state="unverified";}
    row.put("name",control.optString("name","Senzor"));row.put("type",control.optString("type"));row.put("status",state);row.put("timestamp",System.currentTimeMillis());
@@ -715,7 +716,7 @@ public class MainActivity extends Activity {
   try{JSONObject id=identity(l,ip,port,2500);if(id==null)throw new IOException("Identity not verified");
    JSONObject ok=new JSONObject();ok.put("key","identity");ok.put("name","Identita API");ok.put("status","ok");ok.put("value","Firmvér "+id.optString("version")+", odozva "+id.optLong("latency")+" ms");checks.put(ok);
    for(String path:DiagnosticPolicy.PATHS){JSONObject check=new JSONObject();check.put("key",path);check.put("name",path.substring(path.lastIndexOf('/')+1));
-    try{JSONObject r=http(l,ip,port,path,2000,65536,credentials);int status=r.optInt("http");JSONObject ll=null;if(status==200){try{ll=new JSONObject(r.optString("body")).optJSONObject("LL");}catch(Exception ignored){}}
+    try{if(!foreground||lan()==null||!l.network.equals(lan().network))throw new IOException("Session changed");JSONObject r=http(l,ip,port,path,2000,65536,credentials);int status=r.optInt("http");JSONObject ll=status==200?localEnvelope(r.optString("body")):null;
     String code=ll==null?"":ll.optString("Code",ll.optString("code"));String state=DiagnosticPolicy.classify(status,code);if("ok".equals(state)&&!path.substring(1).replaceFirst("^jdev/","dev/").equals(ll.optString("control").replaceFirst("^/","").replaceFirst("^jdev/","dev/")))state="unverified";
     String value=ll==null?"":ll.optString("value","");
     if(path.equals("/jdev/sys/cpu"))check.put("name","Zaťaženie procesora (CPU)");
@@ -737,7 +738,7 @@ public class MainActivity extends Activity {
     if(status==200){String body=r.optString("body");JSONObject doc=new JSONObject(body);if(doc.optJSONObject("controls")!=null){pendingConfiguration=body;configNote=" Konfigurácia načítaná.";config.put("status","ok");config.put("value","Načítaná vizualizácia: "+doc.optJSONObject("controls").length()+" hlavných objektov. Výsledok nájdete v Audite.");}else{JSONObject ll=doc.optJSONObject("LL");if(ll!=null)config.put("status",DiagnosticPolicy.classify(status,ll.optString("Code",ll.optString("code"))));}}
     else{config.put("status",DiagnosticPolicy.classify(status,""));config.put("value","HTTP "+status+" – môžete použiť manuálny import.");}
    }catch(Exception ignored){}
-   checks.put(config);JSONObject after=identity(l,ip,port,2500);if(after==null||!id.optString("serial").equals(after.optString("serial"))||credentials!=null&&credentials.invalidBinding)throw new IOException("Identity changed");
+   checks.put(config);Lan finalLan=lan();if(!foreground||finalLan==null||!l.network.equals(finalLan.network))throw new IOException("Session changed");JSONObject after=identity(finalLan,ip,port,2500);if(after==null||!id.optString("serial").equals(after.optString("serial"))||credentials!=null&&credentials.invalidBinding)throw new IOException("Identity changed");
    if(pendingConfiguration!=null)js("window.receiveFile('base',"+JSONObject.quote(pendingConfiguration)+","+JSONObject.quote(localId(id.optString("serial")))+")");
    js("window.receiveHealth("+checks.toString()+","+JSONObject.quote("Iba čítanie. Hodnoty bez overených jednotiek sa nehodnotia ako porucha."+configNote+(credentials!=null?" "+DiagnosticPolicy.authMessage(credentials.attempted,credentials.accepted,credentials.rejected,credentials.unsupportedChallenge):""))+","+JSONObject.quote(localId(id.optString("serial")))+","+id.optLong("latency")+","+JSONObject.quote(ip)+","+port+")");
   }catch(Exception e){js("window.receiveHealth([],"+JSONObject.quote("Miniserver sa nepodarilo overiť. Stav hardvéru neznámy.")+")");}

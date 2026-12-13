@@ -12,4 +12,4 @@ html=html.replace('/*TOOL_FINDER_CORE*/',(root/'tool_finder.js').read_text(encod
 html=html.replace('/*VISUAL_STATUS_CORE*/',(root/'visual_status.js').read_text(encoding='utf-8'))
 html=html.replace('/*FIRMWARE_CORE*/',(root/'firmware_capabilities.js').read_text(encoding='utf-8'))
 (root/'app/src/main/assets/index.html').write_text(html,encoding='utf-8')
-(root/'LOXONE-DIAGNOSTIC-1.0-RC26.html').write_text(html,encoding='utf-8')
+(root/'LOXONE-DIAGNOSTIC-1.0-RC27.html').write_text(html,encoding='utf-8')

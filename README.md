@@ -276,3 +276,6 @@ Unified visual source cards, clickable service metrics, device name/state/bus fi
 
 ## RC26
 Observed firmware/API capability matrix; no generation inferred from firmware number.
+
+## RC27
+Bounded JSON/XML LL response fallback for local read-only diagnostics and identity/network check before publishing scan or log. Both generations use observed capabilities; actual device acceptance remains open.
