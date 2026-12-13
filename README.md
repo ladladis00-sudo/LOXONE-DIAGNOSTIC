@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 1.0 RC31 (test checkpoint)
+# LOXONE DIAGNOSTIC — 1.0 RC40 (test checkpoint)
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -291,3 +291,6 @@ Local release readiness checklist and explicit external/manual gates. Combined R
 
 ## RC31
 Maintenance checkpoint: Android emulator CI checks acceleration, attempts bounded software fallback, detects early emulator exits, retains diagnostics and reports incomplete instrumentation as failed. RC30 build #140 passed; emulator #30 failed before instrumentation at KVM setup. No new Miniserver commands or physical compatibility claims. See [CHANGELOG-1.0-RC31.md](CHANGELOG-1.0-RC31.md).
+
+## RC32–RC40
+Integrated scoped stability analysis, 1-Wire period coverage, CPU/log co-observations, aggregate service action export, focused responsive panel and native Black Box summary. No new network commands or automated repairs. See [CHANGELOG-1.0-RC40.md](CHANGELOG-1.0-RC40.md). Full Android/TV, hardware and security acceptance remain open.
