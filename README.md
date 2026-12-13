@@ -282,3 +282,6 @@ Bounded JSON/XML LL response fallback for local read-only diagnostics and identi
 
 ## RC28
 Same-installation service history view and redacted JSON/CSV export using existing optional history. No extra storage.
+
+## RC29
+Reuse navigation headers, skip unchanged service/coverage redraws, deduplicate chronological CPU sample timestamps, reject duplicate metric keys. No measured performance improvement claimed until device profiling.

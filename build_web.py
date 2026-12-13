@@ -13,4 +13,4 @@ html=html.replace('/*VISUAL_STATUS_CORE*/',(root/'visual_status.js').read_text(e
 html=html.replace('/*FIRMWARE_CORE*/',(root/'firmware_capabilities.js').read_text(encoding='utf-8'))
 html=html.replace('/*SERVICE_HISTORY_CORE*/',(root/'service_history.js').read_text(encoding='utf-8'))
 (root/'app/src/main/assets/index.html').write_text(html,encoding='utf-8')
-(root/'LOXONE-DIAGNOSTIC-1.0-RC28.html').write_text(html,encoding='utf-8')
+(root/'LOXONE-DIAGNOSTIC-1.0-RC29.html').write_text(html,encoding='utf-8')
