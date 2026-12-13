@@ -66,3 +66,5 @@ RC24: RC23 #137 published. Added tool search and coverage; RC24 build, physical 
 RC25: RC24 #138 failed stale launcher count (15 vs 16); native test assembly succeeded. Updated browser assertion and added provenance/filter tests. This is a focused UI refresh, not a fully validated app-wide redesign. Physical device, TV remote, independent audit and RC25 CI remain open.
 
 RC30: RC25 #139 passed and published; RC26–30 sequential commits add observed capability matrix, bounded local LL XML/JSON fallback, scoped history export, targeted redraw optimization and release gates. Final build and physical Miniserver Gen.1/Gen.2, TV DPAD, independent security audit and signing remain unverified. No new network commands. No complete physical inventory claim.
+
+RC31: RC30 build #140 passed. Emulator #30 failed at Enable KVM before running instrumentation. RC31 adds explicit KVM capability check and bounded software fallback, early exit detection and preserved diagnostics. Runtime gate remains open until actual instrumentation succeeds; real hardware, TV and independent security/signing gates remain open.
