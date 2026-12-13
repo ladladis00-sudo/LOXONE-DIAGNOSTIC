@@ -273,3 +273,6 @@ Global local tool finder, symptom search, service center navigation translations
 
 ## 1.0 RC25
 Unified visual source cards, clickable service metrics, device name/state/bus filters, improved home quick access and light/dark theme styling. RC24 integration catalog count corrected. No new network operations.
+
+## RC26
+Observed firmware/API capability matrix; no generation inferred from firmware number.
