@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 1.0 RC80 (test checkpoint)
+# LOXONE DIAGNOSTIC — 1.0 RC90 (test checkpoint)
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -306,3 +306,6 @@ Energy Doctor PRO: separate manual/WSS balance, non-applied sign/unit hypotheses
 
 ## RC71–RC80
 Config-inspired mobile service workspace, exact documented read-only system endpoints, scoped network and PLC observations, indexed I/O display, separate latency statistics, local service report. No native Config project editing, automatic debug activation or full LiveView. RC70 build #146 passed; RC80 CI and field acceptance pending. See [CHANGELOG-1.0-RC80.md](CHANGELOG-1.0-RC80.md).
+
+## RC81–RC90
+Mobile LiveView session pins, Gen.1 snapshot shortcut, Tree/Air observed evidence, separate manually normalized Config import and service guide. See [CHANGELOG-1.0-RC90.md](CHANGELOG-1.0-RC90.md) and [CODEX-CONFIG-RESEARCH.md](CODEX-CONFIG-RESEARCH.md). No native TechReport parser or Config MCP client yet.

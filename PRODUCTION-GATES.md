@@ -80,3 +80,5 @@ RC60: RC50 build #144 and emulator #34 passed. Integrated protocol and SD histor
 RC70: RC60 build #145 succeeded. RC61–70 integrated passive energy diagnostics, separate manual and verified WSS sources, local session chart and scoped daily-counter archive. No direct Modbus, inverter controls, complete daily totals or automatic mapping changes. RC70 CI, physical validation and security/signing remain open.
 
 RC80: RC70 build #146 passed. Mobile workspace exposes existing service tools, adds exact read-only system group, scoped network and indexed I/O analysis. Response shape and permissions on physical hardware remain unverified. No debug activation, active bus test, project editing, reboot or write commands. RC80 CI and security/signing/TV gates pending.
+
+RC90: RC80 main build #147 passed. New bounded read-only WSS watchboard, separate Tree/Air log/Extension observations, manual Config schema and scoped guide. Actual TechReport format, MCP availability on Gen.1, physical device topology, TV, security and signing remain unverified. RC90 CI pending.
