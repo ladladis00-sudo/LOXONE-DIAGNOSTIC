@@ -76,3 +76,5 @@ RC31 build #141 succeeded; emulator #31 failed on missing AVD after KVM selectio
 RC50: RC40 build #143 and emulator #33 completed successfully. Integrated RC41–50 adds device evidence view, explicit label-only linkage, scoped source filtering, redacted export and duplicate batch rejection. Physical device inventory, actual Gen.1/Gen.2 and TV use, independent audit, commercial signing remain open. RC50 CI pending.
 
 RC60: RC50 build #144 and emulator #34 passed. Integrated protocol and SD historical evidence, separate time domains, bounded timeline and redacted report. No direct Modbus session, active SD test or new network commands. RC60 CI, actual hardware and TV use, independent audit and signing remain open.
+
+RC70: RC60 build #145 succeeded. RC61–70 integrated passive energy diagnostics, separate manual and verified WSS sources, local session chart and scoped daily-counter archive. No direct Modbus, inverter controls, complete daily totals or automatic mapping changes. RC70 CI, physical validation and security/signing remain open.

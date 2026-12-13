@@ -1,0 +1,12 @@
+# RC61–RC70 integrated test candidate
+- RC61: explicit AC balance, signed grid and battery flow metrics.
+- RC62: mathematical sign and unit hypotheses; no automatic changes.
+- RC63: mapped data freshness and missing/invalid states.
+- RC64: bounded, in-memory WSS session residual trend; no energy totals.
+- RC65: scoped historical Modbus hints; no direct bus access.
+- RC66: seven-day coverage of manually saved mapped daily counter readings, pairs within 30 minutes.
+- RC67: responsive Energy Doctor workspace and home shortcut (focused redesign).
+- RC68: redacted aggregate JSON export and local-only analysis.
+- RC69: regression checks and case-insensitive duplicate mapping guard.
+- RC70: integrated candidate and browser checks; build pending.
+- No new network commands, automated repairs, inverter controls or production certification.
