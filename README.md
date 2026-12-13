@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 1.0 RC50 (test checkpoint)
+# LOXONE DIAGNOSTIC — 1.0 RC60 (test checkpoint)
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -297,3 +297,6 @@ Integrated scoped stability analysis, 1-Wire period coverage, CPU/log co-observa
 
 ## RC41–RC50
 Device Doctor: scoped Extension observation history, 1-Wire label evidence, local filtering, explicit unknowns, redacted export and duplicate sensor response rejection. RC40 build #143 and emulator #33 succeeded; RC50 CI and physical acceptance remain open. See [CHANGELOG-1.0-RC50.md](CHANGELOG-1.0-RC50.md).
+
+## RC51–RC60
+Communication Doctor: full-log protocol periods in separate clock domains, KNX/EIB hints, SD historical evidence, separate time axes and read-only service guidance. RC50 build #144 and emulator #34 passed. RC60 CI and field acceptance pending. See [CHANGELOG-1.0-RC60.md](CHANGELOG-1.0-RC60.md).

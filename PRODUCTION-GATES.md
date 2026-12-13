@@ -74,3 +74,5 @@ RC40: integrated RC32–40 source checkpoint. New passive analysis, explicit sco
 RC31 build #141 succeeded; emulator #31 failed on missing AVD after KVM selection succeeded. RC40 follow-up sets explicit shared AVD location and validates listing before start. Actual runtime remains unverified.
 
 RC50: RC40 build #143 and emulator #33 completed successfully. Integrated RC41–50 adds device evidence view, explicit label-only linkage, scoped source filtering, redacted export and duplicate batch rejection. Physical device inventory, actual Gen.1/Gen.2 and TV use, independent audit, commercial signing remain open. RC50 CI pending.
+
+RC60: RC50 build #144 and emulator #34 passed. Integrated protocol and SD historical evidence, separate time domains, bounded timeline and redacted report. No direct Modbus session, active SD test or new network commands. RC60 CI, actual hardware and TV use, independent audit and signing remain open.

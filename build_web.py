@@ -15,5 +15,6 @@ html=html.replace('/*SERVICE_HISTORY_CORE*/',(root/'service_history.js').read_te
 html=html.replace('/*READINESS_CORE*/',(root/'release_readiness.js').read_text(encoding='utf-8'))
 html=html.replace('/*STABILITY_CORE*/',(root/'stability.js').read_text(encoding='utf-8')).replace('/*STABILITY_UI*/',(root/'stability_ui.js').read_text(encoding='utf-8'))
 html=html.replace('/*DEVICE_EVIDENCE_CORE*/',(root/'device_evidence.js').read_text(encoding='utf-8')).replace('/*DEVICE_EVIDENCE_UI*/',(root/'device_evidence_ui.js').read_text(encoding='utf-8'))
+html=html.replace('/*BUS_DOCTOR_CORE*/',(root/'bus_doctor.js').read_text(encoding='utf-8')).replace('/*BUS_DOCTOR_UI*/',(root/'bus_doctor_ui.js').read_text(encoding='utf-8'))
 (root/'app/src/main/assets/index.html').write_text(html,encoding='utf-8')
-(root/'LOXONE-DIAGNOSTIC-1.0-RC50.html').write_text(html,encoding='utf-8')
+(root/'LOXONE-DIAGNOSTIC-1.0-RC60.html').write_text(html,encoding='utf-8')

@@ -1,0 +1,12 @@
+# RC51–RC60 integrated test candidate
+- RC51: full-log communication clock bounds and separate timestamp domains.
+- RC52: per-protocol 24-hour, previous 24-hour and 7-day counts, previous window gated by timestamp span and rollback.
+- RC53: Modbus RTU/TCP exception, timeout and CRC guidance, KNX/EIB recognition.
+- RC54: separately scoped historical SD warnings and backup guidance, no active SD test.
+- RC55: incident observation timeline, separate wall-clock and absolute views, explicit source labels.
+- RC56: scoped history and monitor observations, bounded timeline.
+- RC57: responsive cards, bar indicators, filters and SD shortcut.
+- RC58: redacted aggregate export and safe read-only service recommendations.
+- RC59: synthetic regression cases for clock domains, scope, rollback and missing data.
+- RC60: integrated release metadata and browser checks. RC50 build #144 and emulator #34 passed; RC60 pending.
+- No new network operations, direct bus access, writes, automated repairs, full topology or production certification.
