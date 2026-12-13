@@ -72,3 +72,5 @@ RC31: RC30 build #140 passed. Emulator #30 failed at Enable KVM before running i
 RC40: integrated RC32–40 source checkpoint. New passive analysis, explicit scope and duplicate/future guards, local aggregate report, responsive service/TV panels and native stored Black Box observation counts. Synthetic unit and browser assertions added. No measured performance gain, independent security audit, production signing, field or TV acceptance claimed. RC40 build and instrumentation pending.
 
 RC31 build #141 succeeded; emulator #31 failed on missing AVD after KVM selection succeeded. RC40 follow-up sets explicit shared AVD location and validates listing before start. Actual runtime remains unverified.
+
+RC50: RC40 build #143 and emulator #33 completed successfully. Integrated RC41–50 adds device evidence view, explicit label-only linkage, scoped source filtering, redacted export and duplicate batch rejection. Physical device inventory, actual Gen.1/Gen.2 and TV use, independent audit, commercial signing remain open. RC50 CI pending.

@@ -1,0 +1,13 @@
+# RC41–RC50 integrated test candidate
+- RC41: Device Doctor source coverage and separate counts, missing data stays unknown.
+- RC42: per-Extension observed state and discrete timeline.
+- RC43: transitions and observed recovery counts; no uptime inferred.
+- RC44: same-installation 1-Wire inventory/log/informational input evidence.
+- RC45: label-only/ambiguous/single-source linkage; conflicting chip labels separated.
+- RC46: explicit polling interval and latest informational API response metadata; no physical freshness guarantee.
+- RC47: local search and priority filters, expandable mobile/desktop device cards.
+- RC48: aggregate report, no names/IDs/values; no cloud transfer.
+- RC49: duplicate sensor batch response guard, synthetic regression cases.
+- RC50: integrated release metadata, browser smoke assertions and CI build.
+- RC40 build #143 and emulator #33 passed. RC50 CI pending.
+- No new network commands, active physical enumeration, new permissions, or automated repairs. Hardware/TV/independent audit and production signing remain open.
