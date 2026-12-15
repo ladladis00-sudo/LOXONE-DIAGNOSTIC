@@ -1,7 +1,7 @@
 (()=>{
  const get=id=>document.getElementById(id),check=(v,m)=>{if(!v)throw Error('Owner UI: '+m);},device='d'.repeat(64),ip=get('ip').value,port=Number(get('port').value);
  window.ownerMode('owner');check(!get('ownerWorkspace').hidden&&get('overview').classList.contains('owner-mode'),'mobile workspace is reachable');
- get('ownerCaptureJump').click();check(get('ownerCapturePanel').open,'active problem opens directly from the primary workspace');
+ get('ownerCaptureJump').click();check(!document.querySelector('[data-owner-page=problem]').hidden,'problem workflow opens directly from the primary workspace');get('ownerCapturePanel').open=true;
  const checks=[{key:'identity',status:'ok',value:'PRIVATE_SERIAL'},{key:'/jdev/sys/cpu',status:'ok',value:'24 %'},{key:'/jdev/sps/state',status:'ok',value:'PLC beží'},{key:'extensions',status:'auth'}];
  window.receiveHealth(checks,'Synthetic owner observation',device,12,ip,port);
  check(get('ownerTitle').textContent==='Kontrola je neúplná','unknown checks are not a healthy-house verdict');
@@ -45,9 +45,10 @@
  try{
   get('v250Profile').value=option.value;get('v250Profile').dispatchEvent(new Event('change'));window.receiveHealth(checks,'Synthetic local scan while remote profile selected',device,12,ip,port);
   check(!get('ownerValues').textContent.includes('24 %')&&get('ownerCapture').disabled,'remote profile never presents an older local scan as its own evidence');
+  check(!get('sessionTitle').textContent.includes('odpovedal'),'connection context does not attribute a local scan to a remote profile');
  }finally{profiles.splice(profiles.indexOf(p),1);option.remove();get('v250Profile').value=previousProfile;get('v250Profile').dispatchEvent(new Event('change'));}
- get('ownerExpert').click();check(get('ownerWorkspace').hidden&&!get('overview').classList.contains('owner-mode'),'advanced tools stay available');
- get('ownerBack').click();check(!get('ownerWorkspace').hidden,'advanced mode returns to mobile home');
+ get('ownerExpert').click();check(!document.querySelector('[data-owner-page=tools]').hidden,'tools have one directory in the same workspace');
+ window.ownerNavigate('home');check(!get('ownerWorkspace').hidden,'directory returns to the same home');
  check(document.documentElement.scrollWidth<=innerWidth+2,'mobile workspace fits viewport '+innerWidth);
- if(innerWidth>=768)check(get('ownerWorkspace').getBoundingClientRect().width>=get('overview').getBoundingClientRect().width*.9,'owner workspace spans the desktop grid');
+ if(innerWidth>=768)check(get('ownerWorkspace').getBoundingClientRect().width>=600&&get('ownerWorkspace').getBoundingClientRect().width<=882,'desktop workspace keeps a readable content width');
 })();

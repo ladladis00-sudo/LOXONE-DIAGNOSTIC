@@ -186,14 +186,15 @@ probe=r"""
  tab('overview');check(get('rc80HomeStatus').textContent.length>0,'RC80 home status');get('rc80Home').click();check(!get('service23').hidden&&get('rc80Panel').querySelectorAll('[data-rc80-tool]').length===14,'RC80 mobile workspace');get('rc80Panel').querySelector('[data-rc80-tool=system]').click();check(!get('tasks').hidden&&document.querySelector('[data-rc-group=system]').getAttribute('aria-pressed')==='true','RC80 system navigation');get('rc80Home').click();get('rc80Refresh').click();check(get('rc80Latency').children.length>0,'RC80 latency');get('rc80IOKind').value='output';get('rc80IOKind').dispatchEvent(new Event('change'));check(get('rc80IORows').children.length>0,'RC80 I/O state');check(document.documentElement.scrollWidth<=innerWidth+2,'RC80 responsive layout');tab('overview');
  tab('overview');get('rc90HomeLive').click();check(!get('sensors').hidden&&get('rc90LiveStatus').textContent.length>0,'RC90 watchboard');get('rc90Gen1').click();check(!get('tasks').hidden&&!get('rc13Panel').hidden,'RC90 Gen1 shortcut');tab('service23');rc23Mode('summary');check(get('rc90Guide').children.length>0,'RC90 guide');rc23Mode('hardware');check(get('rc90Bus').children.length>0,'RC90 Tree Air evidence');get('rc90ManualText').value=JSON.stringify({schema:1,source:'manual-config-observations',devices:[{family:'Air',label:'Fixture',state:'unknown'}]});get('rc90ManualImport').click();check(get('rc90ManualRows').textContent.includes('Fixture'),'RC90 manual observation');get('rc90ManualClear').click();check(get('rc90ExportManual').disabled,'RC90 clear');check(document.documentElement.scrollWidth<=innerWidth+2,'RC90 responsive layout');tab('overview');
  check(window.__smokeErrors.length===0,'Runtime errors: '+window.__smokeErrors.join('; '));
- }catch(e){output='FAIL: '+e.message;}const p=document.createElement('pre');p.id='browserSmoke';p.textContent=output+'; viewport='+innerWidth;document.body.append(p);if(parent!==window)parent.postMessage({browserSmoke:p.textContent},'*');})();
+ }catch(e){output='FAIL: '+e.message+' '+String(e.stack||'').replaceAll('<','').slice(0,800);}const p=document.createElement('pre');p.id='browserSmoke';p.textContent=output+'; viewport='+innerWidth;document.body.append(p);if(parent!==window)parent.postMessage({browserSmoke:p.textContent},'*');})();
 </script>
 """
 config_probe=(root/'tests/onewire_config_browser.js').read_text(encoding='utf-8').replace('/*CONFIG_XML_FIXTURE*/',json.dumps((root/'fixtures/onewire-config.synthetic.xml').read_text(encoding='utf-8')))
 outage_probe=(root/'tests/outage_browser.js').read_text(encoding='utf-8')
 owner_probe=(root/'tests/owner_browser.js').read_text(encoding='utf-8')
 signal_probe=(root/'tests/signal_check_browser.js').read_text(encoding='utf-8')
-probe=probe.replace(" check(window.__smokeErrors.length===0",config_probe+'\n'+outage_probe+'\n'+owner_probe+'\n'+signal_probe+"\n check(window.__smokeErrors.length===0")
+owner_journeys=(root/'tests/owner_journeys_browser.js').read_text(encoding='utf-8')
+probe=probe.replace(" check(window.__smokeErrors.length===0",config_probe+'\n'+outage_probe+'\n'+owner_probe+'\n'+signal_probe+'\n'+owner_journeys+"\n check(window.__smokeErrors.length===0")
 html=html.replace("</body></html>",probe+"</body></html>")
 with tempfile.TemporaryDirectory() as tmp:
     path=Path(tmp)/"smoke.html"

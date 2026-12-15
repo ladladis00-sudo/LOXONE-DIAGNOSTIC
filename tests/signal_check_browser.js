@@ -11,11 +11,11 @@
  const emit=(v,out,status)=>{clock+=1000;window.receiveServiceRC('devices',rows(v,out,status),'Synthetic I/O response');};
  window.NativeDiagnostic={readServiceRC(...args){requests.push(args);},saveReport(raw){exported=JSON.parse(raw);}};
  try{
-  Date.now=()=>clock;health();get('ownerSignals').click();
+  Date.now=()=>clock;health();window.ownerOpenTool('signal');
   check(!get('signalWorkspace').hidden&&get('tasks').classList.contains('signal-mode'),'owner shortcut opens snapshot check');
   check(!get('signalBefore').disabled&&get('signalHeld').disabled,'first read requires a verified target before later phases');
   get('signalBefore').click();check(requests.length===1&&requests[0][2]==='devices'&&requests[0][4]===device,'only existing native devices group is requested');
-  window.ownerMode('owner');check(get('ownerCheck').disabled,'other owner checks cannot overlap service read');get('ownerSignals').click();
+  window.ownerMode('owner');check(get('ownerCheck').disabled,'other owner checks cannot overlap service read');window.ownerOpenTool('signal');
   emit(0,0);check(get('signalInput').options.length===2,'validated indexed input becomes selectable');
   get('signalInput').value=input;get('signalInput').dispatchEvent(new Event('change'));get('signalOutput').value=output;get('signalOutput').dispatchEvent(new Event('change'));
   check(get('signalHeld').disabled,'a name alone does not confirm physical input mapping');
@@ -33,7 +33,7 @@
   get('signalBefore').click();emit(0,0);get('signalInput').value=input;get('signalInput').dispatchEvent(new Event('change'));get('signalKnowInput').checked=true;get('signalKnowInput').dispatchEvent(new Event('change'));
   clock+=300001;window.openSignalCheck();check(get('signalHeld').disabled&&get('signalStatus').textContent.includes('posledných 5 minút'),'expired local verification cannot continue the check');
   get('signalBack').click();check(get('signalWorkspace').hidden&&!get('tasks').classList.contains('signal-mode'),'normal service tools remain available');
-  get('rc24FinderOpen').click();get('rc24Query').value='signál';get('rc24Query').dispatchEvent(new Event('input'));const found=get('rc24Results').querySelector('[data-tool=signal]');check(found,'finder discovers signal check');found.click();
+  get('rc24FinderOpen').click();get('ownerToolSearch').value='signál';get('ownerToolSearch').dispatchEvent(new Event('input'));const found=get('ownerToolList').querySelector('[data-owner-tool=signal]');check(found,'directory discovers signal check');found.click();
   check(!get('signalWorkspace').hidden,'finder opens the dedicated workflow');
   check(document.documentElement.scrollWidth<=innerWidth+2,'signal workspace fits viewport '+innerWidth);
  }finally{Date.now=now;delete window.NativeDiagnostic;get('ip').value=ip;get('ip').dispatchEvent(new Event('input'));tab('overview');}

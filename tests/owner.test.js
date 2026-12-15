@@ -20,6 +20,13 @@ test('capture includes only matching sources collected during the chosen run',()
  a.equal(O.capture(input({logAt:new Date(now+1).toISOString()}),now).log.bound,false);
  a.equal(O.capture(input({scan:scan(now-1000,other)}),now).scan.verified,false);
 });
+test('named device faults and high CPU lead to separate actionable findings without inventing a cause',()=>{
+ const s=scan();s.checks[2].value='98 %';s.checks.push({key:'extension:synthetic',name:'Extension: DEMO input module',status:'fault',value:'Miniserver reports offline'});
+ const m=O.home(s,device,now);a.equal(m.state,'fault');a.equal(m.findings[0].title,'DEMO input module');a.equal(m.findings[0].action,'hardware');a.ok(m.findings.some(x=>x.id==='cpu-high'&&x.action==='performance'));
+ a.equal(m.counts.fault,1);a.equal(O.home(s,other,now).findings.length,0);
+ s.checks.pop();a.equal(O.home(s,device,now).state,'review');a.equal(O.home(s,device,now).counts.fault,0);
+ a.equal(O.home(s,device,now+300001).state,'old');
+});
 test('missing basic checks and duplicate observations count as unknown coverage',()=>{
  const s=scan();s.checks=s.checks.slice(0,1);
  a.deepEqual(O.snapshot(s,device,now).counts,{total:4,fault:0,unknown:4});
