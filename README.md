@@ -1,6 +1,8 @@
-# LOXONE DIAGNOSTIC — 1.0 RC92 (test checkpoint)
+# LOXONE DIAGNOSTIC — 1.0 RC93 (test checkpoint)
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
+
+RC93 adds a compact home and direct searchable device workspace, combines both status sources instead of stopping at the first list, and separates PLC enumeration from reported hardware state. Local Config XML import lists supported configured modules/Air/1-Wire definitions without inventing online state. See [inventory behavior, evidence and remaining field checks](DEVICE-INVENTORY.md).
 
 ## Testing
 Open the Actions tab, select the latest successful Android build, download the debug APK artifact and extract it. Install only on your own test device. Android Studio: Gradle 8.9, JDK 17, SDK 35. Minimum Android 8.

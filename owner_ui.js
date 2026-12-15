@@ -7,7 +7,7 @@ function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefi
 const workspace=node('div');workspace.id='ownerWorkspace';
 workspace.innerHTML=`
 <section data-owner-page="home" aria-labelledby="ownerHeading">
- <div class="owner-heading"><h2 id="ownerHeading">Stav domu</h2><p>Čo vieme z poslednej kontroly vášho Miniservera.</p></div>
+ <div class="owner-heading"><h2 id="ownerHeading">Stav domu</h2></div>
  <button id="ownerCheck" class="primary owner-primary">Skontrolovať dom</button>
  <div id="ownerProgress" class="owner-progress" role="status" hidden><b id="ownerProgressText"></b><p>1. Overenie Miniservera · 2. Stav systému · 3. Dostupný log</p><button id="ownerStop">Zastaviť ďalšie kroky</button></div>
  <section id="ownerState" class="owner-status" aria-live="polite"><div class="owner-result-label"><small>VÝSLEDOK KONTROLY</small><small id="ownerAge"></small></div><h3 id="ownerTitle"></h3><p id="ownerDetail"></p></section>
@@ -37,7 +37,8 @@ for(const [id,icon] of [['home','overview'],['problem','warning'],['records','hi
 const catalog=[
  {id:'findings',group:'Systém a výpadky',title:'Podrobný rozbor zistení',why:'Prezrieť súvislosti overenej kontroly a dostupných podkladov.',words:'odporucania diagnostika porucha pricina',tab:'triage'},
  {id:'signal',group:'Tlačidlá a zariadenia',title:'Skúška tlačidla alebo vstupu',why:'Porovnať hodnotu pred stlačením, pri podržaní a po uvoľnení.',words:'quido spinel rele signal vstup vystup',tab:'tasks',open:()=>window.openSignalCheck()},
- {id:'hardware',group:'Tlačidlá a zariadenia',title:'Dostupnosť zariadení',why:'Zistiť, ktoré zariadenie Miniserver hlási ako nedostupné.',words:'extension link tree air offline zariadenia',tab:'communication',open:()=>rc5Topic('hardware')},
+ {id:'hardware',group:'Tlačidlá a zariadenia',title:'Zariadenia',why:'Prehľad dostupnosti, typu, firmvéru a rozsahu načítania.',words:'extension link tree air offline zariadenia inventar',tab:'communication',open:()=>window.openDeviceInventory?.()},
+ {id:'hardware-evidence',group:'Tlačidlá a zariadenia',title:'História dostupnosti',why:'Staršie kontroly a servisné podklady k zariadeniam.',words:'extension historia log dostupnost',tab:'communication',open:()=>rc5Topic('hardware')},
  {id:'wire',group:'Tlačidlá a zariadenia',title:'1-Wire a čidlá',why:'Preveriť dostupný inventár a porovnať uložený projekt Configu.',words:'senzor teplota ds2438 ds18b20',tab:'tasks',open:()=>{$('rc16Home').click();rc16Mode('inventory');}},
  {id:'sensors',group:'Tlačidlá a zariadenia',title:'Načítať hodnotu senzora',why:'Jednorazovo prečítať podporovaný informačný blok. Aj pre Gen. 1.',words:'hodnota teplota vlhkost gen1',tab:'sensors',open:()=>rc6Live('single')},
  {id:'performance',group:'Systém a výpadky',title:'Zaťaženie a odozva',why:'Sledovať, či vysoké zaťaženie procesora pretrváva.',words:'cpu pomaly zamrza vykon heap',tab:'monitor'},

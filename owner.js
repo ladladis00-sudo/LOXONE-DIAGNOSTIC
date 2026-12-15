@@ -15,7 +15,7 @@ function snapshot(scan,device,now=Date.now()){
  const cpuRow=unique(scan.checks,'/jdev/sys/cpu'),match=cpuRow?.status==='ok'&&typeof cpuRow.value==='string'?/^(\d{1,3}(?:[.,]\d+)?)\s*%$/.exec(cpuRow.value.trim()):null;
  const cpu=match?Number(match[1].replace(',','.')):null;
  const observedKeys=new Set([...keys.slice(1),...arr(scan.checks).filter(x=>x&&typeof x.key==='string'&&x.key!=='identity').map(x=>x.key)]);
- const rows=[...observedKeys].map(key=>unique(scan.checks,key)),counts={total:rows.length,fault:rows.filter(x=>x?.status==='fault').length,unknown:rows.filter(x=>!x||!['ok','fault','review'].includes(x.status)).length};
+ const rows=[...observedKeys].map(key=>unique(scan.checks,key)).concat(arr(scan.checks).filter(r=>r?.deviceKind&&!r.key)),counts={total:rows.length,fault:rows.filter(x=>x?.status==='fault').length,unknown:rows.filter(x=>!x||!['ok','fault','review'].includes(x.status)).length};
  return {verified:true,at:scan.timestamp,fresh:now-t<=300000,cpu:cpu!==null&&cpu<=100?cpu:null,latency:Number.isFinite(scan.latency)&&scan.latency>=0&&scan.latency<=60000?scan.latency:null,checks,counts};
 }
 function home(scan,device,now=Date.now()){
@@ -38,8 +38,8 @@ function findings(scan,device,now=Date.now()){
  const s=snapshot(scan,device,now);if(!s.verified)return [];
  const text=(x,fallback)=>typeof x==='string'&&x.trim()?x.trim().slice(0,400):fallback,items=[];
  const rows=H.contextualize(scan.checks);
- for(const r of rows.filter(r=>r&&r.key!=='identity'&&r.status==='fault'&&unique(rows,r.key)===r)){
-  const extension=typeof r.key==='string'&&r.key.startsWith('extension:'),plc=r.key==='/jdev/sps/state';
+ for(const r of rows.filter(r=>r&&r.key!=='identity'&&r.status==='fault'&&(!r.key&&r.deviceKind&&!r.identityAmbiguous||unique(rows,r.key)===r))){
+  const extension=!!r.deviceKind||typeof r.key==='string'&&r.key.startsWith('extension:'),plc=r.key==='/jdev/sps/state';
   items.push({id:'reported-'+items.length,level:'fault',headline:H.knx(r)?'KNX/EIB hlási stratu spojenia':extension?'Zariadenie hlási nedostupnosť':plc?'Program Miniservera hlási problém':'Miniserver hlási problém',title:text(r.name,extension?'Nedostupné zariadenie':'Hlásenie Miniservera').replace(/^Extension:\s*/i,''),evidence:text(r.value,'V odpovedi je hlásená porucha.'),meaning:H.knx(r)?'Podľa vášho nastavenia sa KNX používa. Overte KNX napájanie, zbernicu a súvisiace hlásenia.':extension?'Tento stav hlási Miniserver. Príčinu nedostupnosti treba overiť pri zariadení.':plc?'Overte stav programu a čas systémových hlásení.':'Hlásenie samo neurčuje príčinu výpadku celého domu.',action:extension?'hardware':plc?'logs':'connection',actionLabel:extension?'Otvoriť stav zariadení':plc?'Pozrieť systémový log':'Pozrieť odpovede kontroly'});
  }
  if(rows.some(r=>H.knx(r)&&r.identityAmbiguous!==true&&r.reportedState==='offline'&&r.knxUsage==='unknown'))items.push({id:'knx-context',level:'review',title:'KNX/EIB bez potvrdeného používania',evidence:'Miniserver uvádza rozhranie bez spojenia.',meaning:'Gen. 1 má aj vstavané KNX rozhranie. Potvrďte nižšie, či vaša inštalácia KNX používa; samotný tento údaj nepotvrdzuje pokazené zariadenie.',action:'hardware',actionLabel:'Pozrieť pôvodný stav rozhrania'});

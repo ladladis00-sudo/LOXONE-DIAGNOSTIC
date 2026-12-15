@@ -2,6 +2,47 @@
 #overview.owner-mode #ownerWorkspace{grid-column:1/-1;width:100%;min-width:0}
 #ownerWorkspace[hidden],[data-owner-page][hidden],#ownerToolHead[hidden],#ownerLiveGate[hidden],#ownerProgress[hidden]{display:none!important}
 #ownerNav{display:none}
+/* RC93: compact owner workspace and Config-style device rows. */
+.owner-app main{padding-inline:14px!important}
+.owner-app .studio-header{padding-block:8px!important;gap:8px!important}
+.owner-app .connection-strip{padding-block:7px!important;margin-bottom:16px!important}
+.owner-app .owner-heading{margin-bottom:14px}
+.owner-app .owner-heading h2{font-size:26px;margin-bottom:5px}
+.owner-app .owner-heading p{font-size:13px}
+.owner-app .owner-primary{padding:10px 14px;min-height:44px!important;margin-bottom:8px}
+.owner-app .owner-status{padding:12px 0 8px}
+.owner-app .owner-result-label{margin-bottom:7px}
+.owner-app .owner-status h3{font-size:20px;margin-bottom:5px}
+.owner-app .owner-status>p{font-size:13px;line-height:1.45}
+.owner-app #ownerValues{margin:10px 0 0;padding:10px 0;gap:10px}
+.owner-app #ownerValues .owner-value b{font-size:17px;margin-top:3px}
+.owner-app .owner-finding{margin:14px 0;padding-left:12px}
+.owner-app .owner-finding h4{font-size:17px;margin:5px 0}
+.owner-app .owner-finding p{font-size:13px;line-height:1.45;margin:4px 0}
+.owner-app .owner-finding .owner-meaning{font-size:12px}
+.owner-app .owner-home-next>button,.owner-app .owner-tool-row,.owner-app .owner-choice{padding-block:12px!important}
+.owner-app .owner-capture{margin-top:14px}
+.owner-app .owner-capture summary{padding:14px 0}
+.owner-app .owner-tool-head{margin-bottom:14px;padding-block:0 12px}
+.owner-app .owner-tool-head h2{font-size:24px;margin:8px 0 4px}
+.owner-app .owner-tool-head>p{font-size:13px}
+.owner-app #ownerNav{padding-block:5px!important}
+.owner-app #ownerConnectionNote,.owner-app #ownerConnect{display:none}
+.owner-app .owner-device-jump{display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left;border:0;border-bottom:1px solid var(--owner-line);border-radius:0;background:transparent;padding:12px 0;gap:12px}
+.owner-device-jump b,.owner-device-jump small{display:block}.owner-device-jump b{font-size:14px}.owner-device-jump small{color:var(--owner-muted);font-size:12px;line-height:1.5;margin-top:3px}.owner-device-jump>span:last-child{color:var(--owner-accent)}
+.owner-devices #communication>:not(#deviceWorkspace){display:none!important}
+#deviceWorkspace[hidden]{display:none!important}
+.device-toolbar{display:grid;grid-template-columns:minmax(0,1fr) 145px;gap:8px}
+.device-toolbar input,.device-toolbar select{width:100%;min-width:0;min-height:44px;font-size:13px!important}
+#deviceCount{font-size:12px;color:var(--owner-muted);line-height:1.5;margin:12px 0}
+.device-group{font-size:11px;color:var(--owner-muted);font-weight:650;letter-spacing:.03em;margin:20px 0 4px}
+.device-row{border-bottom:1px solid var(--owner-line);padding:0}
+.device-row>summary{list-style:none;display:flex;align-items:center;gap:12px;justify-content:space-between;cursor:pointer;min-height:60px;padding:10px 0}
+.device-row>summary>span{min-width:0}.device-row>summary>span>b{display:block;font-size:14px;overflow-wrap:anywhere;line-height:1.4}.device-row small{display:block;font-size:11px;line-height:1.4;color:var(--owner-muted);margin-top:3px;overflow-wrap:anywhere}
+.device-state{font-size:11px;flex-shrink:0;color:var(--owner-muted);font-weight:650}.device-row[data-state=online] .device-state{color:var(--owner-accent)}.device-row[data-state=offline] .device-state{color:#e3be87}
+.device-row>p{font-size:12px;color:var(--owner-muted);line-height:1.5;overflow-wrap:anywhere;margin:4px 0 12px}
+#deviceWorkspace .owner-disclosure>button{margin:4px 8px 4px 0;font-size:12px}#deviceRefresh{width:100%;margin-top:12px}
+@media(max-width:360px){.device-toolbar{grid-template-columns:minmax(0,1fr)}.owner-app .studio-header h1{font-size:13px!important}}
 .owner-app{--owner-accent:#7ddfc0;--owner-line:#ffffff16;--owner-muted:#acb8c2;background:#0b1118;color:#edf2f7}
 .owner-app main{max-width:1120px;padding:0 20px 104px;margin:auto}
 .owner-app .studio-header{display:flex;align-items:center;padding:16px 0;min-height:0;gap:10px;border-bottom:1px solid var(--owner-line)}

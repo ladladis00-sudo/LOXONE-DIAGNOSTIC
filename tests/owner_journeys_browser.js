@@ -8,7 +8,7 @@
  check(get('ownerFindings').textContent.includes('DEMO module')&&get('ownerFindings').textContent.includes('98 %'),'result names the actual fault and explains the CPU observation');
  check(get('ownerValues').textContent.includes('17 ms'),'measured latency reaches the owner result');
  check(get('sessionTitle').textContent.includes('Miniserver odpovedal'),'API check does not require an active WSS session');
- get('ownerFindings').querySelector('button').click();check(!get('communication').hidden&&get('ownerToolTitle').textContent==='Dostupnosť zariadení','finding opens its relevant tool: '+get('ownerToolTitle').textContent+'; section='+document.querySelector('.section:not([hidden])')?.id+'; errors='+window.__smokeErrors.join(';'));
+ get('ownerFindings').querySelector('button').click();check(!get('communication').hidden&&get('ownerToolTitle').textContent==='Zariadenia'&&!get('deviceWorkspace').hidden,'finding opens its relevant tool: '+get('ownerToolTitle').textContent+'; section='+document.querySelector('.section:not([hidden])')?.id+'; errors='+window.__smokeErrors.join(';'));
  get('ownerToolBack').click();check(!document.querySelector('[data-owner-page=home]').hidden&&get('ownerFindings').textContent.includes('DEMO module'),'return preserves the result');
  nav('problem');get('ownerPast').click();check(!get('outageWorkspace').hidden&&get('ownerToolTitle').textContent.includes('minulý výpadok'),'past incident has a direct route');
  check(!!(get('outageReadLog').compareDocumentPosition(get('outageAnalyze'))&Node.DOCUMENT_POSITION_FOLLOWING),'log acquisition comes before analysis in reading order');

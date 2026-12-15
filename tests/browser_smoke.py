@@ -194,8 +194,9 @@ outage_probe=(root/'tests/outage_browser.js').read_text(encoding='utf-8')
 owner_probe=(root/'tests/owner_browser.js').read_text(encoding='utf-8')
 signal_probe=(root/'tests/signal_check_browser.js').read_text(encoding='utf-8')
 owner_journeys=(root/'tests/owner_journeys_browser.js').read_text(encoding='utf-8')
+devices=(root/'tests/device_inventory_browser.js').read_text(encoding='utf-8')
 owner_knx=(root/'tests/owner_knx_browser.js').read_text(encoding='utf-8')
-probe=probe.replace(" check(window.__smokeErrors.length===0",config_probe+'\n'+outage_probe+'\n'+owner_probe+'\n'+signal_probe+'\n'+owner_journeys+'\n'+owner_knx+"\n check(window.__smokeErrors.length===0")
+probe=probe.replace(" check(window.__smokeErrors.length===0",config_probe+'\n'+outage_probe+'\n'+owner_probe+'\n'+signal_probe+'\n'+owner_journeys+'\n'+owner_knx+'\n'+devices+"\n check(window.__smokeErrors.length===0")
 html=html.replace("</body></html>",probe+"</body></html>")
 with tempfile.TemporaryDirectory() as tmp:
     path=Path(tmp)/"smoke.html"

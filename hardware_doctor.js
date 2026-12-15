@@ -8,7 +8,7 @@ const uses=['unknown','used','unused'];
 function knx(c){return c?.interfaceFamily==='knx'||typeof c?.name==='string'&&/\b(?:KNX|EIB)\b/i.test(c.name);}
 function contextualize(checks,usage){return (Array.isArray(checks)?checks:[]).map(c=>{
  if(!c||!knx(c))return c;
- if(c.identityAmbiguous===true)return {...c,status:'unverified',knxUsage:'unknown'};
+ if(c.identityAmbiguous===true||c.observationConflict===true)return {...c,status:'unverified',knxUsage:'unknown'};
  const reported=['online','offline','unknown'].includes(c.reportedState)?c.reportedState:state(c),use=uses.includes(usage)?usage:uses.includes(c.knxUsage)?c.knxUsage:'unknown';
  const status=use==='unused'?'review':reported==='offline'?(use==='used'?'fault':'review'):reported==='online'?'ok':'unverified';
  const value=use==='unused'?'KNX/EIB ste označili ako nepoužívané. Pôvodný stav rozhrania: '+({online:'online',offline:'bez spojenia',unknown:'neoverený'})[reported]+'.':reported==='offline'?(use==='used'?'Miniserver hlási KNX/EIB bez spojenia. Overte napájanie a pripojenie KNX zbernice.':'Miniserver hlási KNX/EIB bez spojenia. Najskôr potvrďte, či túto zbernicu používate.'):reported==='online'?'Miniserver hlási KNX/EIB online.':'Stav KNX/EIB sa nepodarilo overiť.';
