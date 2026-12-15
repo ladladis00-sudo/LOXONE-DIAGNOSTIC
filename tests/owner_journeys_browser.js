@@ -12,6 +12,8 @@
  get('ownerToolBack').click();check(!document.querySelector('[data-owner-page=home]').hidden&&get('ownerFindings').textContent.includes('DEMO module'),'return preserves the result');
  nav('problem');get('ownerPast').click();check(!get('outageWorkspace').hidden&&get('ownerToolTitle').textContent.includes('minulý výpadok'),'past incident has a direct route');
  check(!!(get('outageReadLog').compareDocumentPosition(get('outageAnalyze'))&Node.DOCUMENT_POSITION_FOLLOWING),'log acquisition comes before analysis in reading order');
+ const chosenStart=get('outageStart').value;get('outageReadLog').click();check(get('ownerToolTitle').textContent==='Systémový log'&&get('ownerToolBack').textContent.includes('vyšetrenie'),'log acquisition retains its investigation return path');
+ get('ownerToolBack').click();check(!get('outageWorkspace').hidden&&get('outageStart').value===chosenStart,'return from log resumes the same investigation period');
  get('ownerToolBack').click();check(!document.querySelector('[data-owner-page=problem]').hidden,'return to the problem chooser');
  get('ownerCapturePanel').open=true;get('ownerManual').click();check(!document.querySelector('[data-owner-page=records]').hidden&&get('ownerRecords').querySelector('details'),'saving a symptom opens its own history');
  nav('tools');get('ownerToolSearch').value='Quido';get('ownerToolSearch').dispatchEvent(new Event('input'));
