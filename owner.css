@@ -153,7 +153,12 @@
 #ownerNav button svg{width:21px;height:21px}
 #ownerNav button[aria-current=page]{color:var(--owner-accent);background:#7ddfc00a;border-radius:8px}
 .owner-app .section>h2,.owner-app .section>.panel>h2{font-size:20px}
-.light .owner-app{--owner-muted:#4f6270;--owner-line:#172c3c20;background:#f5f8fa;color:#172c3c}
+.light .owner-app{--owner-accent:#08735c;--owner-muted:#4f6270;--owner-line:#172c3c20;background:#f5f8fa;color:#172c3c}
+.light .owner-app .primary{color:white}
+.light .device-row[data-state=offline] .device-state,.light .owner-finding small{color:#805714}
+.light .owner-app #ownerValues[data-cpu=high] .owner-value:nth-child(2) b{color:#805714}
+.light .owner-app #ownerNav button{color:#4f6270}
+.light .owner-app #ownerNav button[aria-current=page]{color:var(--owner-accent)}
 .light .owner-app #ownerNav{background:#f7fafcf5;border-color:#172c3c20}.light .owner-app #ownerToolSearch{background:white;border-color:#172c3c30}
 @keyframes ownerEnter{from{opacity:.5;transform:translateY(3px)}to{opacity:1;transform:none}}
 @keyframes ownerPulse{from{opacity:.35}to{opacity:1}}

@@ -29,7 +29,7 @@ public class DiagnosticStatusTest extends junit.framework.TestCase {
  private JSONArray collect(final java.util.Map<String,JSONObject> responses,final java.util.List<String> calls)throws Exception{
   Class<?> reader=Class.forName("sk.loxdiagnostic.app.MainActivity$StatusRead"),credentials=Class.forName("sk.loxdiagnostic.app.MainActivity$Credentials");
   Object proxy=java.lang.reflect.Proxy.newProxyInstance(reader.getClassLoader(),new Class<?>[]{reader},(p,m,a)->{String path=(String)a[0];calls.add(path);return responses.get(path);});
-  Method method=MainActivity.class.getDeclaredMethod("checksForExtensions",JSONArray.class,reader,credentials);method.setAccessible(true);JSONArray checks=new JSONArray();method.invoke(new MainActivity(),checks,proxy,null);return checks;
+  Method method=MainActivity.class.getDeclaredMethod("checksForExtensions",JSONArray.class,reader,credentials);method.setAccessible(true);JSONArray checks=new JSONArray();java.util.concurrent.atomic.AtomicReference<MainActivity> activity=new java.util.concurrent.atomic.AtomicReference<>();androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync(()->activity.set(new MainActivity()));method.invoke(activity.get(),checks,proxy,null);return checks;
  }
  public void testPartialFirstResponseDoesNotStopRicherSourceAndPlcRead()throws Exception{
   java.util.Map<String,JSONObject> responses=new java.util.HashMap<>();java.util.List<String> calls=new java.util.ArrayList<>();
