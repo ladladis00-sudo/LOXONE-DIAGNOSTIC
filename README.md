@@ -15,6 +15,26 @@ Encrypted authentication, live states, SD/Extensions/Tree/Air/Modbus diagnosis, 
 ## Development
 Edit template.html and audit.js; run python3 build_web.py. Run node --test tests/audit.test.js and bash tests/test_java.sh. Build with gradle :app:assembleDebug. Debug signing only. TV navigation requires real device testing.
 
+### Mobile home and incident capture
+
+The default **Môj Loxone** home brings together the last verified observation, its age, a check using the existing scan/log workflow, and a direct **Práve niečo nefunguje** entry. Saved service records are available on the phone without loading current measurements into an older incident. Advanced tools remain available through **Pokročilé nástroje**.
+
+Explicit capture retains only newly observed, matching-installation scan and log summaries. If connection is unavailable, the user can retain a separate symptom observation. Up to 12 bounded records are kept locally, with individual export and deletion. The records omit raw messages, addresses, names, credentials and installation identifiers; they do not archive the original log. Phone UTC and unzoned Miniserver log times remain separate. See [behavior and limits](MOBILE-OWNER-WORKSPACE.md).
+
+### Input/output snapshot check
+
+**Môj Loxone → Skúška tlačidla a signálu** brings the observation principle of Config LiveView to three explicit mobile readings: before, held and released. It uses the existing guarded I/O enumeration paths, requires a known input mapping and distinguishes changed, returned, unchanged and unverified values. Missing values or missed pulses never become a broken-button diagnosis. Exports contain aggregate results and receipt times, without channel names, identifiers or values. See [workflow, evidence and limits](SIGNAL-CHECK.md).
+
+### Local Config comparison for 1-Wire
+
+In **1-Wire Doctor → Inventár → Porovnať s uloženým projektom z Configu**, import a saved UTF-8 `.Loxone` XML file (up to 2 MiB) or paste its text. Configured devices and their input channels are counted separately; CRC-valid ROMs do not establish live hardware availability. A current diagnostic inventory and explicit same-installation confirmation are required for label comparison. The import is session-only and its export excludes names and identifiers. XML `Poll` values have no verified unit and are not converted to seconds. See [local findings](CONFIG-RESEARCH-REPORT.md) and [capability matrix](API-CAPABILITY-MATRIX.md). Android picker operation and live Config/hardware comparison still require device validation.
+
+### Investigate a past outage
+
+**Vyšetriť výpadok** examines a chosen period for unresponsive buttons/app control, restart text, PLC and communication clues. It separates events after a user power cycle, supports two alternative dates, and combines recorded sources only with matching identity and an explicit time offset. Local period bookmarks, a source-labelled timeline and redacted JSON handoff are included. Current readings do not establish a past cause, and API monitoring does not capture every physical input. See [workflow, source references and limits](OUTAGE-DIAGNOSTICS.md).
+
+QuidoUDP maintenance, SPINEL frame/stream errors and actual Miniserver reboot messages are recognized separately. A nearby later reboot can be included by explicitly extending the investigation period; it never silently sets the manual intervention time or establishes an earlier cause.
+
 Reference: https://www.loxone.com/enen/kb/api/ and https://www.loxone.com/enen/kb/web-services/ . Discovery packet details: https://github.com/sarnau/Inside-The-Loxone-Miniserver/blob/master/LoxoneMiniserverNetworking.md . Product name is provisional; not affiliated with Loxone.
 
 ## 0.3 Alpha

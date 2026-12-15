@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic structure, not a customer project. ROMs generated from 01..06. -->
+<ControlList Version="248" LxAV="73">
+  <C Type="Document" Title="DEMO project" Pass="SYNTHETIC_IGNORED_SECRET">
+   <C Type="LoxLIVE" Title="DEMO Miniserver">
+    <C Type="Comm1wire" Title="DEMO Extension" Serial="SYNTHETIC_IGNORED_SERIAL">
+      <C Type="Online" Title="DEMO Extension online" />
+      <C Type="Lox1wireDevice" Title="DEMO multichannel" ROMID="26010203040506e1" FamC="38" Poll="60">
+        <C Type="Lox1wireAsensor" Title="DEMO temperature" OneWireIO="1" />
+        <C Type="Lox1wireAsensor" Title="DEMO voltage" OneWireIO="2" />
+        <C Type="Lox1wireAsensor" Title="DEMO supply" OneWireIO="3" />
+        <C Type="Lox1wireAsensor" Title="DEMO sense" OneWireIO="4" />
+      </C>
+      <C Type="Lox1wireDevice" Title="DEMO thermometer" ROMID="280102030405069e" FamC="40" Poll="5">
+        <C Type="Lox1wireAsensor" Title="DEMO pipe" />
+      </C>
+      <C Type="Lox1wireDevice" Title="DEMO placeholder" ROMID="0000000000000000" FamC="38" Poll="300">
+        <C Type="Lox1wireAsensor" Title="DEMO unresolved" OneWireIO="1" />
+      </C>
+    </C>
+   </C>
+  </C>
+</ControlList>

@@ -3,9 +3,13 @@
 (function(root){'use strict';
 function wallTime(line){const m=String(line||'').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?\s*;/);if(!m)return null;const [,y,mo,d,h,mi,s,f='']=m,Y=+y,M=+mo,D=+d;if(Y<1970||Y>9999||M<1||M>12||D<1||D>new Date(Date.UTC(Y,M,0)).getUTCDate()||+h>23||+mi>59||+s>59)return null;return y+'-'+mo+'-'+d+' '+h+':'+mi+':'+s+(f?'.'+f.padEnd(3,'0'):'');}
 const known=[
- ['restart','system','Reštart Miniservera',/\b(?:reboot loxone miniserver|neustart des systems|miniserver restart)\b/i],
+ ['restart','system','Reštart Miniservera',/^PRG Reboot \d+(?:\.\d+){1,4}\s*$|\b(?:reboot loxone miniserver|neustart des systems|miniserver restart)\b|(?:Restart systému|Reštart systému)\s*,[^,\r\n]{0,160},\s*Miniserver\b/i],
+ ['quido-cycle','communication','Pravidelná obnova UDP socketu Quido (údržba skriptu)',/^SPINEL\s*-\s*Automatic socket restart\b/i],
+ ['quido-start','communication','Spustenie skriptu QuidoUDP',/^Running QuidoUDP in (?:ReadInputs|WriteRelays) mode\s*$/i],
+ ['quido-frame','communication','Hlásená chyba rámca SPINEL',/^SPINEL(?:\s*-\s*|\s+)DATA ERROR\b/i],
+ ['quido-stream-error','communication','Hlásená chyba UDP streamu Quido',/^SPINEL(?:\s*-\s*|\s+)STREAM (?:READ|CREATE|OPEN|WRITE) ERROR\b/i],
  ['program-start','system','Spustenie programu',/^(?:PRG Start \d+(?:\.\d+){1,4}|PRG start program)\s*$/i],
- ['program-change','system','Zmena programu',/^(?:Program send:|Loading sps_new\.zip\b)/i],
+ ['program-change','system','Prenos alebo načítanie programu',/^(?:Program send:|Loading sps_new\.zip\b)/i],
  ['internet','network','Hlásená nedostupnosť internetu',/\b(?:keine internetverbindung|no internet connection)\b/i],
  ['remote-register','network','Chyba registrácie Remote Connect',/\bremote connect register error\b/i],
  ['insecure','security','Hlásené nezabezpečené prihlásenie',/\b(?:unsichere zugangsdaten|insecure (?:user|admin|credentials))\b/i],

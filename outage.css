@@ -1,0 +1,60 @@
+#triage.outage-mode > :not(#outageWorkspace){display:none!important}
+.outage-heading{display:flex;align-items:start;justify-content:space-between;gap:16px;margin:12px 0 24px}
+.outage-heading h2{font-size:clamp(24px,4vw,36px);line-height:1.15;margin:7px 0 10px;letter-spacing:-.03em}
+.outage-heading p{color:var(--muted);max-width:48ch;margin:0}
+.outage-heading button{flex-shrink:0}
+.outage-layout{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.3fr);gap:30px}
+.outage-layout h3{margin:0 0 15px;font-size:17px}
+.outage-inputs{border-right:1px solid var(--border);padding-right:26px;min-width:0}
+.outage-inputs label{display:block;font-size:12px;color:var(--muted);margin:14px 0 5px}
+.outage-inputs input,.outage-inputs select{width:100%;min-width:0;max-width:100%;min-height:44px;font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:8px}
+.outage-dates,.outage-pair{display:grid;grid-template-columns:1fr;gap:0}
+.outage-pair{grid-template-columns:1fr 1fr;gap:10px}
+.outage-inputs .pro-note{font-size:12px}
+.outage-inputs .outage-alternate{display:flex;align-items:start;gap:8px;line-height:1.6;margin:12px 0}
+.outage-inputs .outage-alternate input{width:16px;min-height:0;padding:0;margin:3px 0 0;flex-shrink:0}
+.outage-candidates{border-top:1px solid var(--border);padding:10px 0 15px}
+.outage-candidates p{font-size:12px;color:var(--muted)}
+.outage-candidates button{font-size:12px;min-height:44px;margin:0 6px 6px 0;white-space:normal}
+.outage-candidates button[aria-pressed=true]{border-color:#37bfa3}
+.outage-clock{margin:20px 0;border-top:1px solid var(--border);padding-top:14px}
+.outage-clock summary{cursor:pointer;font-size:12px;min-height:32px}
+.outage-context{padding:14px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-top:16px}
+.outage-context summary{font-size:12px;line-height:1.6;cursor:pointer;color:var(--text);transition:color .12s}
+.outage-context summary:hover{color:#37bfa3}
+#outageAnalyze{width:100%;min-height:48px;white-space:normal;margin-top:12px}
+.outage-source{border-bottom:1px solid var(--border);padding:11px 0;display:grid;gap:3px}
+.outage-source strong{font-size:13px;font-weight:600}
+.outage-source small{color:var(--muted);font-size:12px}
+.outage-source[data-available=true] strong::before{content:'●';color:#37bfa3;font-size:9px;margin-right:8px}
+.outage-tools{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 24px}
+.outage-tools button{font-size:12px;white-space:normal;min-height:44px;flex:1 1 140px}
+.outage-empty{padding:24px 0;color:var(--muted);border-top:1px solid var(--border)}
+.outage-empty strong{color:var(--text);font-size:18px;line-height:1.4;display:block}
+.outage-verdict{border-top:2px solid #37bfa3;padding-top:18px;margin-top:14px}
+.outage-verdict h3{font-size:22px;line-height:1.35;margin:8px 0}
+.outage-verdict small,.outage-coverage{color:var(--muted);font-size:12px}
+.outage-direction{padding:14px 0;border-bottom:1px solid var(--border)}
+.outage-direction h4{font-size:15px;margin:0 0 5px}
+.outage-direction p{font-size:13px;margin:5px 0}
+.outage-direction p:first-of-type{color:var(--muted)}
+.outage-timeline{margin:26px 0}
+.outage-timeline h3{margin-bottom:5px}
+.outage-timeline > small{display:block;color:var(--muted);font-size:11px;overflow-wrap:anywhere;margin-bottom:16px}
+.outage-event{display:grid;grid-template-columns:66px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--border)}
+.outage-event time{font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);padding-top:2px}
+.outage-event strong{font-size:13px;line-height:1.5;display:block;font-weight:600}
+.outage-event small{font-size:11px;line-height:1.5;display:block;color:var(--muted);margin-top:4px}
+.outage-event[data-phase=after-intervention] time{color:#37bfa3}
+.outage-evidence{min-width:0}
+.outage-evidence details{padding:14px 0;border-top:1px solid var(--border);font-size:13px}
+.outage-evidence details summary{cursor:pointer;min-height:30px;font-weight:600}
+.outage-evidence details p{color:var(--muted);font-size:12px}
+.outage-export{padding:20px 0;display:grid;gap:8px}
+.outage-export button{justify-self:start;white-space:normal;min-height:44px}
+.outage-export small{font-size:11px;color:var(--muted)}
+.outage-updated{animation:outageReveal .16s ease-out}
+@keyframes outageReveal{from{opacity:.5;transform:translateY(3px)}to{opacity:1;transform:none}}
+@media(max-width:780px){.outage-layout{grid-template-columns:1fr;gap:24px}.outage-inputs{padding-right:0;border-right:0}.outage-heading{display:block}.outage-heading button{margin-top:12px}.outage-dates{grid-template-columns:1fr 1fr;gap:10px}}
+@media(max-width:420px){.outage-dates{grid-template-columns:1fr}.outage-event{grid-template-columns:58px minmax(0,1fr);gap:7px}.outage-pair{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.outage-updated{animation:none}}

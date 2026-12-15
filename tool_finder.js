@@ -3,6 +3,8 @@
 'use strict';
 const entries=[
 ['service','Servisné centrum','Celá inštalácia','service23','summary','diagnostika stav poruchy prehlad'],
+['outage','Vyšetriť výpadok','Tlačidlá, zamrznutie a reštart','triage','outage','incident nereaguju tlacidla vypadok zamrznutie restart napajanie vcera historia'],
+['signal','Skúška vstupného signálu','Tri odčítania vstupu a výstupu','tasks','signal','liveview quido tlacidlo tlacidla vstup vystup podrzanie signal snimky'],
 ['wire','1-Wire Doctor','Inventár čidiel a servis','tasks','wire','1045 ds2438 ds18b20 cidla senzory zbernica teplota vlhkost'],
 ['logs','Systémové hlásenia','Log a pôvodný text','communication','logs','1045 503 1030 def.log chyby udalosti'],
 ['hardware','Hardware Doctor','Extensiony a stav zariadení','communication','hardware','knx eib modbus tree air link offline'],

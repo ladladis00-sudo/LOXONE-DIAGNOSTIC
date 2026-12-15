@@ -3,6 +3,7 @@
 'use strict';
 const LIMIT=512*1024, MAX_LINES=20000;
 const rules=[
+ {id:'spinel-frame',label:'Chybný rámec SPINEL',pattern:/\bSPINEL(?:\s*-\s*|\s+)DATA ERROR\b/i,advice:'Skript hlási nesúlad rámca SPINEL. Overte kontext UDP komunikácie Quido a dekodéra; z tejto správy nemožno určiť, či príčina leží v skripte, sieti alebo zariadení.'},
  {id:'no-values',label:'Zdroj neposkytuje hodnoty',pattern:/\b(?:liefert keine werte|(?:delivers?|provides?|returns?) no values|no values (?:received|available)|keine werte empfangen|nedodáva hodnoty|neposkytuje hodnoty|nedodává hodnoty|nevrací žádné hodnoty|nevracia žiadne hodnoty)\b/i,advice:'Overte, ktorý zdroj neposkytuje hodnoty, jeho dostupnosť, interval čítania a časový limit. Nie je to dôkaz príčiny ani fyzickej poruchy.'},
  {id:'timeout',label:'Časový limit / bez odpovede',pattern:/\b(?:timeout|timed\s*out|no\s+response|no\s+reply|zeitüberschreitung|keine antwort|bez odpovede|bez odezvy)\b/i,advice:'Overte dostupnosť zariadenia, intervaly dopytovania a konfiguráciu komunikácie v Loxone Config. Neotvárajte paralelné spojenie bez overenia podpory.'},
  {id:'crc',label:'CRC / kontrolný súčet',pattern:/\b(?:crc|checksum|prüfsumme|kontrolný súčet)\s*(?:error|failed|failure|mismatch|invalid|fehler|chyba|nesúhlas)|\b(?:bad|invalid|incorrect)\s+(?:crc|checksum)\b/i,advice:'Pri sériovej zbernici nechajte odborníka skontrolovať kabeláž, zakončenie a parametre komunikácie. CRC nie je typická chyba Modbus TCP.'},
@@ -11,6 +12,7 @@ const rules=[
  {id:'error',label:'Všeobecná chybová indikácia',pattern:/\b(?:error|failure|failed|fehler|chyba|porucha|selhal)\b/i,advice:'Otvorte príslušný riadok v pôvodnom logu a overte kontext. Bez ďalších údajov nemožno určiť príčinu.'}
 ];
 const protocols=[
+ ['Papouch Quido',/\b(?:Quido(?:UDP)?|SPINEL)\b/i],
  ['Modbus TCP',/\bmodbus[\s_-]*tcp\b/i],['Modbus RTU',/\bmodbus[\s_-]*rtu\b/i],['Modbus',/\bmodbus\b/i],
  ['1-Wire',/\b(?:1[- ]?wire|DS2438|DS18B20|DS18S20|DS1822)\b/i],['Virtual HTTP',/\b(?:VirtualHttpIn|virtual\s+http\s+input|virtueller\s+http\s+eingang)\b/i],['Loxone Link',/\b(?:loxone\s+link|link\s+extension)\b/i],['Tree',/\b(?:loxone\s+tree|tree\s+(?:device|extension|bus))\b/i],['Air',/\b(?:loxone\s+air|air\s+(?:device|base|extension))\b/i],['KNX/EIB',/\b(?:KNX|EIB)\b/i]
 ];
