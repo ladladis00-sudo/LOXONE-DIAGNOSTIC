@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const $=id=>document.getElementById(id),O=LoxOwner,key='lox-owner-incidents-v1';
+const $=id=>document.getElementById(id),O=LoxOwner,H=LoxHardware,key='lox-owner-incidents-v1',usageKey='lox-hardware-usage-v1';
 let job=null,records=[],unsavedRecord=null,recordSignature='',homeSignature='',page='home',returnPage='tools',tool=null,trail=[];
 const titles={home:'Domov',problem:'Problém',records:'História',tools:'Nástroje'};
 function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n;}
@@ -26,6 +26,9 @@ workspace.innerHTML=`
 <section data-owner-page="records" hidden aria-labelledby="ownerRecordsHeading"><div class="owner-heading"><h2 id="ownerRecordsHeading">Uložené záznamy</h2><p>Vaše zachytené problémy, oddelené od dnešnej kontroly.</p></div><p id="ownerRecordsStatus" role="status"></p><div id="ownerRecords"></div><details class="owner-disclosure"><summary>Čo sa ukladá a kde</summary><p>Najviac 12 súhrnov v tomto zariadení. Obsahujú čas, príznak a dostupné výsledky, bez surového logu a identifikátorov. Každý môžete exportovať alebo odstrániť.</p><button id="ownerScanHistory">Otvoriť staršie kontroly Miniservera</button></details></section>
 <section data-owner-page="tools" hidden aria-labelledby="ownerToolsHeading"><div class="owner-heading"><h2 id="ownerToolsHeading">Diagnostické nástroje</h2><p>Vyberte, čo chcete zistiť. Otvorí sa jeden konkrétny nástroj.</p></div><label class="owner-search-label" for="ownerToolSearch">Nájsť podľa problému alebo zariadenia</label><input id="ownerToolSearch" type="search" placeholder="Napr. Quido, tlačidlo, CPU, 1-Wire" autocomplete="off"><div id="ownerToolList"></div><p id="ownerToolEmpty" hidden>Nenašiel sa žiadny nástroj. Skúste kratší názov.</p></section>`;
 $('overview').prepend(workspace);
+$('ownerFindings').before($('ownerValues'));
+const knxContext=node('details',undefined,'owner-disclosure owner-knx-context');knxContext.id='ownerKnxContext';knxContext.hidden=true;knxContext.innerHTML='<summary id="ownerKnxSummary">Používanie KNX/EIB</summary><label for="ownerKnxUsage">Používa vaša inštalácia KNX/EIB zariadenia?</label><select id="ownerKnxUsage"><option value="unknown">Neviem / nepotvrdené</option><option value="unused">KNX/EIB nepoužívam</option><option value="used">Áno, KNX/EIB používam</option></select><p class="owner-note">Toto je vaše lokálne nastavenie pre vybraný Miniserver. Nemení jeho program ani pôvodnú odpoveď rozhrania.</p><p id="ownerKnxStatus" role="status"></p>';$('ownerFindings').before(knxContext);
+let knxContextDevice=null;
 const expertBack=node('button','Domov');expertBack.id='ownerBack';expertBack.onclick=()=>navigate('home');workspace.after(expertBack);expertBack.hidden=true;
 const toolHead=node('div',undefined,'owner-tool-head');toolHead.id='ownerToolHead';toolHead.hidden=true;toolHead.innerHTML='<button id="ownerToolBack">← Späť na nástroje</button><h2 id="ownerToolTitle"></h2><p id="ownerToolPurpose"></p>';
 $('smartProgressBar').after(toolHead);
@@ -58,6 +61,7 @@ for(const [value,title] of Object.entries(O.symptoms)){const option=node('option
 const target=()=>JSON.stringify([$('ip').value.trim(),Number($('port').value),$('v250Profile').value]);
 const remoteProfile=()=>profiles.some(p=>profileKey(p)===$('v250Profile').value&&p.mode!=='lan');
 const identity=()=>remoteProfile()?null:window.rc17LocalIdentity?.()||null;
+function usageFor(device=identity()){try{return H.usageFor(localStorage.getItem(usageKey),device);}catch{return 'unknown';}}
 window.ownerLocalIdentity=identity;
 const localTime=t=>new Date(t).toLocaleString('sk-SK');
 const labels={ok:'Podľa odpovede v poriadku',fault:'Hlásená porucha',review:'Na preverenie',auth:'Vyžaduje prihlásenie',unsupported:'Nepodporované','service-error':'Chyba služby',unverified:'Neoverené'};
@@ -89,18 +93,21 @@ function renderRecords(force=false,unsaved=unsavedRecord){
 }
 function refresh(){
  if($('overview').hidden&&!job)return;
- const m=O.home(lastHealth,identity()),signature=JSON.stringify(m);
+ const device=identity(),usage=usageFor(device),viewScan=lastHealth&&device===lastHealth.device?{...lastHealth,checks:H.contextualize(lastHealth.checks,usage)}:lastHealth;
+ const m=O.home(viewScan,device),signature=JSON.stringify([m,usage]);
  if(signature!==homeSignature){homeSignature=signature;$('ownerState').dataset.state=m.state;$('ownerTitle').textContent=m.title;$('ownerDetail').textContent=m.detail;
-  const out=$('ownerValues');out.replaceChildren();value(out,'Program Miniservera',labels[m.checks.find(x=>x.key==='/jdev/sps/state')?.status||'unverified']);value(out,'Zaťaženie procesora',m.cpu===null?'Neoverené':m.cpu+' %');value(out,'Odozva Miniservera',m.latency===null?'Neoverené':m.latency+' ms');value(out,'Neoverené položky',m.verified?m.counts.unknown:'—');
+  const readings=O.measurements(viewScan,device),program=readings.find(r=>r.key==='/jdev/sps/state'),out=$('ownerValues');out.replaceChildren();value(out,'Program',program?.value==='Program beží'?'Beží':labels[program?.status||'unverified']);value(out,'Procesor',m.cpu===null?'Neoverené':m.cpu+' %');value(out,'Odozva',m.latency===null?'Neoverené':m.latency+' ms');out.dataset.cpu=m.cpu!==null&&m.cpu>=90?'high':'observed';
   const f=$('ownerFindings');f.replaceChildren();for(const item of m.findings.slice(0,8)){const a=node('article',undefined,'owner-finding');a.dataset.level=item.level;a.append(node('small',m.fresh?({fault:'HLÁSENIE MINISERVERA',review:'NA PREVERENIE',unknown:'CHÝBAJÚCE ÚDAJE'})[item.level]:'STARŠIE POZOROVANIE'),node('h4',item.title),node('p',item.evidence),node('p',item.meaning,'owner-meaning'));const b=node('button',item.actionLabel);b.onclick=()=>openTool(item.action);a.append(b);f.append(a);}if(m.findings.length>8)f.append(node('p','Ďalšie hlásenia sú v podrobnostiach kontroly.','owner-note'));
-  const details=$('ownerCheckRows');details.replaceChildren();if(m.verified){for(const r of lastHealth.checks.filter(r=>r?.key!=='identity').slice(0,100)){const d=node('details',undefined,'owner-check-row');d.append(node('summary',(r.name||({'/jdev/sps/state':'Program Miniservera','/jdev/sys/cpu':'Zaťaženie procesora','/jdev/sys/heap':'Údaj pamäte',extensions:'Zoznam zariadení'})[r.key]||'Ďalšia kontrola')+' · '+(labels[r.status]||labels.unverified)),node('p',typeof r.value==='string'?r.value.slice(0,600):'Bez čitateľného údaja.'));details.append(d);}}
+  const details=$('ownerCheckRows');details.replaceChildren();for(const r of readings.slice(0,100)){const d=node('details',undefined,'owner-check-row'),summary=node('summary');summary.append(node('span',r.title),node('b',r.value));d.append(summary,node('p',r.detail));details.append(d);}
  }
+ const hasKnx=m.verified&&viewScan.checks.some(H.knx);knxContext.hidden=!hasKnx;$('ownerKnxUsage').value=usage;$('ownerKnxSummary').textContent='KNX/EIB · '+({unknown:'používanie nepotvrdené',unused:'nepoužívané',used:'používané'})[usage];if(hasKnx&&knxContextDevice!==device){knxContextDevice=device;knxContext.open=usage==='unknown';}
  $('ownerAge').textContent=m.at?localTime(m.at)+(m.fresh?'':' · staršia kontrola'):'Zatiaľ bez výsledku';
  $('ownerConnectionNote').textContent=remoteProfile()?'Je vybraný vzdialený profil. Zachytenie stavu s logom zatiaľ vyžaduje lokálne pripojenie.':nativeAvailable()?'Kontrola číta dostupné údaje. Nemení program ani výstupy.':'Pripojenie k Miniserveru je dostupné v Android aplikácii. V prehliadači môžete pracovať s importovanými podkladmi.';
  const state=window.smartRunState?.(),active=!!job||state?.active===true||window.rc17ServiceBusy?.()===true;
+ $('ownerKnxUsage').disabled=active;
  $('ownerCheck').disabled=active;$('ownerCheck').textContent=active?'Prebieha kontrola…':remoteProfile()?'Otvoriť vzdialenú kontrolu':m.verified?'Zopakovať kontrolu':'Skontrolovať dom';$('ownerCapture').disabled=active||remoteProfile();$('ownerProgress').hidden=!job;
  if(job)$('ownerProgressText').textContent=state?.phase==='log'?'Načítavam dostupné systémové hlásenia…':'Overujem Miniserver a stav systému…';
- $('ownerMeasurements').hidden=!m.verified;renderRecords();updateSessionStrip();
+ $('ownerMeasurements').hidden=!m.verified;$('ownerValues').hidden=!m.verified;renderRecords();updateSessionStrip();
 }
 function complete(outcome){
  if(!job)return;const j=job;job=null;
@@ -123,7 +130,8 @@ $('ownerExpert').onclick=()=>navigate('tools');$('ownerConnect').onclick=()=>ope
 $('ownerPast').onclick=()=>openTool('outage');$('ownerMonitor').onclick=()=>openTool('watch');$('ownerScanHistory').onclick=()=>{returnPage='records';tool={id:'checks',title:'Staršie kontroly',why:'Predchádzajúce odpovede vybraného Miniservera.',tab:'history'};tab('history');rc7History('checks');describeTool(tool);window.scrollTo(0,0);};
 $('outageReadLog').onclick=()=>{openTool('logs');$('logFetch').click();};$('outageImportLog').onclick=()=>{openTool('logs');$('logPick').click();};
 $('ownerToolSearch').oninput=drawCatalog;
-for(const name of ['receiveHealth','receiveLog','receiveDiscovery','authCancelled','receiveRemote','remoteCancelled','logCancelled']){const old=window[name];if(typeof old==='function')window[name]=(...args)=>{const result=old(...args);reconcile();if(name==='receiveDiscovery'&&job&&Array.isArray(args[0])&&args[0].length>1)openTool('connection');return result;};}
+$('ownerKnxUsage').onchange=()=>{const device=identity();if(!O.snapshot(lastHealth,device).verified||job||window.smartRunState?.()?.active){$('ownerKnxStatus').textContent='Najskôr overte vybraný Miniserver a dokončite kontrolu.';refresh();return;}try{const choice=$('ownerKnxUsage').value;localStorage.setItem(usageKey,H.withUsage(localStorage.getItem(usageKey),device,choice));lastHealth={...lastHealth,checks:H.contextualize(lastHealth.checks,choice)};window.smartContextChanged?.();renderDashboard(lastHealth.checks,lastHealth.latency);renderExtensionLive();$('ownerKnxStatus').textContent='Nastavenie je uložené pre tento Miniserver.';knxContext.open=false;homeSignature='';refresh();}catch{$('ownerKnxStatus').textContent='Nastavenie sa nepodarilo uložiť.';refresh();}};
+for(const name of ['receiveHealth','receiveLog','receiveDiscovery','authCancelled','receiveRemote','remoteCancelled','logCancelled']){const old=window[name];if(typeof old==='function')window[name]=(...args)=>{if(name==='receiveHealth')args[0]=H.contextualize(args[0],usageFor(args[2]));if(name==='receiveRemote'&&Array.isArray(args[3]))args[3]=H.contextualize(args[3],usageFor(args[4]));const result=old(...args);reconcile();if(name==='receiveDiscovery'&&job&&Array.isArray(args[0])&&args[0].length>1)openTool('connection');return result;};}
 const oldLive=window.receiveLiveStatus;window.receiveLiveStatus=(...args)=>{oldLive(...args);if(tool?.id==='live')liveGate();updateSessionStrip();};
 const oldClear=clearLog;clearLog=function(...args){const result=oldClear(...args);refresh();return result;};
 for(const id of ['ip','port','v250Profile'])$(id).addEventListener(id==='v250Profile'?'change':'input',()=>{if(job&&job.runStarted!==null&&job.target!==null){$('smartRunCancel').click();complete('target-changed');}homeSignature='';refresh();updateSessionStrip();});

@@ -9,7 +9,10 @@ if not chrome:
 if not chrome: raise SystemExit('Chrome required')
 html=(root/'app/src/main/assets/index.html').read_text(encoding='utf-8')
 out=Path(os.environ.get('LOX_PREVIEW_OUT',str(root/'ui-preview')));out.mkdir(exist_ok=True,parents=True)
+knx_fixture="document.getElementById('ip').value='192.168.254.254';document.getElementById('ip').dispatchEvent(new Event('input'));window.receiveHealth([{key:'identity',name:'DEMO identity',status:'ok',value:'Synthetic'},{key:'/jdev/sps/state',name:'Program',status:'ok',value:'PLC beží'},{key:'/jdev/sys/cpu',name:'CPU',status:'ok',value:'24 %'},{key:'/jdev/sys/heap',name:'Heap',status:'ok',value:'420/1000 kB'},{key:'/jdev/sys/numtasks',name:'Systémové úlohy',status:'ok',value:'12'},{key:'/jdev/sps/status',name:'Frekvencia programu',status:'ok',value:'Running 83/sec'},{key:'extensions',name:'Extensions',status:'ok',value:'Synthetic'},{key:'extension:synthetic',name:'Extension: DEMO KNX/EIB',status:'fault',value:'Offline; Link; 0.0.0.0'}],'DEMO fixture','d'.repeat(64),17,'192.168.254.254',80);ownerNavigate('home');"
 scenes={
+ 'phone-knx-unconfirmed-rc92':(390,844,knx_fixture),
+ 'phone-knx-unused-rc92':(390,844,"localStorage.setItem('lox-hardware-usage-v1',LoxHardware.withUsage('','d'.repeat(64),'unused'));"+knx_fixture),
  'phone-owner-problem-rc91':(390,844,"ownerNavigate('problem');"),
  'phone-owner-tools-quido-rc91':(390,844,"ownerNavigate('tools');document.getElementById('ownerToolSearch').value='Quido';document.getElementById('ownerToolSearch').dispatchEvent(new Event('input'));"),
  'phone-owner-past-rc91':(390,844,"ownerNavigate('problem');ownerOpenTool('outage');"),

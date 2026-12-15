@@ -785,10 +785,12 @@ public class MainActivity extends Activity {
    if(statusRoot&&p.getDepth()==2&&"Miniserver".equalsIgnoreCase(p.getName())){if(seenServer)throw new IOException("Multiple Miniservers");server=true;seenServer=true;}
    if(server&&p.getDepth()==3&&"Extension".equalsIgnoreCase(p.getName())){
     if(a.length()>=300)throw new IOException("Too many devices");
-    String name=attribute(p,"Name"),online=attribute(p,"Online"),v=attribute(p,"Version"),s=DiagnosticPolicy.deviceStatus(online);
-    JSONObject item=makeCheck("Extension: "+(name.isEmpty()?"bez názvu":name),s,("fault".equals(s)?"Miniserver hlási offline. Overte napájanie, Link a stav v Configu.":"ok".equals(s)?"Miniserver hlási online.":"Stav online neznámy.")+(v.isEmpty()?"":" Firmvér: "+v));String serial=attribute(p,"Serial");if(!serial.isEmpty()){item.put("key","extension:"+localId(serial));serialRows.computeIfAbsent(ScanIntegrity.serialGroup(serial),k->new ArrayList<>()).add(item);}a.put(item);
+    String name=attribute(p,"Name"),online=attribute(p,"Online"),v=attribute(p,"Version"),s=DiagnosticPolicy.deviceStatus(online,name);
+    JSONObject item=makeCheck("Extension: "+(name.isEmpty()?"bez názvu":name),s,DiagnosticPolicy.deviceDescription(online,name,v));
+    if(DiagnosticPolicy.knxInterface(name)){item.put("interfaceFamily","knx");item.put("reportedState","ok".equals(DiagnosticPolicy.deviceStatus(online))?"online":"fault".equals(DiagnosticPolicy.deviceStatus(online))?"offline":"unknown");item.put("reportedVersion",v);}
+    String serial=attribute(p,"Serial");if(!serial.isEmpty()){item.put("key","extension:"+localId(serial));serialRows.computeIfAbsent(ScanIntegrity.serialGroup(serial),k->new ArrayList<>()).add(item);}a.put(item);
    }
-  }if(!statusRoot||!seenServer)throw new IOException("No Miniserver");for(List<JSONObject> group:serialRows.values())if(group.size()>1)for(JSONObject item:group){item.remove("key");item.put("status","unverified");item.put("value","Duplicitná identita v XML; stav konkrétneho zariadenia neoverený.");}return a;
+  }if(!statusRoot||!seenServer)throw new IOException("No Miniserver");for(List<JSONObject> group:serialRows.values())if(group.size()>1)for(JSONObject item:group){item.remove("key");item.put("identityAmbiguous",true);item.put("status","unverified");item.put("value","Duplicitná identita v XML; stav konkrétneho zariadenia neoverený.");}return a;
  }
  private static String attribute(org.xmlpull.v1.XmlPullParser p,String key){for(int i=0;i<p.getAttributeCount();i++)if(key.equalsIgnoreCase(p.getAttributeName(i))){String s=p.getAttributeValue(i);return s.substring(0,Math.min(s.length(),160));}return "";}
  private void wireConfigResult(String ticket,String raw){

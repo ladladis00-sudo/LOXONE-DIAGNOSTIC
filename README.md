@@ -1,4 +1,4 @@
-# LOXONE DIAGNOSTIC — 1.0 RC91 (test checkpoint)
+# LOXONE DIAGNOSTIC — 1.0 RC92 (test checkpoint)
 
 Independent, unofficial, read-only diagnostic tool for Loxone Miniserver. Android and Android TV alpha, Slovak UI.
 
@@ -16,6 +16,8 @@ Encrypted authentication, live states, SD/Extensions/Tree/Air/Modbus diagnosis, 
 Edit template.html and audit.js; run python3 build_web.py. Run node --test tests/audit.test.js and bash tests/test_java.sh. Build with gradle :app:assembleDebug. Debug signing only. TV navigation requires real device testing.
 
 ### Mobile home and incident capture
+
+RC92 corrects KNX/EIB assessment using explicit, per-installation usage context and preserves the original offline observation. It removes generic Link advice and placeholder firmware from the finding. Check rows show actual measurements with their meaning; a successful read does not imply healthy hardware. See [KNX assessment and limits](KNX-ASSESSMENT.md).
 
 RC91 replaces the competing owner/expert homes with one owner workspace and four stable destinations: **Domov**, **Problém**, **História**, **Nástroje**. Findings name the reported device, explain what the observation establishes and offer a relevant next action. A high CPU sample is separate from a reported device fault; it never becomes a confirmed outage cause. Advanced readers have a searchable, purpose-labelled directory and a return path to the originating screen. Past-outage investigation follows time → log acquisition → evaluation. Unavailable live telemetry has a setup explanation and a single-reading alternative for Gen. 1. API observation and WSS session status are separate; measured scan latency is retained.
 
