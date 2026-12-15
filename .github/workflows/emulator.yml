@@ -5,6 +5,9 @@ on:
     paths:
       - 'app/src/androidTest/**'
       - 'app/src/main/java/sk/loxdiagnostic/app/Background*.java'
+      - 'app/src/main/java/sk/loxdiagnostic/app/MainActivity.java'
+      - 'app/src/main/java/sk/loxdiagnostic/app/DiagnosticPolicy.java'
+      - 'app/src/main/java/sk/loxdiagnostic/app/ScanIntegrity.java'
       - 'app/src/main/AndroidManifest.xml'
       - 'app/build.gradle'
       - 'tests/emulator_fixture.py'

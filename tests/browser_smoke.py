@@ -186,31 +186,32 @@ probe=r"""
  tab('overview');check(get('rc80HomeStatus').textContent.length>0,'RC80 home status');get('rc80Home').click();check(!get('service23').hidden&&get('rc80Panel').querySelectorAll('[data-rc80-tool]').length===14,'RC80 mobile workspace');get('rc80Panel').querySelector('[data-rc80-tool=system]').click();check(!get('tasks').hidden&&document.querySelector('[data-rc-group=system]').getAttribute('aria-pressed')==='true','RC80 system navigation');get('rc80Home').click();get('rc80Refresh').click();check(get('rc80Latency').children.length>0,'RC80 latency');get('rc80IOKind').value='output';get('rc80IOKind').dispatchEvent(new Event('change'));check(get('rc80IORows').children.length>0,'RC80 I/O state');check(document.documentElement.scrollWidth<=innerWidth+2,'RC80 responsive layout');tab('overview');
  tab('overview');get('rc90HomeLive').click();check(!get('sensors').hidden&&get('rc90LiveStatus').textContent.length>0,'RC90 watchboard');get('rc90Gen1').click();check(!get('tasks').hidden&&!get('rc13Panel').hidden,'RC90 Gen1 shortcut');tab('service23');rc23Mode('summary');check(get('rc90Guide').children.length>0,'RC90 guide');rc23Mode('hardware');check(get('rc90Bus').children.length>0,'RC90 Tree Air evidence');get('rc90ManualText').value=JSON.stringify({schema:1,source:'manual-config-observations',devices:[{family:'Air',label:'Fixture',state:'unknown'}]});get('rc90ManualImport').click();check(get('rc90ManualRows').textContent.includes('Fixture'),'RC90 manual observation');get('rc90ManualClear').click();check(get('rc90ExportManual').disabled,'RC90 clear');check(document.documentElement.scrollWidth<=innerWidth+2,'RC90 responsive layout');tab('overview');
  check(window.__smokeErrors.length===0,'Runtime errors: '+window.__smokeErrors.join('; '));
- }catch(e){output='FAIL: '+e.message;}const p=document.createElement('pre');p.id='browserSmoke';p.textContent=output+'; viewport='+innerWidth;document.body.append(p);if(parent!==window)parent.postMessage({browserSmoke:p.textContent},'*');})();
+ }catch(e){output='FAIL: '+e.message+' '+String(e.stack||'').replaceAll('<','').slice(0,800);if(document.documentElement.scrollWidth>innerWidth+2)output+='; overflow='+[...document.body.querySelectorAll('*')].filter(n=>n.getBoundingClientRect().width>0&&n.getBoundingClientRect().right>innerWidth+2).slice(-8).map(n=>n.tagName+'#'+n.id+'.'+n.className+'='+Math.round(n.getBoundingClientRect().width)).join(',');}const p=document.createElement('pre');p.id='browserSmoke';p.textContent=output+'; viewport='+innerWidth;document.body.append(p);if(parent!==window)parent.postMessage({browserSmoke:p.textContent},'*');})();
 </script>
 """
 config_probe=(root/'tests/onewire_config_browser.js').read_text(encoding='utf-8').replace('/*CONFIG_XML_FIXTURE*/',json.dumps((root/'fixtures/onewire-config.synthetic.xml').read_text(encoding='utf-8')))
 outage_probe=(root/'tests/outage_browser.js').read_text(encoding='utf-8')
 owner_probe=(root/'tests/owner_browser.js').read_text(encoding='utf-8')
 signal_probe=(root/'tests/signal_check_browser.js').read_text(encoding='utf-8')
-probe=probe.replace(" check(window.__smokeErrors.length===0",config_probe+'\n'+outage_probe+'\n'+owner_probe+'\n'+signal_probe+"\n check(window.__smokeErrors.length===0")
+owner_journeys=(root/'tests/owner_journeys_browser.js').read_text(encoding='utf-8')
+devices=(root/'tests/device_inventory_browser.js').read_text(encoding='utf-8')
+owner_knx=(root/'tests/owner_knx_browser.js').read_text(encoding='utf-8')
+probe=probe.replace(" check(window.__smokeErrors.length===0",config_probe+'\n'+outage_probe+'\n'+owner_probe+'\n'+signal_probe+'\n'+owner_journeys+'\n'+owner_knx+'\n'+devices+"\n check(window.__smokeErrors.length===0")
 html=html.replace("</body></html>",probe+"</body></html>")
 with tempfile.TemporaryDirectory() as tmp:
     path=Path(tmp)/"smoke.html"
     path.write_text(html,encoding="utf-8")
     for width,height in ((320,700),(390,844),(430,932),(768,1024),(1280,720),(1920,1080)):
-        # Windows Chrome has a minimum outer-window width. An inherited-origin
-        # srcdoc viewport exercises the actual requested narrow CSS layout.
-        page=path
-        if os.name=='nt':
-            page=Path(tmp)/f'viewport-{width}.html'
-            wrapper='<script>addEventListener("message",e=>{if(e.source===document.querySelector("iframe").contentWindow&&typeof e.data?.browserSmoke==="string")document.getElementById("browserSmoke").textContent=e.data.browserSmoke;});</script>'
-            wrapper+=f'<iframe style="border:0;width:{width}px;height:{height}px" srcdoc="{html_escape.escape(html,quote=True)}"></iframe><pre id="browserSmoke"></pre>'
-            page.write_text(wrapper,encoding='utf-8')
+        # Current Chrome may clamp the outer window on both Windows and Linux.
+        # The inherited-origin frame is the actual CSS viewport under test.
+        page=Path(tmp)/f'viewport-{width}.html'
+        wrapper='<script>addEventListener("message",e=>{if(e.source===document.querySelector("iframe").contentWindow&&typeof e.data?.browserSmoke==="string")document.getElementById("browserSmoke").textContent=e.data.browserSmoke;});</script>'
+        wrapper+=f'<iframe style="border:0;width:{width}px;height:{height}px" srcdoc="{html_escape.escape(html,quote=True)}"></iframe><pre id="browserSmoke"></pre>'
+        page.write_text(wrapper,encoding='utf-8')
         profile=Path(tmp)/f"profile-{width}"
         args=[browser,"--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--disable-background-networking","--no-first-run","--no-default-browser-check",f"--user-data-dir={profile}",f"--window-size={width},{height}","--virtual-time-budget=3000","--dump-dom",page.as_uri()]
         result=subprocess.run(args,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=60)
         match=re.search(r'<pre id="browserSmoke">([^<]+)</pre>',result.stdout)
-        if result.returncode or not match or not match.group(1).startswith("PASS;"):
+        if result.returncode or not match or not match.group(1).startswith("PASS;") or not match.group(1).endswith('viewport='+str(width)):
             raise SystemExit(f"Browser smoke {width}: {match.group(1) if match else 'no result'}; exit {result.returncode}\n{result.stderr[-1800:]}")
         print(f"Browser smoke {width}: {match.group(1)}")

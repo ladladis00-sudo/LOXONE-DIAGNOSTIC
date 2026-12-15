@@ -20,6 +20,25 @@ test('capture includes only matching sources collected during the chosen run',()
  a.equal(O.capture(input({logAt:new Date(now+1).toISOString()}),now).log.bound,false);
  a.equal(O.capture(input({scan:scan(now-1000,other)}),now).scan.verified,false);
 });
+test('named device faults and high CPU lead to separate actionable findings without inventing a cause',()=>{
+ const s=scan();s.checks[2].value='98 %';s.checks.push({key:'extension:synthetic',name:'Extension: DEMO input module',status:'fault',value:'Miniserver reports offline'});
+ const m=O.home(s,device,now);a.equal(m.state,'fault');a.equal(m.findings[0].title,'DEMO input module');a.equal(m.findings[0].action,'hardware');a.ok(m.findings.some(x=>x.id==='cpu-high'&&x.action==='performance'));
+ a.equal(m.counts.fault,1);a.equal(O.home(s,other,now).findings.length,0);
+ s.checks.pop();a.equal(O.home(s,device,now).state,'review');a.equal(O.home(s,device,now).counts.fault,0);
+ a.equal(O.home(s,device,now+300001).state,'old');
+});
+test('KNX installation context changes assessment without deleting the reported offline state',()=>{
+ const H=require('../hardware_doctor'),s=scan();s.checks.push({key:'extension:synthetic',name:'Extension: KNX/EIB',status:'fault',value:'Offline; Link; 0.0.0.0'});
+ a.equal(O.home(s,device,now).state,'review');a.equal(O.home(s,device,now).counts.fault,0);
+ const unused={...s,checks:H.contextualize(s.checks,'unused')};a.equal(O.home(unused,device,now).state,'observed');a.ok(O.measurements(unused,device,now).some(r=>r.value==='Nepoužívané rozhranie'));
+ const used={...s,checks:H.contextualize(s.checks,'used')};a.equal(O.home(used,device,now).counts.fault,1);a.equal(used.checks.at(-1).reportedState,'offline');a.ok(!O.home(used,device,now).findings[0].evidence.includes('Link'));
+});
+test('readings show actual values, preserve zero and distinguish readable data from hardware health',()=>{
+ const s=scan();s.checks[3].value='420/1000 kB';s.checks.push({key:'/jdev/sys/numtasks',status:'ok',value:'12'},{key:'/jdev/sps/status',status:'ok',value:'Running 83/sec'},{key:'/jdev/sys/ints',status:'ok',value:'0'});
+ const values=O.measurements(s,device,now);a.ok(values.some(r=>r.value==='24 %'));a.ok(values.some(r=>r.value==='12 úloh'));a.ok(values.some(r=>r.value==='83 cyklov/s'));a.ok(values.some(r=>r.value==='0 (čítač)'));a.ok(values.some(r=>r.value==='420 / 1000 kB'&&r.detail.includes('nie je overený')));
+ s.checks[2].value='98';a.equal(O.measurements(s,device,now).find(r=>r.key==='/jdev/sys/cpu').value,'98');a.match(O.measurements(s,device,now).find(r=>r.key==='/jdev/sys/cpu').detail,/jednotka/);
+ a.deepEqual(O.measurements(s,other,now),[]);
+});
 test('missing basic checks and duplicate observations count as unknown coverage',()=>{
  const s=scan();s.checks=s.checks.slice(0,1);
  a.deepEqual(O.snapshot(s,device,now).counts,{total:4,fault:0,unknown:4});

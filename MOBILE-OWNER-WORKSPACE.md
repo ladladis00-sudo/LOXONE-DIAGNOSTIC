@@ -12,6 +12,10 @@ Saved records contain fixed symptom labels, timestamps, bounded status/metric su
 
 ## Behavior
 
+RC91 uses one workspace with four stable destinations: **Domov**, **Problém**, **História**, **Nástroje**. The former second expert home is replaced by a searchable directory with plain-language purposes. Each tool offers a return to the originating page. The home names reported device faults and offers their relevant next step; a high CPU sample is separately labelled for review, not a confirmed failure cause. Check latency reaches the home model. The connection strip reports verified API observation separately from an optional WSS session and excludes local evidence when a remote profile is selected.
+
+Past investigation follows period selection, log acquisition, then evaluation. Live telemetry without a session first explains setup and offers the single-reading path. Owner-journey browser checks cover actual result navigation, back paths, offline saving, Quido search, Gen. 1 alternative and target invalidation.
+
 - The mobile workspace is the default home. Advanced mode reveals the existing home tools, with a direct return button.
 - The status distinguishes no verified identity, observations older than five minutes, reported faults and partial coverage. Failed or foreign identity clears the mobile measurements. A valid API reply is not proof that physical buttons, scripts or actuators respond.
 - **Skontrolovať dom** invokes the existing user-initiated scan/log workflow. It preserves native authentication, target and concurrency guards. It can require the user to select a discovered Miniserver or complete the native login.

@@ -17,7 +17,7 @@ workspace.innerHTML=`<div class="signal-heading"><div><span class="studio-eyebro
 <p id="signalStatus" role="status">Overte lokálny Miniserver a načítajte prvú snímku.</p><div class="signal-tools"><button id="signalConnect">Overiť pripojenie</button><button id="signalLog">Quido a systémový log</button><button id="signalCancel" hidden>Zrušiť čakanie</button><button id="signalReset">Nová skúška</button></div></div>
 <div class="signal-result"><h3 id="signalTitle">Dokončite tri odčítania</h3><div id="signalReadings"></div><p id="signalConclusion"></p><div id="signalNotes"></div><button id="signalExport" disabled>Exportovať súhrn bez názvov a hodnôt</button></div></div>`;
 $('tasks').prepend(workspace);
-const launcher=node('button','Skúška tlačidla a signálu');launcher.id='ownerSignals';$('ownerWorkspace').querySelector('.owner-tools').prepend(launcher);
+const launcher=node('button','Skúška tlačidla a signálu');launcher.id='ownerSignals';$('ownerWorkspace').querySelector('.owner-tools')?.prepend(launcher);
 function scope(){
  if(profiles.some(p=>profileKey(p)===$('v250Profile').value&&p.mode!=='lan'))return null;
  const device=window.rc17LocalIdentity?.(),ip=$('ip').value.trim(),port=Number($('port').value),t=Date.parse(lastHealth?.timestamp),now=Date.now();
