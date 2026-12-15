@@ -1,11 +1,14 @@
 """Capture the actual offline app at several viewport sizes. No real device data."""
 from pathlib import Path
-import shutil, subprocess, tempfile
+import html as html_escape
+import os, shutil, subprocess, tempfile
 root=Path(__file__).resolve().parents[1]
 chrome=next((x for n in ('google-chrome','google-chrome-stable','chromium','chromium-browser') if (x:=shutil.which(n))),None)
+if not chrome:
+ chrome=next((str(p) for base in (os.environ.get('PROGRAMFILES'),os.environ.get('PROGRAMFILES(X86)'),os.environ.get('LOCALAPPDATA')) if base for p in (Path(base)/'Google/Chrome/Application/chrome.exe',) if p.is_file()),None)
 if not chrome: raise SystemExit('Chrome required')
 html=(root/'app/src/main/assets/index.html').read_text(encoding='utf-8')
-out=root/'ui-preview';out.mkdir(exist_ok=True)
+out=Path(os.environ.get('LOX_PREVIEW_OUT',str(root/'ui-preview')));out.mkdir(exist_ok=True,parents=True)
 scenes={
  'phone-owner-problem-rc91':(390,844,"ownerNavigate('problem');"),
  'phone-owner-tools-quido-rc91':(390,844,"ownerNavigate('tools');document.getElementById('ownerToolSearch').value='Quido';document.getElementById('ownerToolSearch').dispatchEvent(new Event('input'));"),
@@ -36,9 +39,14 @@ scenes={
 with tempfile.TemporaryDirectory() as tmp:
  for name,(w,h,action) in scenes.items():
   p=Path(tmp)/f'{name}.html'
-  expected={'phone-service-rc23':'service23','tv-service-rc23':'service23','phone-energy':'energy','phone-live':'sensors','phone-diff':'compare','phone-topology':'communication','phone-log':'communication','phone-protocol-center':'communication','phone-history-rc3':'tasks','phone-hardware-rc4':'communication','phone-led-rc5':'communication','phone-system-rc':'tasks','phone-field-rc':'report','phone-service':'report','phone-smart':'triage','phone-blackbox':'history'}.get(name,'overview')
-  fixture="(()=>{try{"+action+";const active=document.querySelector('.section:not([hidden])');if(!active||active.id!=="+repr(expected)+")throw Error('wrong active module');document.documentElement.dataset.previewStatus='ok';}catch(e){document.documentElement.dataset.previewStatus='error';document.documentElement.dataset.previewError=String(e);}})();"
-  p.write_text(html.replace('</body></html>','<script>'+fixture+'</script></body></html>'),encoding='utf-8')
+  expected={'phone-owner-past-rc91':'triage','phone-service-rc23':'service23','tv-service-rc23':'service23','phone-energy':'energy','phone-live':'sensors','phone-diff':'compare','phone-topology':'communication','phone-log':'communication','phone-protocol-center':'communication','phone-history-rc3':'tasks','phone-hardware-rc4':'communication','phone-led-rc5':'communication','phone-system-rc':'tasks','phone-field-rc':'report','phone-service':'report','phone-smart':'triage','phone-blackbox':'history'}.get(name,'overview')
+  fixture="(()=>{try{"+action+";const active=document.querySelector('.section:not([hidden])');if(!active||active.id!=="+repr(expected)+")throw Error('wrong active module');document.documentElement.dataset.previewStatus='ok';}catch(e){document.documentElement.dataset.previewStatus='error';document.documentElement.dataset.previewError=String(e);}if(parent!==window)parent.postMessage({loxPreview:document.documentElement.dataset.previewStatus,error:document.documentElement.dataset.previewError||''},'*');})();"
+  inner=html.replace('</body></html>','<script>'+fixture+'</script></body></html>')
+  # Chrome can render a 500px minimum layout while saving a 390px screenshot.
+  # Render the app in an exact, inherited-origin viewport before capture.
+  wrapper='<html><head><style>html,body{margin:0;overflow:hidden;background:#0b1118}iframe{display:block;border:0}</style><script>addEventListener("message",e=>{if(e.source===document.querySelector("iframe").contentWindow&&typeof e.data?.loxPreview==="string"){document.documentElement.dataset.previewStatus=e.data.loxPreview;document.documentElement.dataset.previewError=e.data.error;}});</script></head><body>'
+  wrapper+=f'<iframe style="width:{w}px;height:{h}px" srcdoc="{html_escape.escape(inner,quote=True)}"></iframe></body></html>'
+  p.write_text(wrapper,encoding='utf-8')
   path=out/f'{name}.png'
   args=[chrome,'--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--disable-background-networking','--no-first-run',f'--user-data-dir={Path(tmp)/name}',f'--window-size={w},{h}','--force-device-scale-factor=1','--virtual-time-budget=1200',f'--screenshot={path}',p.as_uri()]
   validation=[x for x in args if not x.startswith('--screenshot=') and not x.startswith('--user-data-dir=')]

@@ -200,18 +200,16 @@ with tempfile.TemporaryDirectory() as tmp:
     path=Path(tmp)/"smoke.html"
     path.write_text(html,encoding="utf-8")
     for width,height in ((320,700),(390,844),(430,932),(768,1024),(1280,720),(1920,1080)):
-        # Windows Chrome has a minimum outer-window width. An inherited-origin
-        # srcdoc viewport exercises the actual requested narrow CSS layout.
-        page=path
-        if os.name=='nt':
-            page=Path(tmp)/f'viewport-{width}.html'
-            wrapper='<script>addEventListener("message",e=>{if(e.source===document.querySelector("iframe").contentWindow&&typeof e.data?.browserSmoke==="string")document.getElementById("browserSmoke").textContent=e.data.browserSmoke;});</script>'
-            wrapper+=f'<iframe style="border:0;width:{width}px;height:{height}px" srcdoc="{html_escape.escape(html,quote=True)}"></iframe><pre id="browserSmoke"></pre>'
-            page.write_text(wrapper,encoding='utf-8')
+        # Current Chrome may clamp the outer window on both Windows and Linux.
+        # The inherited-origin frame is the actual CSS viewport under test.
+        page=Path(tmp)/f'viewport-{width}.html'
+        wrapper='<script>addEventListener("message",e=>{if(e.source===document.querySelector("iframe").contentWindow&&typeof e.data?.browserSmoke==="string")document.getElementById("browserSmoke").textContent=e.data.browserSmoke;});</script>'
+        wrapper+=f'<iframe style="border:0;width:{width}px;height:{height}px" srcdoc="{html_escape.escape(html,quote=True)}"></iframe><pre id="browserSmoke"></pre>'
+        page.write_text(wrapper,encoding='utf-8')
         profile=Path(tmp)/f"profile-{width}"
         args=[browser,"--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--disable-background-networking","--no-first-run","--no-default-browser-check",f"--user-data-dir={profile}",f"--window-size={width},{height}","--virtual-time-budget=3000","--dump-dom",page.as_uri()]
         result=subprocess.run(args,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=60)
         match=re.search(r'<pre id="browserSmoke">([^<]+)</pre>',result.stdout)
-        if result.returncode or not match or not match.group(1).startswith("PASS;"):
+        if result.returncode or not match or not match.group(1).startswith("PASS;") or not match.group(1).endswith('viewport='+str(width)):
             raise SystemExit(f"Browser smoke {width}: {match.group(1) if match else 'no result'}; exit {result.returncode}\n{result.stderr[-1800:]}")
         print(f"Browser smoke {width}: {match.group(1)}")
