@@ -2291,10 +2291,10 @@ const oldInventory=window.receiveLiveInventory;window.receiveLiveInventory=(...a
 .outage-layout{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.3fr);gap:30px}
 .outage-layout h3{margin:0 0 15px;font-size:17px}
 .outage-inputs{border-right:1px solid var(--border);padding-right:26px;min-width:0}
-.outage-inputs label{display:block;font-size:12px;color:var(--muted);margin:14px 0 5px}
+.outage-inputs label{display:block;min-width:0;font-size:12px;color:var(--muted);margin:14px 0 5px}
 .outage-inputs input,.outage-inputs select{width:100%;min-width:0;max-width:100%;min-height:44px;font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:8px}
 .outage-dates,.outage-pair{display:grid;grid-template-columns:1fr;gap:0}
-.outage-pair{grid-template-columns:1fr 1fr;gap:10px}
+.outage-pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .outage-inputs .pro-note{font-size:12px}
 .outage-inputs .outage-alternate{display:flex;align-items:start;gap:8px;line-height:1.6;margin:12px 0}
 .outage-inputs .outage-alternate input{width:16px;min-height:0;padding:0;margin:3px 0 0;flex-shrink:0}
@@ -2340,7 +2340,8 @@ const oldInventory=window.receiveLiveInventory;window.receiveLiveInventory=(...a
 .outage-export small{font-size:11px;color:var(--muted)}
 .outage-updated{animation:outageReveal .16s ease-out}
 @keyframes outageReveal{from{opacity:.5;transform:translateY(3px)}to{opacity:1;transform:none}}
-@media(max-width:780px){.outage-layout{grid-template-columns:1fr;gap:24px}.outage-inputs{padding-right:0;border-right:0}.outage-heading{display:block}.outage-heading button{margin-top:12px}.outage-dates{grid-template-columns:1fr 1fr;gap:10px}}
+@media(max-width:780px){.outage-layout{grid-template-columns:1fr;gap:24px}.outage-inputs{padding-right:0;border-right:0}.outage-heading{display:block}.outage-heading button{margin-top:12px}.outage-dates{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+@media(max-width:600px){.outage-dates{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:420px){.outage-dates{grid-template-columns:1fr}.outage-event{grid-template-columns:58px minmax(0,1fr);gap:7px}.outage-pair{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.outage-updated{animation:none}}
 
