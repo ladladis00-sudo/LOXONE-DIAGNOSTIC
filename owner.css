@@ -1,0 +1,47 @@
+#overview.owner-mode > :not(#ownerWorkspace){display:none!important}
+#overview.owner-mode #ownerWorkspace{grid-column:1 / -1;width:100%;min-width:0}
+#ownerWorkspace{padding:10px 0 24px;animation:ownerEnter .18s ease-out}
+#ownerWorkspace[hidden]{display:none}
+.owner-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 28px}
+.owner-heading h2{font-size:clamp(25px,4vw,36px);line-height:1.15;letter-spacing:-.03em;margin:6px 0}
+.owner-heading button{font-size:12px;white-space:normal;min-height:44px}
+.owner-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:44px}
+.owner-status{border-top:2px solid #37bfa3;padding:22px 0 18px}
+.owner-status[data-state=fault]{border-color:#e6a14e}
+.owner-status h3{font-size:25px;line-height:1.25;margin:6px 0 10px;max-width:23ch}
+.owner-status p{color:var(--muted);font-size:14px;line-height:1.6;max-width:48ch}
+.owner-status small,.owner-note{color:var(--muted);font-size:12px;line-height:1.6}
+.owner-values{margin:12px 0 20px}
+.owner-value{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--border);padding:13px 0;font-size:14px}
+.owner-value span{color:var(--muted)}
+.owner-value b{text-align:right;font-size:13px}
+.owner-primary{width:100%;min-height:52px;font-weight:650;font-size:16px;white-space:normal}
+.owner-secondary{width:100%;min-height:48px;white-space:normal;margin-top:10px;font-size:14px}
+.owner-primary:active,.owner-secondary:active{transform:translateY(1px)}
+.owner-connect{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:14px 0 26px}
+.owner-connect p{font-size:12px;line-height:1.6;color:var(--muted);margin:0}
+.owner-connect button{min-height:44px;font-size:12px;white-space:normal}
+.owner-tools{display:grid;border-top:1px solid var(--border)}
+.owner-tools button{border:0;border-bottom:1px solid var(--border);border-radius:0;text-align:left;background:transparent;padding:17px 0;min-height:56px;font-size:14px;display:flex;justify-content:space-between;gap:12px}
+.owner-tools button::after{content:'↗';color:#37bfa3}
+.owner-capture{padding:22px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.owner-capture summary{font-size:18px;font-weight:600;cursor:pointer;min-height:44px;line-height:1.5}
+.owner-capture p{font-size:13px;color:var(--muted);line-height:1.6}
+.owner-capture label{display:block;font-size:12px;color:var(--muted);margin:16px 0 7px}
+.owner-capture select{width:100%;max-width:100%;min-height:48px;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:9px;font:inherit;font-size:14px}
+.owner-capture button{margin-top:12px;min-height:48px;white-space:normal}
+.owner-capture .owner-primary{font-size:14px}
+.owner-progress{padding:14px 0;font-size:13px;line-height:1.6}
+.owner-progress[hidden]{display:none}
+.owner-progress button{min-height:44px;font-size:12px;margin-top:8px}
+.owner-saved{margin-top:28px}
+.owner-saved h3{font-size:18px;margin:0 0 10px}
+.owner-record{border-top:1px solid var(--border);padding:14px 0}
+.owner-record summary{font-size:14px;line-height:1.6;min-height:44px;cursor:pointer}
+.owner-record p{font-size:12px;line-height:1.6;color:var(--muted);overflow-wrap:anywhere}
+.owner-record .owner-record-actions{display:flex;flex-wrap:wrap;gap:8px}
+.owner-record button{font-size:12px;min-height:44px;white-space:normal}
+#ownerRecordsStatus{font-size:12px;line-height:1.6;color:var(--muted)}
+@keyframes ownerEnter{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(max-width:780px){.owner-grid{grid-template-columns:1fr;gap:26px}.owner-heading{margin-bottom:20px}.owner-heading button{max-width:130px}.owner-status h3{font-size:25px}}
+@media(prefers-reduced-motion:reduce){#ownerWorkspace{animation:none}}

@@ -1,0 +1,15 @@
+2026-01-02 20:15:00.000;SPINEL - Automatic socket restart - fix for slowdown?
+2026-01-02 21:15:15.000;SPINEL - Automatic socket restart - fix for slowdown?
+2026-01-02 22:01:00.000;Read network config
+2026-01-02 23:01:26.000;PRG Reboot 15.3.12.13
+2026-01-02 23:01:46.000;PRG start program
+2026-01-02 23:01:49.000;Running QuidoUDP In WriteRelays mode
+2026-01-02 23:01:49.004;Running QuidoUDP in ReadInputs mode
+2026-01-02 23:01:49.004;Automatic socket restart every 3600 seconds
+2026-01-02 23:01:49.008;SPINEL - Restarting UDP Stream
+2026-01-02 23:01:50.000;Air device software reset
+2026-01-02 23:02:00.000;Warning 503, Test controller - Restart systému, admins, Miniserver (Synthetic, SYNTHETIC)
+2026-01-03 00:01:59.000;SPINEL - Automatic socket restart - fix for slowdown?
+2026-01-03 20:58:05.000;SPINEL DATA ERROR, invalid CR (ending char have to be 0x0D but is 31)
+2026-01-03 20:58:05.004;SPINEL - Restarting UDP Stream
+2026-01-03 21:09:07.000;SPINEL - Automatic socket restart - fix for slowdown?

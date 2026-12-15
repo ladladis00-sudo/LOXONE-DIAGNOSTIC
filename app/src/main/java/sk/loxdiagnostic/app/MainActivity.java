@@ -14,9 +14,10 @@ import java.util.concurrent.*;
 
 public class MainActivity extends Activity {
  private static final String PAGE="file:///android_asset/index.html";
- private static final int IMPORT=100,COMPARE=101,EXPORT=102,LOG=103,AGENT_IMPORT=104,BACKUP_IMPORT=105,MAX_LOG=512*1024,MAX_FILE=15*1024*1024;
+ private static final int IMPORT=100,COMPARE=101,EXPORT=102,LOG=103,AGENT_IMPORT=104,BACKUP_IMPORT=105,WIRE_CONFIG_IMPORT=106,MAX_LOG=512*1024,MAX_FILE=15*1024*1024;
  private final ExecutorService worker=Executors.newSingleThreadExecutor();
  private WebView web;
+ private String pendingWireConfigTicket;
  private volatile DebugReceiver debugReceiver;
  private volatile long debugEpoch,debugSession;
  private volatile String debugState="Prijímač vypnutý.",debugAddress="";
@@ -227,6 +228,15 @@ public class MainActivity extends Activity {
   @JavascriptInterface public void discardLogTransfer(String ticket){logTransfer.discard(ticket);}
   @JavascriptInterface public void pickFile(String kind){runOnUiThread(()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);try{startActivityForResult(i,"compare".equals(kind)?COMPARE:"log".equals(kind)?LOG:IMPORT);}catch(Exception e){error("Výber súboru nie je dostupný. Vložte JSON text.");}});}
   @JavascriptInterface public void pickDiagnosticImport(String kind){if(!"agent".equals(kind)&&!"backup".equals(kind))return;runOnUiThread(()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("application/json");i.addCategory(Intent.CATEGORY_OPENABLE);try{startActivityForResult(i,"agent".equals(kind)?AGENT_IMPORT:BACKUP_IMPORT);}catch(Exception e){error("Výber súboru nie je dostupný. Použite vloženie textu.");}});}
+  @JavascriptInterface public void pickWireConfig(String ticket){
+   if(ticket==null||!ticket.matches("[0-9]{1,16}"))return;
+   runOnUiThread(()->{
+    if(pendingWireConfigTicket!=null)return;
+    pendingWireConfigTicket=ticket;
+    Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);
+    try{startActivityForResult(i,WIRE_CONFIG_IMPORT);}catch(Exception e){pendingWireConfigTicket=null;wireConfigResult(ticket,null);}
+   });
+  }
   @JavascriptInterface public String sealLocalBackup(String raw,String password){try{return BackupCrypto.seal(raw,password);}catch(Exception e){return null;}}
   @JavascriptInterface public String openLocalBackup(String envelope,String password){try{return BackupCrypto.open(envelope,password);}catch(Exception e){return null;}}
   @JavascriptInterface public void saveEncryptedBackup(String envelope){if(envelope==null||envelope.length()>5*1024*1024)return;saveDocument(envelope,"application/json","lox-local-backup-encrypted.json");}
@@ -781,9 +791,16 @@ public class MainActivity extends Activity {
   }if(!statusRoot||!seenServer)throw new IOException("No Miniserver");for(List<JSONObject> group:serialRows.values())if(group.size()>1)for(JSONObject item:group){item.remove("key");item.put("status","unverified");item.put("value","Duplicitná identita v XML; stav konkrétneho zariadenia neoverený.");}return a;
  }
  private static String attribute(org.xmlpull.v1.XmlPullParser p,String key){for(int i=0;i<p.getAttributeCount();i++)if(key.equalsIgnoreCase(p.getAttributeName(i))){String s=p.getAttributeValue(i);return s.substring(0,Math.min(s.length(),160));}return "";}
+ private void wireConfigResult(String ticket,String raw){
+  if(ticket!=null)js("window.receiveWireConfig&&window.receiveWireConfig("+JSONObject.quote(ticket)+","+(raw==null?"null":JSONObject.quote(raw))+")");
+ }
  @Override protected void onActivityResult(int request,int status,Intent data){
-  super.onActivityResult(request,status,data);if(status!=RESULT_OK||data==null||data.getData()==null){if(request==EXPORT)pendingReport=null;return;}final android.net.Uri uri=data.getData();
+  super.onActivityResult(request,status,data);
+  final String wireTicket=request==WIRE_CONFIG_IMPORT?pendingWireConfigTicket:null;
+  if(request==WIRE_CONFIG_IMPORT)pendingWireConfigTicket=null;
+  if(status!=RESULT_OK||data==null||data.getData()==null){if(request==EXPORT)pendingReport=null;if(request==WIRE_CONFIG_IMPORT)wireConfigResult(wireTicket,null);return;}final android.net.Uri uri=data.getData();
   if(request==IMPORT||request==COMPARE||request==LOG){worker.execute(()->{try{InputStream in=getContentResolver().openInputStream(uri);if(in==null)throw new IOException();String text=request==LOG?DiagnosticBody.completeLog(in).text:read(in,MAX_FILE);if(request==LOG)logResult("ok","Manuálne importovaný log.",text);else js("window.receiveFile("+JSONObject.quote(request==COMPARE?"compare":"base")+","+JSONObject.quote(text)+")");}catch(Exception e){if(request==LOG)logResult("error","Nepodarilo sa načítať log (max. 8 MiB alebo časový limit).","");else error("Nepodarilo sa načítať súbor.");}});}
+  else if(request==WIRE_CONFIG_IMPORT&&wireTicket!=null){worker.execute(()->{try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException();wireConfigResult(wireTicket,read(in,2*1024*1024));}catch(Exception e){wireConfigResult(wireTicket,null);}});}
   else if(request==AGENT_IMPORT||request==BACKUP_IMPORT){worker.execute(()->{try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException();String raw=read(in,request==AGENT_IMPORT?1500000:5*1024*1024);js("window.receiveDiagnosticImport&&window.receiveDiagnosticImport("+JSONObject.quote(request==AGENT_IMPORT?"agent":"backup")+","+JSONObject.quote(raw)+")");}catch(Exception e){error("Diagnostický import sa nepodarilo načítať.");}});}
   else if(request==EXPORT){String text=pendingReport;pendingReport=null;if(text==null)return;worker.execute(()->{try(OutputStream out=getContentResolver().openOutputStream(uri)){if(out==null)throw new IOException();out.write(text.getBytes(StandardCharsets.UTF_8));runOnUiThread(()->android.widget.Toast.makeText(this,"Report uložený",android.widget.Toast.LENGTH_SHORT).show());}catch(Exception e){error("Export sa nepodaril.");}});}
  }
