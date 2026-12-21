@@ -30,7 +30,8 @@ static void stream_close(STREAM *s){assert(s&&!s->closed);s->closed=1;closed_cou
 static int stream_write(STREAM *s,char *p,int n){assert(!s->closed&&!s->reader);write_calls++;assert(n<=(s->telemetry?511:32));memcpy(outgoing,p,n);outsize=n;if(short_write){short_write--;return n-1;}return n;}
 static void frame(int address,int sig,int ack,unsigned char *data,int n){
  unsigned char p[80];int sum=0;assert(n<=64);p[0]=42;p[1]=97;p[2]=0;p[3]=n+5;p[4]=address;p[5]=sig;p[6]=ack;
- for(int i=0;i<n;i++)p[7+i]=data[i];for(int i=0;i<n+7;i++)sum=(sum+p[i])&255;
+ for(int i=0;i<n;i++){p[7+i]=data[i];}
+ for(int i=0;i<n+7;i++){sum=(sum+p[i])&255;}
  p[n+7]=255-sum;p[n+8]=13;assert(queued+n+9<=8192);memcpy(queue+queued,p,n+9);queued+=n+9;
 }
 static void stream_flush(STREAM *s){
