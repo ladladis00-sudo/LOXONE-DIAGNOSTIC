@@ -24,5 +24,6 @@ html=html.replace('/*OUTAGE_CORE*/',(root/'outage.js').read_text(encoding='utf-8
 html=html.replace('/*OWNER_CORE*/',(root/'owner.js').read_text(encoding='utf-8')).replace('/*OWNER_UI*/',(root/'owner_ui.js').read_text(encoding='utf-8')).replace('/*OWNER_STYLE*/',(root/'owner.css').read_text(encoding='utf-8'))
 html=html.replace('/*DEVICES_CORE*/',(root/'device_inventory.js').read_text(encoding='utf-8')).replace('/*DEVICES_UI*/',(root/'device_inventory_ui.js').read_text(encoding='utf-8'))
 html=html.replace('/*SIGNAL_CORE*/',(root/'signal_check.js').read_text(encoding='utf-8')).replace('/*SIGNAL_UI*/',(root/'signal_check_ui.js').read_text(encoding='utf-8')).replace('/*SIGNAL_STYLE*/',(root/'signal_check.css').read_text(encoding='utf-8'))
+html=html.replace('/*QUIDO_CORE*/',(root/'quido.js').read_text(encoding='utf-8')).replace('/*QUIDO_UI*/',(root/'quido_ui.js').read_text(encoding='utf-8')).replace('/*QUIDO_STYLE*/',(root/'quido.css').read_text(encoding='utf-8'))
 (root/'app/src/main/assets/index.html').write_text(html,encoding='utf-8')
-(root/'LOXONE-DIAGNOSTIC-1.0-RC93.html').write_text(html,encoding='utf-8')
+(root/'LOXONE-DIAGNOSTIC-1.0-RC94.html').write_text(html,encoding='utf-8')

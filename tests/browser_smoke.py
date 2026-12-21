@@ -25,7 +25,20 @@ probe=r"""
 (()=>{let output='PASS';try{
  const check=(v,m)=>{if(!v)throw Error(m)};
  const get=id=>document.getElementById(id);
- check(!get('ownerWorkspace').hidden&&get('overview').classList.contains('owner-mode'),'Mobile owner workspace is default');window.ownerMode('expert');
+ check(!get('ownerWorkspace').hidden&&get('overview').classList.contains('owner-mode'),'Mobile owner workspace is default');window.ownerOpenTool('quido');
+ check(!get('quidoPanel').hidden&&!get('communication').hidden,'Quido owner tool opens');
+ check(get('quidoResult').textContent.includes('Chýbajú záznamy'),'Quido no invented measurements');
+ const qLine=(seq,phase,cfg)=>'2026-01-03 20:00:00;QDIAG/1 b=1 run=123456 seq='+seq+' phase='+phase+' reason=0 cfg='+cfg+' rx=10 input=5 notify='+seq+' writes='+(12+seq)+' bad=0 ignored=0 timeout=0 openerr=0 writeerr=0 reconnect=1 recovered=1 age=0 wait=4 ack=0';
+ get('quidoPaste').value=qLine(1,5,1)+'\n'+qLine(2,5,1);get('quidoAnalyze').click();
+ check(get('quidoResult').textContent.includes('prijímal dáta')&&get('quidoResult').textContent.includes('1 notifikácií, 1 zápisov'),'Quido telemetry and deltas');
+ check(get('quidoResult').textContent.includes('nie o aktuálne živé meranie')&&get('quidoResult').textContent.includes('Nemerané'),'Quido boundaries');
+ get('quidoPaste').value=qLine(3,4,0);get('quidoAnalyze').click();check(get('quidoResult').dataset.state==='pending','Quido first snapshot not successful prematurely');
+ logAnalyze(qLine(4,5,1),'Synthetic QDIAG log');check(get('quidoResult').dataset.state==='observed','System log integration');
+ clearLog();check(get('quidoExport').disabled,'Quido log lifecycle invalidates stale export');
+ window.quidoObserveDebugRows([{text:qLine(5,5,1)}],'udp');get('quidoUseDebug').click();check(get('quidoResult').textContent.includes('nie je autentifikovaný'),'UDP origin caveat');
+ get('ip').dispatchEvent(new Event('input'));check(get('quidoExport').disabled,'Quido target change invalidates data');
+ check(document.documentElement.scrollWidth<=window.innerWidth+2,'Quido width at '+innerWidth);
+ window.ownerMode('expert');
  check(document.querySelector('nav .ui-icon'),'Navigation icon initialization');
  check(get('studioBottom').children.length===5,'Five destination navigation');check(get('smartFull')&&get('smartFind')&&get('smartBox'),'Three diagnostic actions');get('smartFind').click();check(!get('triage').hidden&&get('smartFindings').textContent.includes('Identita'),'Guided diagnosis without fake data');get('smartBox').click();check(!get('history').hidden,'Black Box navigation');tab('overview');check(get('v250Profile')&&get('v250Connect').disabled,'No automatic connection without saved profile');check(get('v250BackupChoices').querySelectorAll('input').length===8,'Explicit record export choices');check(get('forgetLogins')&&get('remoteCredentialSettings'),'Remembered-login controls');check(get('projectDiffFilter')&&get('logProtocolFilter'),'Inspection controls exist');get('nextCustomize').click();check(!get('nextFavoriteEditor').hidden,'Customize workspace');const fav=get('nextFavoriteOptions').querySelector('input:checked');fav.click();check(get('proModules').children.length===8,'Remove favorite');get('nextFavoriteReset').click();check(get('proModules').children.length===9,'Restore favorites');get('nextCustomize').click();
  check(get('studioCpuValue').textContent==='—','No fabricated dashboard data');check(get('v230HomeTrend').textContent.includes('Bez uložených'),'No invented historical samples');
