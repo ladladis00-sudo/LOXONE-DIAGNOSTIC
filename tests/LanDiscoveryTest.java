@@ -30,6 +30,15 @@ public class LanDiscoveryTest {
   check(DiagnosticPolicy.deviceStatus("False").equals("fault"));
   check(DiagnosticPolicy.deviceStatus("1").equals("ok"));
   check(DiagnosticPolicy.deviceStatus("").equals("unverified"));
+  check(DiagnosticPolicy.knxInterface("KNX/EIB sběrnice"));
+  check(!DiagnosticPolicy.knxInterface("Synthetic relay"));
+  check(DiagnosticPolicy.deviceStatus("0","KNX/EIB sběrnice").equals("review"));
+  check(DiagnosticPolicy.deviceStatus("0","Relay").equals("fault"));
+  check(DiagnosticPolicy.deviceStatus("1","KNX/EIB").equals("ok"));
+  check(DiagnosticPolicy.deviceStatus("","KNX/EIB").equals("unverified"));
+  check(!DiagnosticPolicy.deviceDescription("0","KNX/EIB","0.0.0.0").contains("Link"));
+  check(!DiagnosticPolicy.deviceDescription("0","KNX/EIB","0.0.0.0").contains("Firmvér"));
+  check(DiagnosticPolicy.deviceDescription("0","Relay","15.3.12.13").contains("15.3.12.13"));
   check(DiagnosticPolicy.basicChallenge("Basic realm=\"Miniserver\""));
   check(DiagnosticPolicy.basicChallenge("basic"));
   check(!DiagnosticPolicy.basicChallenge("Digest realm=\"Basic\""));

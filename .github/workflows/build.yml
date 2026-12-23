@@ -21,6 +21,18 @@ jobs:
           gradle-version: '8.9'
       - run: python3 build_web.py
       - run: node --test tests/*.test.js
+      - name: Quido recovery host fault tests
+        run: python3 tests/test_quido_recovery.py
+      - name: Quido recovery in PicoC (no network or device I/O)
+        run: |
+          set -euo pipefail
+          PICOC_DIR="$RUNNER_TEMP/quido-picoc"
+          git init "$PICOC_DIR"
+          git -C "$PICOC_DIR" fetch --depth 1 https://github.com/jpoirier/picoc.git a97d94fa3d4d35c6b78b7de69faac7643e34de22
+          git -C "$PICOC_DIR" checkout --detach FETCH_HEAD
+          python3 -c 'from pathlib import Path; import sys; p=Path(sys.argv[1]); s=p.read_text(); assert s.count("#define USE_READLINE\n")==1; p.write_text(s.replace("#define USE_READLINE\n", "#undef USE_READLINE\n"))' "$PICOC_DIR/platform.h"
+          make -C "$PICOC_DIR" CC=gcc CFLAGS='-std=gnu11 -O2 -DUNIX_HOST' LIBS='-lm'
+          python3 tests/test_quido_picoc.py "$PICOC_DIR/picoc"
       - run: bash tests/test_java.sh
       - run: python3 -m unittest discover -s tests -p test_local_agent.py
       - name: Offline browser integration smoke test
@@ -29,14 +41,14 @@ jobs:
         run: python3 tests/capture_ui.py
       - uses: actions/upload-artifact@v4
         with:
-          name: LOXONE-DIAGNOSTIC-1.0-RC90-ui-preview
+          name: LOXONE-DIAGNOSTIC-1.0-RC94-ui-preview
           path: ui-preview/*.png
           if-no-files-found: error
       - name: Assemble debug APK (retry Maven 429 only)
         run: bash tests/gradle_retry.sh :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: LOXONE-DIAGNOSTIC-1.0-rc90-debug
+          name: LOXONE-DIAGNOSTIC-1.0-rc94-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
@@ -49,7 +61,7 @@ jobs:
         run: |
           set -euo pipefail
           VERSION=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle)
-          test "$VERSION" = "1.0.0-rc90"
+          test "$VERSION" = "1.0.0-rc94"
           APK="LOXONE-DIAGNOSTIC-$VERSION.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$APK"
           sha256sum "$APK" > "$APK.sha256"
