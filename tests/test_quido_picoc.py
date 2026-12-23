@@ -71,8 +71,11 @@ printf("\nPASS: PicoC initialization, mask, snapshot, notifications, timeout and
 '''
 with tempfile.TemporaryDirectory(prefix='quido-picoc-') as tmp:
     script = Path(tmp) / 'test.c'
-    script.write_text(stubs + source.split('/* QDIAG_ENTRY */')[0] + checks, encoding='utf-8')
-    run = subprocess.run([sys.argv[1], '-s', str(script)], capture_output=True, text=True, timeout=30)
+    # Include only the three required libraries. Script mode imports every
+    # platform library, including the real Unix sleep, which must stay mocked.
+    headers = '#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n'
+    script.write_text(headers + stubs + source.split('/* QDIAG_ENTRY */')[0] + checks + '\nint main() { return 0; }\n', encoding='utf-8')
+    run = subprocess.run([sys.argv[1], str(script)], capture_output=True, text=True, timeout=30)
     if run.returncode or 'PASS: PicoC' not in run.stdout:
         print(run.stdout)
         print(run.stderr)
