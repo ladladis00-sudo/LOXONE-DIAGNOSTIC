@@ -30,7 +30,8 @@ jobs:
           git init "$PICOC_DIR"
           git -C "$PICOC_DIR" fetch --depth 1 https://github.com/jpoirier/picoc.git a97d94fa3d4d35c6b78b7de69faac7643e34de22
           git -C "$PICOC_DIR" checkout --detach FETCH_HEAD
-          make -C "$PICOC_DIR" CC=gcc CFLAGS='-std=gnu11 -O2 -DUNIX_HOST' LIBS='-lm -lreadline'
+          python3 -c 'from pathlib import Path; import sys; p=Path(sys.argv[1]); s=p.read_text(); assert s.count("#define USE_READLINE\n")==1; p.write_text(s.replace("#define USE_READLINE\n", "#undef USE_READLINE\n"))' "$PICOC_DIR/platform.h"
+          make -C "$PICOC_DIR" CC=gcc CFLAGS='-std=gnu11 -O2 -DUNIX_HOST' LIBS='-lm'
           python3 tests/test_quido_picoc.py "$PICOC_DIR/picoc"
       - run: bash tests/test_java.sh
       - run: python3 -m unittest discover -s tests -p test_local_agent.py
