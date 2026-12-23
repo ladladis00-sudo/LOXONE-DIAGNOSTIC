@@ -19,6 +19,7 @@ static int getcurrenttime(void){return (int)(milliseconds/1000);}
 static void sleep(int ms){milliseconds+=ms;}
 static void qd_abort(void){assert(!"invalid test configuration");}
 static void capture_log(char *format,...){va_list ap;va_start(ap,format);vsnprintf(last_log,sizeof(last_log),format,ap);va_end(ap);}
+static void setoutputtext(int index,char *text){assert(index==0);assert(strlen(text)<512);assert(!strcmp(text,last_log));}
 static void setoutput(int index,int value){assert(index>=0&&index<13);assert(value>=0&&value<=255);if(index==0){output_gap=milliseconds-last_first_output;last_first_output=milliseconds;}outputs[index]=value;output_calls++;}
 static STREAM *stream_create(char *path,int read,int append){
  (void)append;assert(strstr(path,"/dev/udp/")==path);
@@ -72,7 +73,7 @@ int main(int argc,char **argv){
  if(!strcmp(which,"open-failure"))open_read_fail=2;
  if(!strcmp(which,"write-failure"))open_write_fail=2;
  if(!strcmp(which,"short-write"))short_write=2;
- if(!strcmp(which,"text-telemetry"))qd_telemetry="/dev/udp/192.168.254.253/7777";
+ if(!strcmp(which,"text-telemetry"))qd_telemetry="/dev/udp/TEST_RECEIVER/7777";
  if(!strcmp(which,"ten-inputs")){qd_inputs=10;mask_bytes=2;mask_first=3;peer[1]=2;}
  qd_start();
  if(!strcmp(which,"outage")){

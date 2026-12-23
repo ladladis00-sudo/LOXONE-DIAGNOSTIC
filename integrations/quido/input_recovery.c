@@ -3,8 +3,8 @@
    this in the relay/output block. Set both addresses before deployment.
    No relay instructions, replay of missed presses, or forced zero outputs.
    See QUIDO-RECOVERY.md. Host tests do not certify a Miniserver firmware. */
-char *qd_listen = "/dev/udp/192.168.254.254/10001";
-char *qd_write = "/dev/udp/192.168.254.254/10002";
+char *qd_listen = "/dev/udp/SET_QUIDO_IP/10001";
+char *qd_write = "/dev/udp/SET_QUIDO_IP/10002";
 /* Optional plain-text mirror to the phone receiver, e.g. /dev/udp/PHONE/7777.
    Empty by default. Keep in a trusted LAN; no authentication is provided. */
 char *qd_telemetry = "";
@@ -33,6 +33,8 @@ void qd_log() {
  qd_seq=qd_seq+1;
  sprintf(qd_text,"QDIAG/1 b=%d run=%d seq=%d phase=%d reason=%d cfg=%d rx=%d input=%d notify=%d writes=%d bad=%d ignored=%d timeout=%d openerr=%d writeerr=%d reconnect=%d recovered=%d age=%d wait=%d ack=%d",qd_bridge,qd_run_id,qd_seq,qd_phase,qd_reason,qd_cfg,qd_rx,qd_input,qd_notify,qd_writes,qd_bad,qd_ignored,qd_timeout,qd_openerr,qd_writeerr,qd_reconnect,qd_recovered,age,qd_wait,qd_ack);
  printf("%s",qd_text);
+ /* Reserve Txt1 for the last diagnostic record, also visible in LiveView. */
+ setoutputtext(0,qd_text);
  if(qd_telemetry[0]!=0) {
   STREAM *diag=stream_create(qd_telemetry,0,0);
   if(diag!=NULL) { int size=strlen(qd_text); if(stream_write(diag,qd_text,size)==size) stream_flush(diag); stream_close(diag); }
@@ -65,8 +67,8 @@ int qd_send(int instruction,char *data,int count) {
 void qd_request(int phase) {
  char data[14]; int count=0; int instruction=16;
  qd_phase=phase; qd_wait=phase; qd_attempt=qd_attempt+1;
- /* Reserve 0xC0..0xEF: do not confuse the existing relay bridge's 0xBC ACK
-    or the old input bridge's 0xBA/0xBB with a recovery acknowledgement. */
+ /* Reserve 0xC0..0xEF: do not confuse 0xBC ACK from the existing relay bridge
+    or 0xBA/0xBB from the old input bridge with a recovery acknowledgement. */
  qd_signature=qd_signature+1; if(qd_signature>239) qd_signature=192;
  if(phase==1) { data[0]=0; count=1; }
  if(phase==2) {
@@ -123,18 +125,19 @@ void qd_accept() {
  if(qd_address>=0 && address!=qd_address) { qd_ignored=qd_ignored+1; return; }
  if(ack==13) {
   if(qd_address<0 || qd_bytes<1 || count!=qd_bytes) { qd_ignored=qd_ignored+1; return; }
-  qd_rx=qd_rx+1; qd_apply(qd_frame+7,count,1); return;
+  qd_rx=qd_rx+1; qd_apply(&qd_frame[7],count,1); return;
  }
  if(qd_phase==0 || qd_phase==5 || signature!=qd_signature) { qd_ignored=qd_ignored+1; return; }
  if(ack!=0) { qd_ignored=qd_ignored+1; if(ack>=1 && ack<=6) { qd_ack=ack; qd_fail(6); } return; }
  if((qd_phase==1 || qd_phase==2) && count!=0) { qd_bad=qd_bad+1; return; }
- if(qd_phase==3 && !qd_mask_ok(qd_frame+7,count)) { qd_fail(7); return; }
+ /* PicoC needs an indexed address; array + offset is an invalid operation. */
+ if(qd_phase==3 && !qd_mask_ok(&qd_frame[7],count)) { qd_fail(7); return; }
  if((qd_phase==4 || qd_phase==6) && (qd_bytes<1 || count!=qd_bytes)) { qd_bad=qd_bad+1; return; }
  qd_address=address; qd_rx=qd_rx+1; qd_ack=0;
  if(qd_phase==1) { qd_begin(2); return; }
  if(qd_phase==2) { qd_begin(3); return; }
  if(qd_phase==3) { qd_cfg=1; qd_next_verify=getcurrenttime()+qd_verify_seconds; qd_begin(4); return; }
- qd_apply(qd_frame+7,count,0);
+ qd_apply(&qd_frame[7],count,0);
  int starting=qd_phase==4;
  qd_phase=5; qd_reason=0; qd_backoff=1;
  qd_next_poll=getcurrenttime()+qd_poll_seconds;
